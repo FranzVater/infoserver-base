@@ -106,8 +106,6 @@ AREAS=[
   'ContactForm MailingAdminForm MailingLists'),
  ('suche','Volltextsuche','Suchformular und Ergebnisse; jeder sieht nur Treffer, die er lesen darf (Index: tools/crawler.js).',
   'SearchWords SearchResults'),
- ('ki','KI-Assistenten','Chat für Benutzer und Admin-Assistent mit Dateizugriff (Claude).',
-  'ChatAssistant AdminAssistant'),
  ('cloud','Nextcloud','Verwaltung der Nextcloud-Shares und ihres Abgleichs.',
   'NcShareAdmin'),
  ('bibliothek','Bibliothek','Medienliste mit Suche, Titel anzeigen, anlegen und bearbeiten, Übernahme der Titeldaten per ISBN von der Deutschen Nationalbibliothek (Tabelle biblio_biblio, in der Instanz).',

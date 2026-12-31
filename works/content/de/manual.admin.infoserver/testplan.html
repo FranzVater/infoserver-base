@@ -48,7 +48,7 @@ hat audience = TG-Lesen, contribute = TG-Schreiben, upload = TG-Upload, publishe
   <tr><td>S3 Ordnerfreigabe</td><td>Freigabelink auf einen Unterordner</td><td>nur Dateien dieses Ordners, nie die Seite</td></tr>
   <tr><td>P-&lt;privileg&gt;</td><td>R2 plus genau ein Privileg (content_admin, group_admin, beleg_erfassung, beleg_edit,
       may_pay, edit_ou_total, edit_contracts, may_remove_persons, users_create, users_edit, journal_read, admin_page_templates,
-      admin_person_filters, admin_nc_shares, member_edit_personal_data, may_use_user_ai, may_use_admin_ai)</td>
+      admin_person_filters, admin_nc_shares, member_edit_personal_data)</td>
       <td>wie R2; zusätzlich die Funktionen des Privilegs</td></tr>
 </table>
 
@@ -242,7 +242,6 @@ hat audience = TG-Lesen, contribute = TG-Schreiben, upload = TG-Upload, publishe
   <tr><td>M03</td><td>Kontaktformular</td><td>R0</td><td>Pflichtfelder leer, gültig, Spam (sehr viele Links)</td><td>Mail an Empfänger, Fehlermeldung bei Pflichtfeldern</td></tr>
   <tr><td>M04</td><td>Mailinglisten</td><td>P-content_admin, externer Absender</td><td>Liste anlegen; Mail eines erlaubten und eines unbekannten Absenders an die Liste</td><td>Verteilung nur bei erlaubtem Absender</td></tr>
   <tr><td>M05</td><td>Volltextsuche</td><td>R0, R3, R8</td><td>Begriff auf öffentlicher und geschützter Seite; Umlaute</td><td>jede Rolle nur lesbare Treffer</td></tr>
-  <tr><td>M06</td><td>KI-Assistenten</td><td>R3, P-may_use_user_ai, P-may_use_admin_ai</td><td>Frage stellen; Admin-Assistent Datei lesen</td><td>nur mit Privileg; Schlüssel nie in der Ausgabe</td></tr>
   <tr><td>M07</td><td>Nextcloud-Shares</td><td>P-admin_nc_shares</td><td>anlegen, Abgleich auslösen</td><td>nur mit Privileg</td></tr>
   <tr><td>M08</td><td>Linux-Checkliste</td><td>R0, P-content_admin</td><td>absenden, Bestätigungslink, ungültiger Token, Liste mit Filter</td><td>erst nach Bestätigung gültig; Liste nur Admin</td></tr>
   <tr><td>M09</td><td>Collabora</td><td>R3, R4</td><td>Dokument öffnen, bearbeiten, speichern</td><td>Bearbeiten nur mit Schreibrecht</td></tr>

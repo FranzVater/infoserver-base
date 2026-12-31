@@ -2,7 +2,7 @@
 
 <p>
   Aufstellung aller Funktionen des InfoServers (infoserver-base und die Module infoserver-mod-buchhaltung und
-  infoserver-mod-events), Stand 30.12.2026. Die Tabellen der Prozessoren und Routen sind aus dem Code erzeugt:
+  infoserver-mod-events), Stand 31.12.2026. Die Tabellen der Prozessoren und Routen sind aus dem Code erzeugt:
   Beschreibung, Argumente und Beispiel stammen aus dem Kopfkommentar der Datei, das Privileg aus
   <span class="code">is_processors.needpriv</span>, die übrigen Rechteangaben aus den Prüfungen im Code. Neu
   erzeugen (aus dem Instanzverzeichnis): <span class="code">../infoserver-base/tools/gen_funktionsuebersicht.py</span>. Der
@@ -53,13 +53,12 @@
   <tr><td><a href="#medien">Medien: Photostock und MultiShow</a></td><td>Fotoarchiv mit Verzeichnisbaum und Alben (Upload, Umbenennen, Bildunterschriften), Diashows mit mehreren Bildspuren.</td><td>5</td></tr>
   <tr><td><a href="#mail">Mail und Kontakt</a></td><td>Öffentliches Kontaktformular, Mailinglisten (is_mailer, eingehend über mailer-router.js/procmail).</td><td>3</td></tr>
   <tr><td><a href="#suche">Volltextsuche</a></td><td>Suchformular und Ergebnisse; jeder sieht nur Treffer, die er lesen darf (Index: tools/crawler.js).</td><td>2</td></tr>
-  <tr><td><a href="#ki">KI-Assistenten</a></td><td>Chat für Benutzer und Admin-Assistent mit Dateizugriff (Claude).</td><td>2</td></tr>
   <tr><td><a href="#cloud">Nextcloud</a></td><td>Verwaltung der Nextcloud-Shares und ihres Abgleichs.</td><td>1</td></tr>
   <tr><td><a href="#bibliothek">Bibliothek</a></td><td>Medienliste mit Suche, Titel anzeigen, anlegen und bearbeiten, Übernahme der Titeldaten per ISBN von der Deutschen Nationalbibliothek (Tabelle biblio_biblio, in der Instanz).</td><td>2</td></tr>
   <tr><td><a href="#sonstiges">Sonstiges</a></td><td>Checkliste „Windows zu Linux“ mit Bestätigung per E-Mail.</td><td>3</td></tr>
 </table>
 
-<p>Insgesamt 195 Prozessoren (177 aus infoserver-base,
+<p>Insgesamt 193 Prozessoren (175 aus infoserver-base,
 8 aus infoserver-mod-buchhaltung,
 5 aus infoserver-mod-events) und 113 HTTP-Routen.</p>
 
@@ -96,8 +95,6 @@
   <tr><td><span class="code">journal_read</span></td><td>Darf das Journal (Audit-Trail) sehen</td><td>Journal</td></tr>
   <tr><td><span class="code">may_pay</span></td><td>Darf Rechnungen begleichen</td><td>BelegErfassung, BelegListeZentral, BelegMultiEdit</td></tr>
   <tr><td><span class="code">may_remove_persons</span></td><td>Darf Personeneinträge löschen</td><td>PersonEditForm</td></tr>
-  <tr><td><span class="code">may_use_admin_ai</span></td><td>Benutzer darf die Claude für Admins benutzen.</td><td>AdminAssistant</td></tr>
-  <tr><td><span class="code">may_use_user_ai</span></td><td>Benutzer darf Claude für Benutzer verwenden.</td><td>ChatAssistant</td></tr>
   <tr><td><span class="code">member_edit_personal_data</span></td><td>(nicht in is_privileges)</td><td>MemberEditPersonalData</td></tr>
   <tr><td><span class="code">users_create</span></td><td>Benutzer anlegen</td><td>PersonEditForm</td></tr>
   <tr><td><span class="code">users_edit</span></td><td>Benutzer ändern</td><td>PersonEditForm</td></tr>
@@ -392,16 +389,6 @@
   <tr><th>Prozessor</th><th>Zweck</th><th>Argumente</th><th>Rechte</th><th>Tabellen</th></tr>
   <tr><td><span class="code">SearchWords</span></td><td>Renders a full-text search input form. Submits to the current page with ?q=.<br><small><span class="code">&#35;[SearchWords]#</span></small></td><td>–</td><td>–</td><td>–</td></tr>
   <tr><td><span class="code">SearchResults</span></td><td>Renders full-text search results for the query in ?q=. Results are filtered so each user only sees documents they are permitted to read. Read access follows checkAccess(): the session's groups (incl. the pseudo-groups 1/2/3 and the user id) intersect one of the reader columns of is_docs; admin accounts see everything.<br><small><span class="code">&#35;[SearchResults]#</span></small></td><td>[-limit &lt;int&gt;  Max results (default 50).]</td><td>Admin-Gruppe: alles<br>Anmeldung</td><td>is_docs, is_search_index</td></tr>
-</table>
-
-<h3 id="ki">KI-Assistenten</h3>
-
-<p>Chat für Benutzer und Admin-Assistent mit Dateizugriff (Claude).</p>
-
-<table class="table_fine">
-  <tr><th>Prozessor</th><th>Zweck</th><th>Argumente</th><th>Rechte</th><th>Tabellen</th></tr>
-  <tr><td><span class="code">ChatAssistant</span></td><td>Embeds an AI chat widget (Claude) with conversation history stored in the session.<br><small><span class="code">&#35;[ChatAssistant]#</span></small></td><td>–</td><td><b>Privileg may_use_user_ai</b> (sonst keine Ausgabe)</td><td>is_config, is_docs</td></tr>
-  <tr><td><span class="code">AdminAssistant</span></td><td>AI-powered admin assistant (Claude) that can read and write project files via a tool-calling loop.<br><small><span class="code">&#35;[AdminAssistant]#</span></small></td><td>–</td><td><b>Privileg may_use_admin_ai</b> (sonst keine Ausgabe)</td><td>is_config</td></tr>
 </table>
 
 <h3 id="cloud">Nextcloud</h3>

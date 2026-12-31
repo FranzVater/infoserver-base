@@ -5,13 +5,11 @@
 
 -- is_processors (158)
 INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('AddURLParameters', '', NULL) ON CONFLICT DO NOTHING;
-INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('AdminAssistant', 'may_use_admin_ai', 'KI-Assistent für Administratoren (Dateiänderungen)') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('AppointmentList', '', '') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('BookAdminTable', 'content_admin', 'Bücher-Verwaltungstabelle') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('BookEditForm', 'content_admin', 'Buch-Bearbeitungsformular') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('BookItemsForm', 'content_admin', 'Buch-Einträge bearbeiten') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('BookRenderer', '', 'Buch anzeigen') ON CONFLICT DO NOTHING;
-INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('ChatAssistant', 'may_use_user_ai', 'KI-Assistent für Benutzer') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('CloudDocTree', '', NULL) ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('ComlogLink', '', '') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('ComlogListLink', '', '') ON CONFLICT DO NOTHING;
@@ -172,8 +170,6 @@ INSERT INTO infoserver.is_privileges (name, descr) VALUES ('edit_ou_total', 'Dar
 INSERT INTO infoserver.is_privileges (name, descr) VALUES ('group_admin', 'Darf Gruppen bearbeiten') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_privileges (name, descr) VALUES ('journal_read', 'Darf das Journal (Audit-Trail) sehen') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_privileges (name, descr) VALUES ('may_remove_persons', 'Darf Personeneinträge löschen') ON CONFLICT DO NOTHING;
-INSERT INTO infoserver.is_privileges (name, descr) VALUES ('may_use_admin_ai', 'Benutzer darf die Claude für Admins benutzen.') ON CONFLICT DO NOTHING;
-INSERT INTO infoserver.is_privileges (name, descr) VALUES ('may_use_user_ai', 'Benutzer darf Claude für Benutzer verwenden.') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_privileges (name, descr) VALUES ('users_create', 'Benutzer anlegen') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_privileges (name, descr) VALUES ('users_edit', 'Benutzer ändern') ON CONFLICT DO NOTHING;
 
@@ -1272,7 +1268,7 @@ INSERT INTO infoserver.is_search_exclude_words (pattern) SELECT 'nssock*' WHERE 
 
 -- is_usergroups (2)
 INSERT INTO infoserver.is_usergroups (ugid, name, descr, nickname, admin, isteam, privileges, uuid, email, notes, tags) VALUES (2, 'portal.members', 'Portal BenutzerInnen', 'Portal BenutzerInnen', 0, NULL, NULL, gen_random_uuid()::text, NULL, NULL, NULL) ON CONFLICT DO NOTHING;
-INSERT INTO infoserver.is_usergroups (ugid, name, descr, nickname, admin, isteam, privileges, uuid, email, notes, tags) VALUES (2005000, 'portal.admins', 'Portal Admins', 'Portal-Admins', NULL, true, '{"content_admin","may_use_user_ai","may_use_admin_ai","group_admin","admin_nc_shares","may_remove_persons","admin_page_templates","journal_read"}', gen_random_uuid()::text, NULL, NULL, '{}') ON CONFLICT DO NOTHING;
+INSERT INTO infoserver.is_usergroups (ugid, name, descr, nickname, admin, isteam, privileges, uuid, email, notes, tags) VALUES (2005000, 'portal.admins', 'Portal Admins', 'Portal-Admins', NULL, true, '{"content_admin","group_admin","admin_nc_shares","may_remove_persons","admin_page_templates","journal_read"}', gen_random_uuid()::text, NULL, NULL, '{}') ON CONFLICT DO NOTHING;
 
 -- is_docs (60)
 INSERT INTO infoserver.is_docs (path, keywords, title, contribute, upload, owner, status, doctype, publisher, audience, istemplate, uuid, observer, searchable, pagetemplate, skin, subdocs, tags) VALUES ('data/comlogs', NULL, NULL, 2, NULL, 2005000, NULL, 'ajax', 2005000, 3, NULL, gen_random_uuid()::text, NULL, NULL, NULL, NULL, NULL, NULL) ON CONFLICT DO NOTHING;
