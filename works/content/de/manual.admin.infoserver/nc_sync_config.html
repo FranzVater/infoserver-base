@@ -1,0 +1,94 @@
+<h2>Nextcloud-Sync-Script (nc_sync.sh)</h2>
+
+<p>
+  Das Script <span class="filename">siteadmin/config/nc_sync.sh</span> wird vom
+  Prozessor <em>NcShareAdmin</em> aufgerufen, um Nextcloud-Freigaben per
+  <span class="code">rclone</span> mit dem lokalen Server zu synchronisieren.
+  Es ist nur erforderlich, wenn das Feature <em>Nextcloud-Shares</em> verwendet wird.
+</p>
+
+
+<h3>Aufruf durch den Server</h3>
+
+<p>
+  Der Server ruft das Script mit zwei Argumenten auf:
+</p>
+
+<div class="code">nc_sync.sh &lt;localname&gt; &lt;direction&gt;
+</div>
+
+<table border="0" cellspacing="0" cellpadding="4" style="border-collapse:collapse;margin-bottom:1em">
+  <tr style="background:#f0f0f0">
+    <th style="text-align:left;padding:4px 12px 4px 4px;border-bottom:2px solid #ccc">Argument</th>
+    <th style="text-align:left;padding:4px 4px 4px 4px;border-bottom:2px solid #ccc">Bedeutung</th>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><strong>localname</strong></td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">
+      Name der lokalen Freigabe — entspricht dem Verzeichnis
+      <span class="filename">works/content/de/nc.&lt;localname&gt;/</span>
+      und dem Remote-Pfad in rclone.
+    </td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px"><strong>direction</strong></td>
+    <td style="padding:3px 4px 3px 4px">
+      <span class="code">down</span> — nur von Nextcloud auf den Server synchronisieren.<br>
+      <span class="code">both</span> — bidirektional synchronisieren.
+    </td>
+  </tr>
+</table>
+
+
+<h3>Beispiel-Script</h3>
+
+<div class="code">#!/bin/bash
+# Synchronisation einer Nextcloud-Freigabe
+# Aufruf: nc_sync.sh &lt;localname&gt; &lt;direction&gt;
+
+LOCALNAME="$1"
+DIRECTION="$2"
+RCLONE_REMOTE="nextcloud"
+
+LOCAL="/home/#[Variable -id InfoServer.User]#/#[Variable -id InfoServer.Name]#/works/content/de/nc.${LOCALNAME}"
+
+if [ "$DIRECTION" = "both" ]; then
+  rclone sync "$LOCAL" "${RCLONE_REMOTE}:${LOCALNAME}" --update
+fi
+rclone sync "${RCLONE_REMOTE}:${LOCALNAME}" "$LOCAL" --update
+</div>
+
+<p>Script ausführbar machen:</p>
+
+<div class="code">chmod +x /home/#[Variable -id InfoServer.User]#/#[Variable -id InfoServer.Name]#/siteadmin/config/nc_sync.sh
+</div>
+
+
+<h3>rclone einrichten</h3>
+
+<p>
+  Voraussetzung ist ein konfiguriertes rclone-Remote mit dem Namen
+  <span class="code">nextcloud</span> (oder einem anderen, im Script festgelegten Namen).
+  Die Konfiguration erfolgt interaktiv:
+</p>
+
+<div class="code">rclone config
+</div>
+
+<p>
+  Als Remote-Typ <span class="code">webdav</span> wählen und die Nextcloud-WebDAV-URL
+  sowie Zugangsdaten eintragen. Die Konfiguration wird unter
+  <span class="filename">~/.config/rclone/rclone.conf</span> gespeichert.
+</p>
+
+<div class="info">
+  Da der Node.js-Server als Systemdienst unter dem Benutzer
+  <span class="code">#[Variable -id InfoServer.User]#</span> läuft, muss die
+  rclone-Konfiguration für diesen Benutzer angelegt sein — nicht für root.
+</div>
+
+
+<h3>Speicherort</h3>
+
+<div class="code">/home/#[Variable -id InfoServer.User]#/#[Variable -id InfoServer.Name]#/siteadmin/config/nc_sync.sh
+</div>

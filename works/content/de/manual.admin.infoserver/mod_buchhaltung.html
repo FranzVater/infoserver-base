@@ -1,0 +1,98 @@
+<h2>Modul: Buchhaltung (infoserver-mod-buchhaltung)</h2>
+
+<p>
+  Das Modul <strong>infoserver-mod-buchhaltung</strong> stellt Belegverwaltung,
+  Buchhaltung und Lieferantenverwaltung für eine Infoserver-Instanz bereit.
+</p>
+
+
+<h3>Funktionsumfang</h3>
+
+<ul>
+  <li><strong>Belegerfassung</strong> — Einnahmen und Ausgaben mit Scan-Upload</li>
+  <li><strong>Belegliste</strong> — filterbare Gesamtliste mit Kategorisierung</li>
+  <li><strong>Zahlungsmatrix</strong> — Übersicht der Zahlungsverpflichtungen</li>
+  <li><strong>Lieferanten und Verträge</strong> — Stammdaten und laufende Verträge</li>
+</ul>
+
+<p>
+  Prozessoren: <span class="code">BelegErfassung</span>,
+  <span class="code">BelegListeFilter</span>,
+  <span class="code">BelegListeZentral</span>,
+  <span class="code">BelegMultiEdit</span>,
+  <span class="code">BelegScans</span>,
+  <span class="code">Liefervertrag</span>,
+  <span class="code">VertragsListe</span>,
+  <span class="code">Zahlungsmatrix</span>.
+</p>
+
+
+<h3>Repository klonen</h3>
+
+<div class="code">cd /home/#[Variable -id InfoServer.User]#
+git clone https://github.com/FranzVater/infoserver-mod-buchhaltung.git
+</div>
+
+
+<h3>Installation</h3>
+
+<div class="code">cd /home/#[Variable -id InfoServer.User]#/infoserver-mod-buchhaltung
+
+PGPASSWORD='<em>db-passwort</em>' ./install.sh \
+  --instance      /home/#[Variable -id InfoServer.User]#/#[Variable -id InfoServer.Name]# \
+  --prefix        #[Variable -id InfoServer.Prefix]# \
+  --domain        coop \
+  --group-id      <em>ID der Hauptgruppe</em> \
+  --beleg-speicher /home/#[Variable -id InfoServer.User]#/#[Variable -id InfoServer.Name]#/works/content/de/#[Variable -id InfoServer.Prefix]#.belege
+</div>
+
+<p>Das Script legt Folgendes an:</p>
+<ul>
+  <li>Symlinks der Prozessoren in <span class="filename">infoserver-base/processors/</span></li>
+  <li>AJAX-Symlink <span class="filename">infoserver-base/lib/ajax/belege.js</span></li>
+  <li>Routen-Symlink <span class="filename">infoserver-base/lib/routes/belege.js</span>
+      (die Beleg-API <span class="code">/ajax/v1.0/belege/*</span>; infoserver-node lädt sie beim Start)</li>
+  <li>Datenbanktabellen (siehe unten)</li>
+  <li>Works-Seiten in der Instanz</li>
+  <li>Page-Template <span class="filename">pt_belege.html</span> im Skin</li>
+  <li>Dateisystem-Verzeichnis für Beleg-Scans</li>
+</ul>
+
+<p>
+  Ein Export-Verzeichnis gibt es nicht mehr: In der Belegliste lädt <strong>Exportieren</strong>
+  die ausgewählten Belege als ZIP-Archiv herunter (<span class="filename">belegliste.csv</span>
+  und die PDFs in <span class="filename">Eingangsrechnungen/</span> und
+  <span class="filename">Ausgangsrechnungen/</span>), <strong>Kontrolliste</strong> lädt die
+  Kontrolliste als CSV herunter. Auf dem Server wird dabei nichts gespeichert
+  (<span class="code">POST /ajax/v1.0/belege/download</span>).
+</p>
+
+
+<h3>Datenbanktabellen</h3>
+
+<table border="0" cellspacing="0" cellpadding="4" style="border-collapse:collapse;margin-bottom:1em">
+  <tr style="background:#f0f0f0">
+    <th style="text-align:left;padding:4px 12px 4px 4px;border-bottom:2px solid #ccc">Tabelle</th>
+    <th style="text-align:left;padding:4px 4px 4px 4px;border-bottom:2px solid #ccc">Inhalt</th>
+  </tr>
+  <tr><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">bb_documents</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Belege (Einnahmen, Ausgaben)</td></tr>
+  <tr><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">bb_documentkinds</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Belegarten (Rechnung, Kassenbon …)</td></tr>
+  <tr><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">bb_accounts</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Konten</td></tr>
+  <tr><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">bb_accounting</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Buchungszeilen</td></tr>
+  <tr><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">bb_costcenters</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Kostenstellen</td></tr>
+  <tr><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">bb_subjects</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Lieferanten / Auftraggeber</td></tr>
+  <tr><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">bb_contracts</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Verträge</td></tr>
+  <tr><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">bb_inventory</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Inventar</td></tr>
+  <tr><td style="padding:3px 12px 3px 4px"><span class="code">bb_parts, bb_partgroups …</span></td><td style="padding:3px 4px 3px 4px">Ersatzteile und Wartung</td></tr>
+</table>
+
+
+<h3>Deinstallation</h3>
+
+<div class="code">cd /home/#[Variable -id InfoServer.User]#/infoserver-mod-buchhaltung
+./install.sh --uninstall
+</div>
+
+<p>
+  Entfernt nur die Symlinks. Datenbank und Works-Seiten bleiben erhalten.
+</p>

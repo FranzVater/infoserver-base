@@ -1,0 +1,91 @@
+<h2>Rate-Limiting für öffentliche Prozessoren</h2>
+
+<p>
+   Öffentliche, nicht angemeldete Seiten (Branch <span class="code">coop/public/.../pages/...</span>
+   oder ein Doc mit <span class="code">audience = 1</span> im <span class="code">coop/works/.../wikipage</span>-Branch)
+   sind ohne Login erreichbar und damit potenziell Ziel von automatisiertem Missbrauch
+   (Formular-Spam, Massen-Anfragen). Ein einfaches, IP-basiertes Rate-Limit direkt im
+   Prozessor verhindert, dass eine einzelne Quelle die Datenbank mit Einträgen flutet.
+</p>
+
+<div class="info">
+   Beispielimplementierung: <span class="filename">processors/LinuxChecklist.js</span>
+   (Formular „Windows → Linux Entscheidungs-Checkliste"), begrenzt auf 5 Einreichungen
+   pro IP und Stunde.
+</div>
+
+
+
+<h3>Client-IP ermitteln</h3>
+
+<p>
+   Da Apache als Reverse-Proxy vor Node.js sitzt, liefert <span class="code">req.ip</span>
+   in Fastify ohne weitere Konfiguration nur die Proxy-Adresse (<span class="code">127.0.0.1</span>).
+   Die echte Client-IP steht stattdessen im <span class="code">X-Forwarded-For</span>-Header
+   (gesetzt durch <span class="code">ProxyAddHeaders On</span> in der Apache-vhost-Config).
+</p>
+
+<p>
+   Der Server stellt die IP deshalb zentral im <span class="code">ctx</span>-Objekt bereit,
+   das jeder Prozessor erhält (<span class="filename">infoserver-node/server.js</span>,
+   sowohl in <span class="code">handleSitePage()</span> als auch in <span class="code">buildCtx()</span>
+   für den wikipage-Branch):
+</p>
+
+<div class="code">ip: (req.headers['x-forwarded-for']?.split(',')[0]?.trim()) || req.ip,</div>
+
+<p>
+   Im Prozessor steht die Adresse damit einfach als <span class="code">ctx.ip</span> zur Verfügung.
+</p>
+
+
+
+<h3>Modul-Scope-Zähler als einfaches Rate-Limit</h3>
+
+<p>
+   Prozessor-Module werden von <span class="filename">lib/expand.js</span> per
+   dynamischem <span class="code">import()</span> geladen und danach gecacht
+   (<span class="code">procCache</span>). Eine Konstante auf Modul-Ebene bleibt dadurch
+   für die gesamte Laufzeit des Node-Prozesses erhalten — sie eignet sich direkt als
+   In-Memory-Speicher für ein Sliding-Window-Rate-Limit, ganz ohne zusätzliche
+   Infrastruktur (Redis o.ä.):
+</p>
+
+<div class="code">const RATE_WINDOW_MS = 60 * 60 * 1000;   // 1 Stunde
+const RATE_LIMIT     = 5;                 // max. Einreichungen im Fenster
+const hits = new Map();                   // ip -> Zeitstempel-Array
+
+function rateOk(ip) {
+   const key = ip || 'unknown';
+   const now = Date.now();
+   const arr = (hits.get(key) ?? []).filter(t => now - t < RATE_WINDOW_MS);
+   arr.push(now);
+   hits.set(key, arr);
+   return arr.length <= RATE_LIMIT;
+}</div>
+
+<p>
+   Aufruf beim Verarbeiten der Einreichung, vor jeder teureren Aktion (DB-Insert, Mail-Versand):
+</p>
+
+<div class="code">if (!rateOk(ctx.ip)) {
+   return renderForm(ctx, ctx.params, '&lt;div class="error"&gt;Zu viele Anfragen. Bitte später erneut versuchen.&lt;/div&gt;');
+}</div>
+
+
+
+<h3>Grenzen dieses Ansatzes</h3>
+
+<ul>
+   <li>Der Zähler lebt nur im Speicher eines einzelnen Node-Prozesses. Ein
+       <span class="code">systemctl restart infoserver-node</span> setzt ihn zurück
+       (unkritisch, da <span class="code">infoserver-node</span> als <span class="code">Type=simple</span>
+       ohne Cluster/mehrere Worker läuft — es gibt nur einen Zähler-Stand).</li>
+   <li>Kein Schutz gegen verteilte Angriffe über viele IPs (Botnetz). Für echten
+       DoS-Schutz ist das Sache der Firewall bzw. eines vorgeschalteten WAF, nicht des
+       Prozessors.</li>
+   <li>Der Zähler wächst mit der Anzahl unterschiedlicher IPs, bis der Prozess neu
+       startet — bei sehr öffentlichen, stark frequentierten Formularen ggf. eine
+       regelmäßige Bereinigung ergänzen.</li>
+</ul>
+

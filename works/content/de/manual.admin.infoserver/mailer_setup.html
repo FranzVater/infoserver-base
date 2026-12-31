@@ -1,0 +1,160 @@
+
+<h2>Mailer einrichten</h2>
+
+<p>
+  Der Mailer leitet eingehende Mails anhand der Datenbanktabelle
+  <span class="code">is_mailer</span> an Empfängergruppen weiter.
+  Der Ablauf:
+</p>
+
+<ol>
+  <li>Postfix empfängt eine Mail an eine Adresse der eigenen Domain</li>
+  <li>Postfix übergibt sie per Pipe an <span class="code">procmail</span></li>
+  <li>Procmail ruft <span class="filename">mailer-router.js</span> auf (stdin)</li>
+  <li><span class="filename">mailer-router.js</span> schlägt in <span class="code">is_mailer</span> nach,
+      validiert den Absender, ermittelt die Empfänger via <span class="code">is_queries</span>
+      und leitet die Mail weiter</li>
+</ol>
+
+
+<h3>Dateien</h3>
+
+<table border="0" cellspacing="0" cellpadding="4" style="border-collapse:collapse;margin-bottom:1em">
+  <tr style="background:#f0f0f0">
+    <th style="text-align:left;padding:4px 12px 4px 4px;border-bottom:2px solid #ccc">Datei</th>
+    <th style="text-align:left;padding:4px 4px 4px 4px;border-bottom:2px solid #ccc">Zweck</th>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd">
+      <span class="filename">infoserver-node/mailer-router.js</span>
+    </td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">
+      Hauptprogramm — von procmail per Pipe aufgerufen
+    </td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd">
+      <span class="filename">~/.procmailrc</span>
+    </td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">
+      Procmail-Konfiguration: leitet Mails an mailer-router.js weiter
+    </td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd">
+      <span class="filename">/etc/postfix/main.cf</span>
+    </td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">
+      Postfix: Mails an procmail übergeben statt direkt zustellen
+    </td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px">
+      <span class="code">is_mailer</span>, <span class="code">is_queries</span>
+    </td>
+    <td style="padding:3px 4px 3px 4px">
+      Datenbanktabellen: Routing-Konfiguration und SQL-Queries
+    </td>
+  </tr>
+</table>
+
+
+<h3>Procmail konfigurieren</h3>
+
+<p>
+  <span class="filename">~/.procmailrc</span> — alle eingehenden Mails an den Router übergeben:
+</p>
+
+<div class="code">INSTANCE_DIR=/home/#[Variable -id InfoServer.User]#/#[Variable -id InfoServer.Name]#
+:0
+| node /home/#[Variable -id InfoServer.User]#/infoserver-node/mailer-router.js</div>
+
+<div class="info">
+  <span class="code">INSTANCE_DIR</span> wird von <span class="filename">lib/config.js</span>
+  gelesen und bestimmt wo <span class="filename">server.ini</span> und die Instanz-Konfiguration
+  gefunden werden.
+</div>
+
+<p>
+  Postfix muss so konfiguriert sein, dass eingehende Mails an procmail übergeben werden
+  (mailbox_command in <span class="filename">/etc/postfix/main.cf</span>):
+</p>
+
+<div class="code">mailbox_command = procmail -a "$EXTENSION"</div>
+
+
+<h3>Datenbank: is_mailer</h3>
+
+<p>
+  Jede Zeile in <span class="code">is_mailer</span> definiert eine Mailinglisten-Adresse:
+</p>
+
+<table border="0" cellspacing="0" cellpadding="4" style="border-collapse:collapse;margin-bottom:1em">
+  <tr style="background:#f0f0f0">
+    <th style="text-align:left;padding:4px 12px 4px 4px;border-bottom:2px solid #ccc">Spalte</th>
+    <th style="text-align:left;padding:4px 4px 4px 4px;border-bottom:2px solid #ccc">Bedeutung</th>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><strong>name</strong></td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">
+      Lokalteil der Empfängeradresse, z.B. <span class="code">vorstand</span>
+      für <span class="code">vorstand@domain.de</span>
+    </td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><strong>sender</strong></td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">
+      <span class="code">*</span> = jeder Absender erlaubt;<br>
+      <span class="code">querytyp selektor</span> = Absender muss in Ergebnis von
+      <span class="code">is_queries.mailto_querytyp</span> vorkommen
+    </td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><strong>receiver</strong></td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">
+      <span class="code">querytyp selektor</span> — Empfängerliste aus
+      <span class="code">is_queries.mailto_querytyp</span>
+    </td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px"><strong>active</strong></td>
+    <td style="padding:3px 4px 3px 4px">Boolean — inaktive Einträge werden ignoriert</td>
+  </tr>
+</table>
+
+<p>Beispiel: Mailingliste <span class="code">vorstand</span>, Absender aus Gruppe 42, Empfänger ebenfalls:</p>
+
+<div class="code">INSERT INTO is_mailer (name, sender, receiver, active)
+VALUES ('vorstand', 'portalusers 42', 'portalusers 42', true);</div>
+
+
+<h3>Datenbank: is_queries</h3>
+
+<p>
+  Jede Zeile definiert eine benannte SQL-Query. Der Platzhalter <span class="code">:selector</span>
+  wird durch den Selektor aus <span class="code">is_mailer</span> ersetzt.
+  Das Ergebnis ist eine Liste von E-Mail-Adressen.
+</p>
+
+<div class="code">-- Beispiel: alle Portal-Benutzer einer Gruppe
+INSERT INTO is_queries (name, query) VALUES (
+  'mailto_portalusers',
+  'SELECT email1 FROM is_persons JOIN is_users USING (pid)
+   JOIN is_usergroups ug ON ug.uid = is_users.uid
+   WHERE ug.gid = $1::integer'
+);</div>
+
+<div class="info">
+  <span class="code">mailer-router.js</span> konvertiert <span class="code">:selector</span>
+  automatisch zu <span class="code">$1</span> (PostgreSQL-Syntax).
+</div>
+
+
+<h3>Logs</h3>
+
+<p>
+  Verarbeitete Mails werden in
+  <span class="filename">#[Variable -id InfoServer.Name]#/tmp/mailer_logs/</span>
+  protokolliert (eine Datei pro Mail, Name = MD5-Hash). Bereits verarbeitete Mails
+  werden nicht nochmals zugestellt.
+</p>

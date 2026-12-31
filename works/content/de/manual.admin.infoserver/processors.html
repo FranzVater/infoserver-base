@@ -1,0 +1,52 @@
+
+<h2>Prozessor-Befehle</h2>
+
+<h3>Links</h3>
+
+<div class="processordesc">
+	<div class="code">Link -href -class -title  -target -span </div>
+    <table>
+    	<tr><td>-href</td><td>Zielseite, relativ zur aktuellen Seite</td></tr>
+    	<tr><td>-title</td><td>Angezeigter Link-Text</td></tr>
+    	<tr><td>-class</td><td>opt. CSS-Class für das Link-Element</td></tr>
+    	<tr><td>-target</td><td>opt. Zielfenster</td></tr>
+    	<tr><td>-span</td><td>opt. (0|1) Verwende "span" statt "div"</td></tr>
+    </table>
+
+   <p>
+   	Der Link wird immer angezeigt.
+   </p>
+</div>
+
+
+<div class="processordesc">
+	<div class="code">DocLink -href -class -title  -target -span -format -checkid</div>
+    <table>
+    	<tr><td>-href</td><td>Zielseite, relativ zur aktuellen Seite</td></tr>
+    	<tr><td>-title</td><td>Angezeigter Link-Text</td></tr>
+    	<tr><td>-class</td><td>opt. CSS-Class für das Link-Element</td></tr>
+    	<tr><td>-target</td><td>opt. Zielfenster</td></tr>
+    	<tr><td>-format</td><td>opt. Elementname für das umschliessende Element falls nicht einfach "span" oder "div"</td></tr>
+    	<tr><td>-span</td><td>opt. (0|1) Verwende "span" statt "div" falls nicht "-format" angegeben ist</td></tr>
+    	<tr><td>-checkid</td><td>opt. Gruppennummer. Link wird nur angezeigt wenn der aktuelle Nutzer Mitglied der angegebenen Gruppe ist</td></tr>
+    </table>
+
+   <p>
+   	Der Link wird nur angezeigt wenn der aktuelle Benutzer das Recht hat, die Zielseite zu sehen.
+   </p>
+</div>
+      
+
+<div class="processordesc">
+	<div class="code">NavTile -href -text -textsym  -groups -color -id </div>
+    <table>
+    	<tr><td>-href</td><td>Zielseite, relativ zur aktuellen Seite</td></tr>
+    	<tr><td>-text</td><td>Angezeigter Button-Text</td></tr>
+    	<tr><td>-groups</td><td>opt. Komma-getrennte Liste von GruppenIDs. Falls gesetzt muss der Benutzer einrer der Gruppen angehören. Falls nicht gesetzt ist die Gruppe egal.</td></tr>
+    	<tr><td>-color</td><td>Farbname, der eine CSS-class bezeichnet. Der Klassenname wird mit dem Prefix "navtile_" gebildet. Die so bezeeichnete class muss im Stylesheet existieren. </td></tr>
+    </table>
+
+   <p>
+   </p>
+</div>
+

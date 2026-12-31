@@ -1,0 +1,123 @@
+<h2>Personenauswahl nach Tags</h2>
+
+<p>
+  Der Prozessor <span class="code">PersonSelect</span> wählt Personen über einen Filter aus
+  bis zu fünf Bedingungszeilen aus. Das Ergebnis kann in der Sitzung gespeichert und von
+  Folgeprozessoren weiterverwendet werden (z.&nbsp;B. <span class="code">PersonSelect_Mailto</span>
+  für E-Mails an die Auswahl).
+</p>
+
+<div class="code">#[PersonSelectHelp>ps_help]#
+#[PersonSelect -cols "name firstname displayname email1 city is_user" -pagesize 25 -session_key "PersonSelectionMailto"]#</div>
+
+
+<h3>Bedingungstypen</h3>
+
+<table class="table_fine">
+  <tr><th>Typ</th><th>Bedeutung</th></tr>
+  <tr><td>Alle Personen</td><td>keine Einschränkung</td></tr>
+  <tr><td>ist / ist kein Portal-Benutzer</td><td>Person hat bzw. hat keinen Benutzer-Account</td></tr>
+  <tr><td>Mitglied / kein Mitglied der Gruppe</td><td>Benutzergruppen (<span class="code">is_usergroups</span>)</td></tr>
+  <tr><td>Mitglied / kein Mitglied der Peergruppe</td><td>Peergruppen (<span class="code">is_peergroups</span>)</td></tr>
+  <tr><td>hat Tag / hat nicht Tag</td><td>Tags der Person (<span class="code">is_persons.tags</span>)</td></tr>
+</table>
+
+<p>
+  Bei Gruppen, Peergruppen und Tags können in <strong>einer</strong> Zeile mehrere Werte
+  gewählt werden. Innerhalb einer Zeile gilt dabei <strong>ODER</strong>:
+</p>
+
+<ul>
+  <li><em>hat Tag</em> mit den Werten A, B, C — Person hat mindestens eines der drei Tags</li>
+  <li><em>hat nicht Tag</em> / <em>kein Mitglied der Gruppe</em> mit den Werten A, B —
+      Person hat <em>keinen</em> der Werte bzw. ist in <em>keiner</em> der Gruppen</li>
+</ul>
+
+
+<h3>Verknüpfung der Zeilen</h3>
+
+<p>
+  Die Auswahl links neben einer Zeile (ab der zweiten) legt fest, wie diese Zeile an die
+  vorhergehenden angehängt wird: <span class="code">UND</span>, <span class="code">ODER</span>
+  oder <span class="code">NICHT</span> (= „UND nicht“).
+</p>
+
+<p>
+  <strong>Wichtig:</strong> Es gibt keine Klammern. Die Auswertung folgt der üblichen
+  Rangfolge: <span class="code">UND</span> und <span class="code">NICHT</span> binden
+  <em>stärker</em> als <span class="code">ODER</span>. <span class="code">ODER</span> trennt
+  die Kette also in Gruppen, die alternativ gelten:
+</p>
+
+<div class="code">Z1 UND Z2 ODER Z3 UND Z4   =   (Z1 und Z2)  oder  (Z3 und Z4)
+Z1 UND Z2 NICHT Z3         =   (Z1 und Z2 und nicht Z3)</div>
+
+<p>Dieselbe Erklärung blendet <span class="code">PersonSelectHelp</span> als Seitenleiste ein.</p>
+
+
+<h3>Typischer Fehler: Ausschluss wirkt nur auf eine Alternative</h3>
+
+<p>
+  Soll eine Gruppe von allen Alternativen ausgeschlossen werden, darf der Ausschluss nicht
+  vor einer ODER-Kette stehen. Beispiel: Personen mit Interesse an Linux, aber ohne
+  Mitglieder der „AG Linux“.
+</p>
+
+<table class="table_fine">
+  <tr><th>Falsch</th><th>Richtig</th></tr>
+  <tr>
+    <td>
+      Z1: kein Mitglied der Gruppe <em>AG Linux</em><br>
+      UND Z2: hat Tag <em>A</em><br>
+      ODER Z3: hat Tag <em>B</em><br>
+      ODER Z4: hat Tag <em>C</em>
+    </td>
+    <td>
+      Z1: hat Tag <em>A, B, C</em> (eine Zeile, mehrere Werte)<br>
+      UND Z2: kein Mitglied der Gruppe <em>AG Linux</em>
+    </td>
+  </tr>
+  <tr>
+    <td>
+      wird ausgewertet als<br>
+      (nicht AG Linux und A) <strong>oder</strong> B <strong>oder</strong> C —
+      Mitglieder der AG Linux mit Tag B oder C werden trotzdem gefunden
+    </td>
+    <td>
+      wird ausgewertet als<br>
+      (A oder B oder C) und nicht AG Linux
+    </td>
+  </tr>
+</table>
+
+<p>
+  Faustregel: Alternativen desselben Typs (mehrere Tags, mehrere Gruppen) in <strong>eine</strong>
+  Zeile legen und Ausschlüsse als UND-Zeile anhängen. Lässt sich eine Auswahl nicht so
+  ausdrücken, müssen die Ausschlüsse in jede ODER-Gruppe wiederholt werden.
+</p>
+
+
+<h3>Filter-Presets</h3>
+
+<p>
+  Häufig benötigte Filter können als <strong>benannte Presets</strong> gespeichert werden.
+  Presets sind <strong>global</strong> — sie gelten für alle Benutzer und für alle Seiten,
+  die <span class="code">PersonSelect</span> verwenden. Sie erscheinen über dem Formular als
+  Links; ein Klick füllt die Zeilen aus und startet die Suche.
+</p>
+
+<ul>
+  <li><strong>Anwenden:</strong> jeder, der die Seite sehen darf</li>
+  <li><strong>Anlegen und Löschen:</strong> nur mit dem Privileg
+      <span class="code">admin_person_filters</span>. Dann erscheinen neben „Zurücksetzen“
+      das Feld für den Namen mit dem Knopf „Filter speichern“ sowie bei jedem Preset ein ×
+      zum Löschen. Wird ein vorhandener Name erneut gespeichert, wird das Preset
+      überschrieben.</li>
+</ul>
+
+<p>
+  Gespeichert werden nur die Filterzeilen (Typ, Verknüpfung, Werte), nicht die
+  Ergebnisliste. Die Presets liegen in der Tabelle <span class="code">is_person_select_presets</span>
+  (Migration <span class="filename">0004_add_person_select_presets.sql</span>; nach dem Update
+  <span class="filename">schema/migrate.sh</span> ausführen).
+</p>

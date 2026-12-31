@@ -1,0 +1,21 @@
+title: InfoServer — Benutzer-Handbuch
+
+Überblick
+  manual.admin.infoserver/glossar.html | Glossar
+manual.admin.infoserver/features_overview.html | Was kann der InfoServer?
+  manual.admin.infoserver/features.html | Funktionen des Servers
+Dokumente erstellen
+  manual.admin.infoserver/howto_new_page.html | Neue Seite anlegen
+  manual.admin.infoserver/menues.html | Menüs
+  manual.admin.infoserver/page_redirect.html | Seiten-Weiterleitung
+  manual.admin.infoserver/session_messages.html | Nachrichten und Meldungen
+Berechtigungen
+  manual.admin.infoserver/privileges_permissions.html | Berechtigungen und Privilegien
+Suche
+  manual.admin.infoserver/search.html | Volltextsuche
+  manual.admin.infoserver/searchindex.html | Suchindex erstellen
+Cloud
+  manual.admin.infoserver/cloud_integration.html | Cloud-Ordner einbinden
+Tickets
+  manual.admin.infoserver/ticket_new.html | Neues Ticket erstellen
+Verwaltungs-Features

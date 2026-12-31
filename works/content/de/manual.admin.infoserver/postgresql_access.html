@@ -1,0 +1,136 @@
+<h2>Online auf die Datenbank zugreifen</h2>
+
+<p>
+  Auf die PostgreSQL-Datenbank kann mit Tools wie DBeaver oder pgAdmin zugegriffen werden —
+  auch von einem entfernten Rechner aus. Da PostgreSQL nur lokale Verbindungen akzeptiert,
+  wird der Zugriff über einen SSH-Tunnel realisiert.
+</p>
+
+
+<h3>SSH-Tunnel einrichten</h3>
+
+<h4>Auf dem Server</h4>
+
+<p>
+  Es empfiehlt sich, einen dedizierten SSH-Benutzer für den Datenbank-Tunnel anzulegen.
+  Dieser Benutzer meldet sich nur per Zertifikat an — kein Passwort-Login erforderlich.
+</p>
+
+<div class="info">Hier wird der Tunnel-User mit "postgresql" bezeichnet. Das ist aber nicht der 
+Systembenutzer für die Datenbank. Dieser heißt "postgres".</div>
+
+<div class="code">sudo adduser --gecos "DB Tunnel" postgresql --disabled-password
+</div>
+
+<p>
+  Den öffentlichen SSH-Schlüssel des Client-Benutzers in die
+  <span class="filename">authorized_keys</span> eintragen:
+</p>
+
+<div class="code">sudo mkdir -p /home/postgresql/.ssh
+sudo nano /home/postgresql/.ssh/authorized_keys
+sudo chmod 700 /home/postgresql/.ssh
+sudo chmod 600 /home/postgresql/.ssh/authorized_keys
+sudo chown -R postgresql:postgresql /home/postgresql/.ssh
+</div>
+
+<p>
+  In <span class="filename">/etc/ssh/sshd_config</span> den Benutzer zulassen
+  und den Tunnel auf PostgreSQL beschränken:
+</p>
+
+<div class="code">Match User postgresql
+    AllowTcpForwarding yes
+    X11Forwarding no
+    PermitTTY no
+    ForceCommand /bin/false
+</div>
+
+<div class="code">sudo systemctl restart ssh
+</div>
+
+
+<h4>Auf dem Client</h4>
+
+<p>SSH-Tunnel öffnen (PostgreSQL Port 5432 wird als lokaler Port weitergeleitet):</p>
+
+<div class="code">ssh -p #[Variable -id Host.SSHPort]# postgresql@#[Variable -id Host.Domain]# \
+    -L #[Variable -id Local.SSHTunnelPort]#:localhost:5432 -N
+</div>
+
+<p>
+  Mit <span class="code">-N</span> wird kein Shell-Befehl ausgeführt — der Tunnel bleibt
+  im Vordergrund offen. Für dauerhaften Betrieb empfiehlt sich
+  <span class="code">autossh</span>:
+</p>
+
+<div class="code">autossh -M 0 -f -N \
+    -p #[Variable -id Host.SSHPort]# postgresql@#[Variable -id Host.Domain]# \
+    -L #[Variable -id Local.SSHTunnelPort]#:localhost:5432
+</div>
+
+<p>
+  Solange der Tunnel läuft, ist die Datenbank auf dem Client unter
+  <span class="code">localhost:#[Variable -id Local.SSHTunnelPort]#</span> erreichbar.
+</p>
+
+
+<h3>Verbindungsparameter</h3>
+
+<table border="0" cellspacing="0" cellpadding="4" style="border-collapse:collapse;margin-bottom:1em">
+  <tr style="background:#f0f0f0">
+    <th style="text-align:left;padding:4px 12px 4px 4px;border-bottom:2px solid #ccc">Parameter</th>
+    <th style="text-align:left;padding:4px 4px 4px 4px;border-bottom:2px solid #ccc">Wert</th>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd">Host</td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd"><span class="code">localhost</span></td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd">Port</td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd"><span class="code">#[Variable -id Local.SSHTunnelPort]#</span></td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd">Datenbank</td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd"><span class="code">infoserver</span></td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd">Benutzer</td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd"><span class="code">infoserver</span></td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px">Passwort</td>
+    <td style="padding:3px 4px 3px 4px">aus <span class="filename">siteadmin/config/server.ini</span>, Feld <span class="code">[PortalDatabase]/password</span></td>
+  </tr>
+</table>
+
+
+<h3>GUI-Tools</h3>
+
+<p>
+  Empfohlen für die Arbeit mit PostgreSQL:
+</p>
+
+<ul>
+  <li>
+    <strong>DBeaver</strong> (plattformübergreifend, kostenlos) —
+    <span class="code">https://dbeaver.io/</span>
+  </li>
+  <li>
+    <strong>pgAdmin</strong> (Web-UI oder Desktop, kostenlos) —
+    <span class="code">https://www.pgadmin.org/</span>
+  </li>
+</ul>
+
+<p>
+  In DBeaver eine neue Verbindung vom Typ <em>PostgreSQL</em> anlegen und die
+  Verbindungsparameter aus der Tabelle oben eintragen.
+</p>
+
+
+<h3>Direktzugriff per psql</h3>
+
+<p>Lokal auf dem Server (ohne Tunnel):</p>
+
+<div class="code">PGPASSWORD='<em>sicheres-passwort</em>' psql -h localhost -U infoserver -d infoserver
+</div>

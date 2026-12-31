@@ -1,0 +1,16 @@
+<h3>Seiteneigenschaften bearbeiten</h3>
+
+<div class="column middle">
+   <div class="content">
+      #[DocAdminForm]#
+   </div>
+</div>
+
+<!-- set width of sidekicks column -->
+#[SetStyle>StyleControl -style "main {grid-template-columns: var(--left-width) auto 40%;}"]#
+
+
+#[HTML>Sidekicks -text "<h4>Vorhandene Seiten (zur Information)</h4>"]#
+#[DocTree>Sidekicks -languages de,en -infolink 0]#
+
+

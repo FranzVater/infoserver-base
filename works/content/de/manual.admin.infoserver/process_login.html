@@ -1,0 +1,42 @@
+<h3>Ablauf Login (COOP)</h3>
+
+<div>
+   Die Server-Applikation "COOP" erfordert das Einloggen eines registrierten Benutzers.
+</div>
+
+
+<ol>
+   <li>
+      Auf der Seite X befindet sich ein Formular mit der <span class="code">action="/coop/public/.../login.html"</span> 
+      und zwei Eingabefeldern mit den symbolischen Namen "User" und "Password".
+   </li>
+   
+   <li>
+      Der Seitenaufruf "<span class="filename">login.html</span>" wird auf den Processor "<span class="filename">login.tcl</span>" gelenkt.
+   </li>
+   
+   <li>
+      Der Processor liest die geposteten Daten "User" und "Password" und ruft damit die Prozedur <span class="code">::Accounts::CheckLogin</span> auf.
+   </li>
+   
+   <li>
+      <span class="code">::Accounts::CheckLogin</span> liest die Benutzerdaten aus der Datenbank und liefert eine Liste (accesslist) zurück falls der 
+      Benutzer akzeptiert wird (Benutzername und Passwort ok)
+   </li>
+   
+   <li>
+      Der Processor ruft mit der von <span class="code">::Accounts::CheckLogin</span> gelieferten <span class="code">UserID</span> die Prozedur <span class="code">::Sessions::GetID</span> auf
+   </li>
+   
+   <li>
+      <span class="code">::Sessions::GetID</span> ermittelt aus der <span class="code">UserID</span> und ggf. anderen Informationen eine <span class="code">SessionID</span>, legt in einem Array (Session-Array)
+      unter der <span class="code">SessionID</span> einige Defaultdaten ab und liefert die <span class="code">SessionID</span> zurück.
+   </li>
+   
+   <li>
+      Der Processor setzt ein Cookie mit der <span class="code">SessionID</span> und komplettiert das Session-Array für die neue Session mit Daten aus der accesslist.
+   </li>
+   
+</ol>
+
+   

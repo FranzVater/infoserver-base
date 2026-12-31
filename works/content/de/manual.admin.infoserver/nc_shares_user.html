@@ -1,0 +1,261 @@
+
+<h2>Nextcloud-Shares im Portal verwenden</h2>
+
+<p>
+  Das Portal kann Dateiordner aus Nextcloud-Freigaben automatisch einbinden.
+  Die synchronisierten Dateien sind dann direkt über das Portal abrufbar —
+  ohne dass Benutzer Zugang zur Nextcloud-Instanz benötigen.
+</p>
+
+<p>
+  Dieses Kapitel richtet sich an Publisher und Mitglieder, die auf
+  eingebundene Nextcloud-Dateien zugreifen oder von ihren Seiten darauf
+  verlinken möchten.
+</p>
+
+
+<h3>Was sind NC-Shares?</h3>
+
+<p>
+  Ein NC-Share ist eine Nextcloud-Freigabe, die der Server-Administrator
+  eingerichtet hat. Der Portal-Server lädt die Dateien aus der Nextcloud
+  regelmäßig herunter (stündlich) und speichert sie lokal.
+  Von dort werden sie über eine feste URL im Portal ausgeliefert.
+</p>
+
+<p>
+  Typische Einsatzfälle:
+</p>
+<ul>
+  <li>Dokumente aus einem Nextcloud-Ordner über das Portal anzeigen</li>
+  <li>Gemeinsam bearbeitete Dateien aus der Nextcloud im Portal verlinken</li>
+  <li>Bilder oder PDFs aus der Nextcloud in Portalseiten einbetten</li>
+</ul>
+
+<div class="info">
+  Die Dateien werden <strong>gelesen</strong> — Änderungen über das Portal
+  sind nicht möglich. Dateien werden in der Nextcloud bearbeitet;
+  das Portal zeigt stets den Stand des letzten automatischen Sync-Laufs.
+</div>
+
+
+<h3>URL-Schema</h3>
+
+<p>
+  Synchronisierte NC-Shares sind im Portal über den Branch
+  <span class="code">nc</span> erreichbar:
+</p>
+
+<div class="code">/coop/nc/de/share/nc.<i>name</i>/<i>datei</i></div>
+
+<table class="table_fine">
+  <tr>
+    <th>Teil</th>
+    <th>Bedeutung</th>
+  </tr>
+  <tr>
+    <td><span class="code">nc</span></td>
+    <td>Branch für Nextcloud-Shares</td>
+  </tr>
+  <tr>
+    <td><span class="code">de</span></td>
+    <td>Sprachbereich (meistens <span class="code">de</span>)</td>
+  </tr>
+  <tr>
+    <td><span class="code">share</span></td>
+    <td>Verarbeitungsanweisung</td>
+  </tr>
+  <tr>
+    <td><span class="code">nc.<i>name</i></span></td>
+    <td>Bezeichnung des Shares — wird vom Administrator vergeben</td>
+  </tr>
+  <tr>
+    <td><span class="code"><i>datei</i></span></td>
+    <td>Dateiname oder Unterordner/Dateiname aus dem synchronisierten Ordner</td>
+  </tr>
+</table>
+
+<p>Beispiel:</p>
+
+<div class="code">/coop/nc/de/share/nc.vereinsdokumente/protokoll_2026.pdf</div>
+
+<p>
+  Den genauen <span class="code">nc.<i>name</i></span> für einen Share
+  erfragt man beim Server-Administrator.
+</p>
+
+
+<h3>Verfügbare Dateien ermitteln</h3>
+
+<p>
+  Welche Dateien in einem Share vorhanden sind, hängt davon ab, was
+  in der verknüpften Nextcloud-Freigabe liegt und wann der letzte
+  Sync-Lauf war.
+</p>
+
+<p>
+  Der Administrator kann den Inhalt eines Shares auf dem Server einsehen:
+</p>
+
+<div class="code">ls /home/portal/#[Variable -id InfoServer.Name]#/works/content/de/nc.<i>name</i>/</div>
+
+<p>
+  Unterordner aus der Nextcloud werden dabei als Unterordner im lokalen
+  Verzeichnis abgebildet. Die URL folgt der gleichen Struktur:
+</p>
+
+<div class="code">/coop/nc/de/share/nc.<i>name</i>/<i>unterordner</i>/<i>datei</i></div>
+
+
+<h3>Verlinken auf NC-Dateien</h3>
+
+<p>
+  Auf einer Portal-Seite kann man auf Dateien aus einem NC-Share wie auf
+  jeden anderen Link verlinken:
+</p>
+
+<div class="code">&lt;a href="/coop/nc/de/share/nc.vereinsdokumente/protokoll_2026.pdf"&gt;
+  Protokoll 2026 (PDF)
+&lt;/a&gt;</div>
+
+<p>
+  Bilder lassen sich einbetten:
+</p>
+
+<div class="code">&lt;img src="/coop/nc/de/share/nc.bilder/logo.png" alt="Logo"&gt;</div>
+
+<div class="info">
+  Alle Links auf NC-Shares sind <strong>relativ zum aktuellen Protokoll-Stand</strong>.
+  Wenn eine Datei in der Nextcloud umbenannt oder gelöscht wird, führt der Link
+  nach dem nächsten Sync zu einem 404-Fehler. Dateinamen in der Nextcloud
+  sollten daher stabil gehalten werden.
+</div>
+
+
+<h3>Zugriffskontrolle</h3>
+
+<p>
+  Welche Benutzer einen NC-Share aufrufen dürfen, wird vom Administrator
+  über das Berechtigungssystem des Portals festgelegt.
+  Die Einstellung entspricht dem normalen Zugriffssystem des Infoservers
+  (<span class="code">is_docs</span>):
+</p>
+
+<table class="table_fine">
+  <tr>
+    <th>Zustand</th>
+    <th>Anzeige</th>
+  </tr>
+  <tr>
+    <td>Nicht angemeldet, aber Freigabe für alle</td>
+    <td>Datei wird ausgeliefert</td>
+  </tr>
+  <tr>
+    <td>Angemeldet, Gruppe hat Lesezugriff</td>
+    <td>Datei wird ausgeliefert</td>
+  </tr>
+  <tr>
+    <td>Nicht angemeldet, Share nicht öffentlich</td>
+    <td>Weiterleitung auf Anmeldeseite</td>
+  </tr>
+  <tr>
+    <td>Angemeldet, aber keine Berechtigung</td>
+    <td>Weiterleitung auf „keine Berechtigung"-Seite</td>
+  </tr>
+</table>
+
+<p>
+  Bei Fragen zur Berechtigung wende man sich an den Administrator.
+</p>
+
+
+<h3>Aktualität der Dateien</h3>
+
+<p>
+  Die Synchronisation läuft automatisch stündlich.
+  Dateien, die gerade eben in die Nextcloud gestellt wurden, stehen
+  frühestens nach dem nächsten Sync-Lauf im Portal zur Verfügung.
+</p>
+
+<p>
+  Wenn eine sofortige Aktualisierung notwendig ist, kann der Administrator
+  einen manuellen Sync anstoßen — entweder über die Admin-Oberfläche
+  (Schaltfläche „Sync" in der Share-Liste) oder auf der Kommandozeile.
+</p>
+
+<p>
+  In der Sync-Logik gilt:
+</p>
+<ul>
+  <li>Neue und geänderte Dateien werden heruntergeladen.</li>
+  <li>Im NC gelöschte Dateien werden auch lokal gelöscht.</li>
+  <li>Lokale Dateien, die nicht in der Nextcloud sind, werden entfernt.</li>
+</ul>
+
+<div class="info">
+  Lokale Änderungen an Dateien in
+  <span class="filename">works/content/de/nc.<i>name</i>/</span>
+  werden beim nächsten Sync-Lauf überschrieben. Dateien in diesem
+  Verzeichnis niemals manuell bearbeiten.
+</div>
+
+
+<h3>Typischer Ablauf für Publisher</h3>
+
+<ol>
+  <li>
+    Administrator richtet den NC-Share ein und teilt den
+    URL-Bezeichner (<span class="code">nc.<i>name</i></span>) mit.
+  </li>
+  <li>
+    Publisher prüft die verfügbaren Dateien (Dateinamen vom Admin erfragen
+    oder beim Administrator nachsehen lassen).
+  </li>
+  <li>
+    Publisher baut in seiner Seite einen Link oder eine Einbettung
+    mit der vollständigen Portal-URL auf.
+  </li>
+  <li>
+    Wenn neue Dateien in der Nextcloud abgelegt wurden: nach dem nächsten
+    stündlichen Sync sind sie im Portal verfügbar. Bei Bedarf Administrator
+    um manuellen Sync bitten.
+  </li>
+</ol>
+
+
+<h3>Häufige Fragen</h3>
+
+<table class="table_fine">
+  <tr>
+    <th>Frage</th>
+    <th>Antwort</th>
+  </tr>
+  <tr>
+    <td>Kann ich Dateien über das Portal in die Nextcloud hochladen?</td>
+    <td>Nein. Die Synchronisation läuft nur in eine Richtung:
+      Nextcloud → Portal.</td>
+  </tr>
+  <tr>
+    <td>Warum sehe ich eine Datei nicht, die ich gerade in die
+      Nextcloud gestellt habe?</td>
+    <td>Der nächste automatische Sync-Lauf steht noch aus.
+      Administrator um manuellen Sync bitten.</td>
+  </tr>
+  <tr>
+    <td>Kann ein Share nur bestimmten Gruppen zugänglich gemacht werden?</td>
+    <td>Ja. Der Administrator konfiguriert die Berechtigung beim Anlegen
+      oder Bearbeiten des Shares.</td>
+  </tr>
+  <tr>
+    <td>Welche Dateitypen werden unterstützt?</td>
+    <td>Alle Dateitypen — PDFs, Bilder, Office-Dokumente usw.
+      Der Browser entscheidet, ob er die Datei anzeigt oder zum
+      Herunterladen anbietet.</td>
+  </tr>
+  <tr>
+    <td>Wo sehe ich, welche Shares es gibt?</td>
+    <td>Nur der Administrator hat Zugriff auf die Share-Verwaltungsseite.
+      Als Publisher bittet man den Administrator um eine Liste oder
+      um einen konkreten Share-Namen.</td>
+  </tr>
+</table>

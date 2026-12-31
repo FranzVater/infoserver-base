@@ -1,0 +1,139 @@
+<h2>Konfiguration (Übersicht)</h2>
+
+<p>
+  Der InfoServer besteht aus zwei Schichten, die gemeinsam konfiguriert werden:
+</p>
+
+<ul>
+  <li><strong>infoserver-base</strong> — gemeinsame Basis für alle Instanzen</li>
+  <li><strong>&lt;instanz&gt;</strong> (oder eine andere Instanz) — instanzspezifische Konfiguration</li>
+</ul>
+
+
+<h3>Konfigurationsdateien</h3>
+
+<table border="0" cellspacing="0" cellpadding="4" style="border-collapse:collapse;margin-bottom:1em">
+  <tr style="background:#f0f0f0">
+    <th style="text-align:left;padding:4px 12px 4px 4px;border-bottom:2px solid #ccc">Datei</th>
+    <th style="text-align:left;padding:4px 4px 4px 4px;border-bottom:2px solid #ccc">Inhalt</th>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd">
+      <span class="filename">siteadmin/config/server.ini</span>
+    </td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">
+      Datenbankverbindung, SMTP, Tokens — <strong>enthält Passwörter, nicht in git</strong>
+    </td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd">
+      <span class="filename">siteadmin/config/docs.xml</span>
+    </td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">
+      Mapping URL-Pattern → Skin, Page-Template, Dokument-Typ
+    </td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd">
+      <span class="filename">siteadmin/config/instance</span>
+    </td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">
+      Instanzname und Basis-Pfade (wird von <span class="code">config.js</span> gelesen)
+    </td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px">
+      <span class="filename">infoserver-node/server.js</span>
+    </td>
+    <td style="padding:3px 4px 3px 4px">
+      Fastify-Routen (fest codiert, nur bei neuen URL-Mustern ändern)
+    </td>
+  </tr>
+</table>
+
+
+<h3>server.ini</h3>
+
+<p>
+  Die wichtigsten Sektionen:
+</p>
+
+<div class="code">[Database]
+host     = localhost
+port     = 5432
+database = infoserver
+user     = infoserver
+password = <em>...</em>
+
+[MailServer]
+servers  = smtp.strato.de
+ports    = 587
+username = <em>...</em>
+password = <em>...</em>
+from     = portal@#[Variable -id Host.Domain]#
+
+[Auth]
+SuperPass = <em>on: Master-Passwort für jedes Konto, bei jedem Start zufällig in tmp/superpass (jede Anmeldung damit im Journal); fehlt die Zeile: aus. Kein fester Wert.</em>
+adminAccounts = <em>kommagetrennte Gruppen-IDs mit vollen Rechten</em></div>
+
+
+<h3>docs.xml</h3>
+
+<p>
+  Steuert, welches Skin und Page-Template für einen Dokumentenpfad verwendet wird.
+  Einträge gelten für Pfadmuster der Form <span class="code">works/de/&lt;docdir&gt;</span>:
+</p>
+
+<div class="code">&lt;doc path="works/de/mein.dokument"
+     skin="skin.site"
+     pagetemplate="pt_wiki_1.html"
+     doctype="page" /&gt;</div>
+
+<p>
+  Priorität: URL-Parameter → <span class="code">is_docs</span>-Eintrag →
+  <span class="code">docs.xml</span>-Eintrag → Defaults aus <span class="code">config.js</span>.
+</p>
+
+<div class="info">
+  <span class="filename">docs.xml</span> nur ändern wenn ein grundlegend neues URL-Muster
+  oder ein neuer Dokumenttyp hinzukommt. Für einzelne Dokumente den <span class="code">is_docs</span>-Eintrag verwenden.
+</div>
+
+
+<h3>URL-Struktur</h3>
+
+<div class="code">/{domain}/{branch}/{lang}/{processing}/{docdir}/{file}
+</div>
+
+<table border="0" cellspacing="0" cellpadding="4" style="border-collapse:collapse;margin-bottom:1em">
+  <tr style="background:#f0f0f0">
+    <th style="text-align:left;padding:4px 12px 4px 4px;border-bottom:2px solid #ccc">Segment</th>
+    <th style="text-align:left;padding:4px 4px 4px 4px;border-bottom:2px solid #ccc">Bedeutung / Beispiel</th>
+  </tr>
+  <tr><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">domain</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd"><span class="code">coop</span>, <span class="code">public</span>, <span class="code">ajax</span></td></tr>
+  <tr><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">branch</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd"><span class="code">works</span>, <span class="code">public</span></td></tr>
+  <tr><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">lang</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd"><span class="code">de</span></td></tr>
+  <tr><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">processing</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd"><span class="code">wikipage</span> (Standard)</td></tr>
+  <tr><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">docdir</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Dokumentverzeichnis, z.B. <span class="code">portal.admin.index</span></td></tr>
+  <tr><td style="padding:3px 12px 3px 4px"><span class="code">file</span></td><td style="padding:3px 4px 3px 4px">Dateiname, z.B. <span class="code">_wiki.html</span></td></tr>
+</table>
+
+<p>Der Pfad in <span class="code">is_docs</span> ist <span class="code">works/de/&lt;docdir&gt;</span>
+(ohne <span class="code">processing</span>-Segment).</p>
+
+
+<h3>Skin und Page-Template</h3>
+
+<p>
+  Jede Seite wird mit einem <strong>Skin</strong> (Verzeichnis mit CSS, Bildern, Templates)
+  und einem <strong>Page-Template</strong> (HTML-Rahmen) gerendert.
+  Der Skin-Pfad im Dateisystem:
+</p>
+
+<div class="code">works/content/de/&lt;skin-name&gt;/skin/&lt;pagetemplate&gt;.html</div>
+
+<p>
+  Das Page-Template enthält <span class="code">#&#91;ProzessorName]#</span>-Platzhalter,
+  die beim Seitenaufbau durch <span class="code">expandCommands()</span> ersetzt werden —
+  z.B. <span class="code">#&#91;Content]#</span> für den eigentlichen Seiteninhalt.
+</p>

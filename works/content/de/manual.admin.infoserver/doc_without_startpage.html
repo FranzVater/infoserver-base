@@ -1,0 +1,93 @@
+<h2>Dokumente ohne Startseite</h2>
+
+<p>
+  Die Startseite eines Dokuments ist die Datei <span class="filename">_wiki.html</span> im
+  Dokumentordner. Manche Dokumente brauchen keine: Skins (<span class="filename">skin.site</span>,
+  <span class="filename">skin.multishow</span> …) enthalten nur Vorlagen, Stylesheets und Bilder,
+  <span class="filename">site</span> enthält die öffentlichen Einzelseiten wie
+  <span class="filename">index.html</span> oder <span class="filename">impressum.html</span>.
+  Früher erschien beim Aufruf der Startseite dann „Dokument nicht gefunden“, obwohl das
+  Dokument existiert und z.B. Dateien hochgeladen werden könnten.
+</p>
+
+
+<h3>Verhalten</h3>
+
+<p>
+  Fehlt <span class="filename">_wiki.html</span> oder ist sie leer, der Dokumentordner enthält aber
+  Dateien oder Unterordner, zeigt der Server statt der Fehlermeldung einen Hinweis:
+</p>
+
+<ul>
+  <li>„Dieses Dokument hat keine Startseite.“ und eine Liste der enthaltenen Ordner und Dateien
+      (höchstens 40 Einträge, dann „… und N weitere“). HTML-Seiten im Dokumentordner sind verlinkt.</li>
+  <li>Mit Schreibrecht auf das Dokument: Knopf <em>Startseite anlegen und Dateien verwalten</em>.
+      Er öffnet den Editor (<span class="code">?editor=ace</span>) mit leerer Startseite und der
+      Dateiliste zum Hochladen und Löschen. Beim Speichern entsteht die
+      <span class="filename">_wiki.html</span>.</li>
+  <li>Bei Dokumenten <span class="filename">skin.*</span> und dem Privileg
+      <span class="code">admin_page_templates</span> zusätzlich: Knopf <em>Vorlagen dieses Skins
+      bearbeiten</em> (Seite <span class="filename">portal.admin.pagetemplates/edit.html</span>).</li>
+</ul>
+
+<p>
+  Als leer gilt eine <span class="filename">_wiki.html</span>, wenn nach Entfernen von Kommentaren,
+  Tags und <span class="code">&amp;nbsp;</span> nichts übrig bleibt und kein Prozessoraufruf
+  (<span class="code">#&#91;…]#</span>-Syntax) darin steht.
+  Ist der Dokumentordner leer oder fehlt er, bleibt es bei „Dokument nicht gefunden“.
+  Der Hinweis gilt nur für <span class="filename">_wiki.html</span>; fehlt eine andere Datei, erscheint
+  weiterhin die Fehlermeldung.
+</p>
+
+
+<h3>Sichtbarkeit</h3>
+
+<table class="table_fine">
+  <tr><th>Aufruf</th><th>wer sieht den Hinweis</th></tr>
+  <tr><td><span class="code">/coop/works/…/wikipage/&lt;doc&gt;/_wiki.html</span></td>
+      <td>alle, die das Dokument lesen dürfen (Leserecht aus <span class="code">is_docs</span>)</td></tr>
+  <tr><td><span class="code">/coop/public/…/pages/&lt;doc&gt;/_wiki.html</span></td>
+      <td>nur Mitglieder der Admin-Gruppen (AdminAccounts); anonyme Besucher sehen weiterhin
+          „Seite nicht gefunden“, damit öffentliche Seiten keine Ordnerinhalte verraten</td></tr>
+</table>
+
+<p>
+  Dateinamen werden maskiert, auch die Zeichenfolge <span class="code">&#91;</span>, damit ein
+  hochgeladener Name in Prozessor-Syntax keinen Prozessor auslöst.
+</p>
+
+
+<h3>Texte und Aussehen</h3>
+
+<p>
+  Die Texte kommen aus <span class="code">is_texts</span>; ohne Eintrag gelten die deutschen Standardtexte.
+</p>
+
+<table class="table_fine">
+  <tr><th>Symbol</th><th>Standardtext</th></tr>
+  <tr><td>doc_nowiki_title</td><td>Dieses Dokument hat keine Startseite.</td></tr>
+  <tr><td>doc_nowiki_text</td><td>Das Dokument existiert und enthält die folgenden Dateien und Ordner.</td></tr>
+  <tr><td>doc_nowiki_text_edit</td><td>… zusätzlich: Sie können bearbeitet, ergänzt oder gelöscht werden; eine Startseite kann jederzeit angelegt werden.</td></tr>
+  <tr><td>doc_nowiki_edit</td><td>Startseite anlegen und Dateien verwalten</td></tr>
+  <tr><td>doc_nowiki_skin</td><td>Vorlagen dieses Skins bearbeiten</td></tr>
+  <tr><td>doc_nowiki_more</td><td>… und {n} weitere</td></tr>
+</table>
+
+<p>
+  Das Aussehen steuern die Klassen <span class="code">.doc-notice</span>,
+  <span class="code">.doc-notice-files</span>, <span class="code">.doc-notice-dir</span>,
+  <span class="code">.doc-notice-more</span> und <span class="code">.doc-notice-actions</span> in
+  <span class="filename">skin.site/skin/screen.css</span> der Instanz. Sie verwenden die
+  Akzentfarben aus <span class="filename">corporate.css</span>.
+</p>
+
+
+<h3>Umsetzung</h3>
+
+<ul>
+  <li><span class="filename">infoserver-base/lib/docNotice.js</span> — <span class="code">isBlankContent()</span>
+      und <span class="code">emptyDocNotice()</span></li>
+  <li><span class="filename">infoserver-base/ct/wikipage.js</span> und
+      <span class="filename">ct/sitepage.js</span> — rufen den Hinweis auf, wenn
+      <span class="filename">_wiki.html</span> fehlt oder leer ist</li>
+</ul>

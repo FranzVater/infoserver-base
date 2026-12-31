@@ -1,0 +1,76 @@
+
+<div id="cl-app">
+
+  <!-- ── Navigations-Modus ──────────────────────────────────────── -->
+  <div id="cl-nav">
+
+    <div id="cl-ctx-bar">
+      <span class="cl-bar-label">Kommuniziere als:</span>
+      <div id="cl-ctx-chips"></div>
+    </div>
+
+    <div id="cl-panels">
+
+      <div id="cl-left">
+        <div id="cl-tabs">
+          <span class="cl-tab active" data-tab="person">Personen</span>
+          <span class="cl-tab" data-tab="ou">Organisationen</span>
+          <span class="cl-tab" data-tab="group">Gruppen</span>
+        </div>
+        <div id="cl-search-wrap">
+          <input id="cl-q" type="text" placeholder="Suchen&#x2026;">
+        </div>
+        <div id="cl-partner-list"></div>
+      </div>
+
+      <div id="cl-right">
+        <div id="cl-right-head"></div>
+        <div id="cl-comlog-list"></div>
+        <div id="cl-right-foot"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── Editor-Modus ───────────────────────────────────────────── -->
+  <div id="cl-editor" style="display:none">
+    <div id="topbar">
+      <span id="topbar-title"></span>
+      <div id="topbar-right" style="display:flex;align-items:center;gap:8px"></div>
+    </div>
+    <div id="content"></div>
+  </div>
+
+</div>
+
+<!-- Modal: Comlog anlegen / bearbeiten -->
+<div id="overlay">
+  <div id="modal">
+    <div id="modal-head">
+      <h2 id="modal-title">Comlog</h2>
+      <button id="modal-x" class="btn btn-ghost btn-sm" style="padding:4px 10px;font-size:16px">&#xD7;</button>
+    </div>
+    <div id="modal-body"></div>
+    <div id="modal-foot">
+      <button id="modal-cancel" class="btn btn-ghost">Abbrechen</button>
+      <button id="modal-ok"     class="btn btn-primary">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+$(document).ready(function() {
+  var params    = new URLSearchParams(window.location.search);
+  var id        = params.get('id');
+  var publisher = params.get('publisher');
+  if (id) {
+    showEditor();
+    loadById(id);
+  } else {
+    showNav();
+    initNav(publisher || null);
+  }
+});
+</script>

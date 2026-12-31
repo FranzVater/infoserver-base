@@ -1,0 +1,50 @@
+
+<h3>Neue Diskussion</h3>
+
+#[DocAdminForm]#
+
+
+<script>
+
+   document.getElementById('form_doctype_0').onchange = function() {
+      var last = document.getElementById('lastchange');
+      last.value = 'doctype';
+      document.getElementById('form_path1_0').value = '';
+      document.getElementById('form_path2_0').value = '';
+      document.getElementById('form_path3_0').value = '';
+      document.getElementById('form_path4_0').value = '';
+      document.getElementById('form_path5_0').value = '';
+      this.form.submit();
+   }
+
+
+   document.getElementById('form_path1_0').onchange = function() {
+      document.getElementById('lastchange').value = 'path1';
+      this.form.submit();
+   }
+
+   document.getElementById('form_path2_0').onchange = function() {
+      document.getElementById('lastchange').value = 'path2';
+      this.form.submit();
+   }
+
+   document.getElementById('form_path3_0').onchange = function() {
+      document.getElementById('lastchange').value = 'path3';
+      this.form.submit();
+   }
+
+   document.getElementById('form_path4_0').onchange = function() {
+      document.getElementById('lastchange').value = 'path4';
+      this.form.submit();
+   }
+
+
+</script>
+
+#[NavigationItems>NavigationDynamic 
+                    -href_1 "../portal.admin.index/_wiki.html"          -text_1 "Portal<br />Verwaltung"    -color_1 cyan
+                    -href_2 "../portal.admin.persons/_wiki.html"        -text_2 "Personen"    -color_2 cyan
+                    -href_3 "../portal.admin.users/_wiki.html"          -text_3 "Benutzer"    -color_3 cyan
+                    -href_4 "../portal.admin.usergroups/_wiki.html"     -text_4 "Gruppen"     -color_4 cyan
+                    -href_5 "../portal.admin.peergroups/_wiki.html"     -text_5 "PeerGroups"  -color_5 cyan
+]#

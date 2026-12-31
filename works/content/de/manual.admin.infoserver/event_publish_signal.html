@@ -1,0 +1,59 @@
+<h2>Feature: Termine – Veröffentlichung in einer Signal-Gruppe</h2>
+
+<p>
+  Termine aus der Terminverwaltung können als Nachricht in eine Signal-Gruppe gesendet werden
+  (Kanal „Signal-Gruppe", Kürzel <span class="code">SG</span>). Das Senden übernimmt
+  <span class="code">signal-cli</span> mit einem eigenen Bot-Account, der Mitglied der Gruppe ist.
+  Das Skript ist <span class="filename">infoserver-node/tools/publish_signal.mjs</span>.
+</p>
+
+<h3>Nachrichtentext</h3>
+
+<p>Der Aufbau entspricht dem Mastodon-Beitrag:</p>
+
+<div class="code"><pre>Titel
+📅 Datum · Zeit
+📍 Ort, Adresse
+
+Ankündigungstext
+
+Link (Website oder Anmelde-URL)</pre></div>
+
+<p>
+  Titel, Datum, Ort und Link bleiben immer vollständig. Nur der Ankündigungstext wird gekürzt,
+  wenn die Nachricht länger als <span class="code">char_limit</span> (Standard 2000 Zeichen) wäre.
+</p>
+
+<h3>Einrichtung</h3>
+
+<ol>
+  <li>Bot-Account mit <span class="code">signal-cli</span> als Benutzer <span class="code">portal</span>
+      registrieren (derselbe Benutzer wie der Dienst <span class="code">infoserver-node</span>) und
+      in die Signal-Gruppe aufnehmen.</li>
+  <li>Gruppen-ID ermitteln:
+      <div class="code">sudo -u portal signal-cli -a +49… listGroups</div></li>
+  <li>In <span class="filename">siteadmin/config/publish_targets.ini</span> eintragen:
+<div class="code"><pre>[signal]
+account    = +49…            ; Bot-Nummer
+group_id   = {Gruppen-ID}
+; optional:
+; signal_cli = /usr/local/bin/signal-cli
+; config_dir = /home/portal/.local/share/signal-cli
+; char_limit = 2000</pre></div></li>
+  <li>Dienst neu starten, damit der Kanal in der Terminliste erscheint:
+      <span class="code">sudo systemctl restart infoserver-node</span></li>
+</ol>
+
+<h3>Test ohne Senden</h3>
+
+<div class="code">cd /home/portal/infoserver-node
+node tools/publish_signal.mjs --data termin.json</div>
+
+<p>
+  Ohne <span class="code">--live</span> wird nur der Text angezeigt (Dry-Run), nichts gesendet.
+</p>
+
+<div class="info">
+  Die Nachricht geht sofort an alle Gruppenmitglieder und lässt sich über das Skript nicht
+  zurückziehen. Rückgabewert ist der Zeitstempel der Nachricht; eine URL gibt es bei Signal nicht.
+</div>

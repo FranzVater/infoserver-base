@@ -1,0 +1,69 @@
+<h3>Ablauf "Neues Ticket" (COOP)</h3>
+
+<div>
+   Ggf. Vorauswahl von Kunde damit ein anderer Fall als Vorlage verwendet werden kann?
+</div>
+
+<h5>Abfrage über Formular "Neues Ticket"</h5>
+
+<ul>
+   <li>ouid aus Liste ou</li>
+   <li>summary</li>
+   <li>comment</li>
+   <li>type aus Liste ticket_type</li>
+   <li>severity aus Liste ticket_severity</li>
+   <li>priorit aus Liste ticket_priority</li>
+   <li>targetdate</li>
+   <li>responsible</li>
+   <li>project</li>
+   <li>pruduct aus Liste products</li>
+   <li>component</li>
+   <li>owner</li>
+   <li>reporter</li>
+   <li>version</li>
+   <li>milestone</li>
+   <li>keywords</li>
+   <li>costcenter</li>
+   <li>client_costcenter</li>
+   <li>client_order</li>
+   <li>agid_Read</li>
+   <li>agid_Write</li>
+   <li>agid_Contribute</li>
+   <li>agid_Upload</li>
+   <li>agid_Delete</li>
+</ul>
+
+<h5>Funktionen:</h5>
+
+<ul>
+   <li>Preview</li>
+   <li>Anlegen</li>
+</ul>
+
+<h5>Automatisch daraus erzeugt</h5>
+
+<ul>
+   <li>id als nächste ticketid aus enumeration</li>
+   <li>created aus aktueller Uhrzeit</li>
+   <li>client_ticket = nächste freie Nummer für ouid</li>
+   <li>status = new</li>
+</ul>
+
+
+<h5>Weiterer Ablauf</h5>
+
+
+
+<ol>
+   <li>Template-Ordner kopieren und dabei umbenennen in $ticketid</li>
+   <li>Im neuen Ordner die Datei readme löschen</li>
+   <li>Im neuen Ordner die Datei issue_doc_xxxx.html umbenennen in issue_doc_$ticketid.html</li>
+   <li>Im neuen Ordner die Datei issue_track_xxxx.xml umbenennen in issue_track_$ticketid.xml</li>
+   <li>Im Unterordner owner die Datei issue_internal_xxxx.html umbenennen in issue_internal_$ticketid.html</li>
+</ol>
+
+
+
+
+
+

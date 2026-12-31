@@ -1,0 +1,94 @@
+<h2>InfoCloud Setup</h2>
+
+
+<div>
+   Das Konzept besteht aus einem Speicherbereich für Dateien, die einerseits durch ein Synchronisationsverfahren
+   oder Direktzugriff durch einen entfernten Client angesprochen werden können, und andererseits
+   im Webinterface erscheinen.
+</div>
+
+<p>
+   Die InfoCloud-Funktion ist letztlich nur eine spezielle Darstellung einer "Page" als Dateispeicher.
+</p>
+<p>
+   Zur sicheren Isolation wird für jeden Cloud-Benutzer und ggf. jeder spezielle Speicherbereic (z.B. Photos) 
+   ein Systembenutzer angelegt, für den aber kein Login erlaubt ist.
+   Der Benutzer wird der Gruppe "www-data" zugeordnet damit der Webserver auf das an sich private Verzeichnis zugreifen darf.
+</p>
+
+<p>
+   Zunächst wird der Benutzer angelegt, z.B.: #[Variable -id MyCloud.Username1]# und der Gruppe "www-data" zugeordnet,
+   "www-data" ist der Gruppenname unter dem Apache und InfoServer laufen:
+</p>
+
+
+<div class="code">useradd -m -s /bin/bash #[Variable -id MyCloud.Username1]#
+usermod -G www-data -a -d /home/#[Variable -id MyCloud.Username1]# #[Variable -id MyCloud.Username1]#
+</div>
+
+<p>
+   Als shell (-s) muss "/bin/bash" eingetragen werden da der SFTP-Server sonst nicht funktioniert.
+</p>
+<p>
+   Für den Benutzer wird SSH eingerichtet:
+</p>
+
+<div class="code">touch /home/#[Variable -id MyCloud.Username1]#/.ssh/authorized_keys
+chmod 600 /home/#[Variable -id MyCloud.Username1]#/.ssh/authorized_keys
+chown -R #[Variable -id MyCloud.Username1]#:#[Variable -id MyCloud.Username1]# /home/#[Variable -id MyCloud.Username1]#/.ssh
+</div>
+
+<p>
+   Die Public Keys der erlaubten Benutzer müssen in die Datei "authorized_keys" eingetragen werden.
+</p>
+
+
+<p>
+   Ein Datenordner wird eingerichtet. Mit "chmod 2770" wird erreicht, dass die Gruppe www-data in diesem Ordner schreiben und lesen darf und, dass
+   jede neue Datei automatisch dieser Gruppe zugeordnet wird.
+</p>
+
+<div class="code">mkdir -p /home/#[Variable -id MyCloud.Username1]#/data
+chown #[Variable -id MyCloud.Username1]#:www-data /home/#[Variable -id MyCloud.Username1]#
+chmod 2770 /home/#[Variable -id MyCloud.Username1]#/data
+</div>
+
+
+<p>
+   Optional können die Default-ACL gesetzt werden:
+</p>
+
+<div class="code">setfacl -R -m g:www-data:rwx /home/#[Variable -id MyCloud.Username1]#/data
+setfacl -d -m g:www-data:rwx /home/#[Variable -id MyCloud.Username1]#/data
+</div>
+
+<h2>Zugriff über Cloud-Client</h2>
+
+<p>
+   Externe Clients können per SFTP (z.B. mit rclone) auf den Ordner zugreifen wenn ihr Public-SSH-Key in "authorized_keys" eingetragen ist.
+</p>
+
+<h2>SSH Zugang einrichten</h2>
+
+<p>
+   Damit Clients auf den Cloudbereich zugreifen können müssen sie auf dem Server freigegeben werden. Dazu wird die Liste "AllowUsers" um den neuen User, hier
+   #[Variable -id MyCloud.Username1]# erweitert:
+</p>
+
+<div class="code">nano /etc/ssh/sshd_config
+   systemctl restart ssh
+</div>
+
+<h2>Cloud-Ordner im Portal</h2>
+
+<p>
+   Damit der Cloud-Ordner im Portal sichtbar wird, muss dort eine Seite angelegt werden. Darin wird ein symbolischer Link, z.B. "cloud"
+   eingerichtet, der auf den Cloud-Datenordner verweist, z.B.: 
+</p>
+
+<div class="code">ln -s /home/#[Variable -id MyCloud.Username1]#/data cloud
+</div>
+
+<p>
+   Im Seitenordner muss dann noch eine HTML-Seite angelegt werden, auf der der Prozessoraufruf:  
+</p>

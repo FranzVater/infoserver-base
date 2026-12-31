@@ -1,0 +1,104 @@
+<h2>SSH</h2>
+
+<h2>Das Konzept</h2>
+
+<ul>
+   <li>Nur ein nicht-privilegierter Benutzer (vuser) kann sich überhaupt einloggen,</li>
+   <li>er muss sich über einen public-Key authorisieren.</li>
+   <li>Um Rootrechte zu erhalten muss er sich dann mit „su“ zum Superuser machen.  Dazu muss er auch das root-Passwort kennen</li>
+</ul>
+
+Vorsicht: 
+
+<div class="warning">Nach erfolgreicher Umstellung ist ein Einloggen mit Passwort nicht mehr möglich. Das heißt, dass eine normale Konsole aufrecht erhalten werden muss bis die Änderungen erfolgreich getestet sind. Falls etwas schief geht, kann man über diese Konsole die notwendigen Korrekturen machen.  </div>
+
+<h2>Server konfigurieren</h2>
+
+<div>Zunächst wurde ein normaler Benutzer „vuser“ eingerichtet. Ein FTP-Zugang war bereits eingerichtet, so dass darüber der Keyfile auf den Server übertragen werden konnte. </div>
+
+ 
+
+<div>In /etc/ssh/sshd_config eingetragen bzw. geändert:</div>
+
+
+<div class="code">Protocol 2
+LoginGraceTime 120
+PermitRootLogin no
+StrictModes yes
+AllowUsers vuser
+ClientAliveInterval 15
+ClientAliveCountMax 3
+ChallengeResponseAuthentication no
+UsePAM yes
+PasswordAuthentication no 
+</div>
+
+
+<h2>Schlüssel erzeugen</h2>
+
+<div>
+   Die notwendigen Schlüssel können mit dem Program PuTTYgen erzeugt werden. Insgesamt werden 3 Schlüssel benötigt:
+</div>
+
+<ul>
+   <li>Private Key</li>
+   <li>Public Key</li>
+   <li>Authorized Key für SSH Server</li>
+</ul>
+
+Parameters: Type of key: SSH-2 RSA, Number of bits: 1024
+[Generate]
+Maus bewegen bis Schlüssel fertig ist
+Key-Passphrase eingeben. Diese ist notwendig, um den privaten Schlüssel zu öffnen
+[Save private key]
+Als <span class="filename">putty_xxx_private.ppk</span> sichern (die Namen der Schlüssel sind frei wählbar)
+[Save public key]
+Als <span class="filename">putty_xxx_public.ppk</span> sichern
+Einen Editor öffnen
+In PuTTYgen den Schlüssel "Public key for pasting..." markieren und mit Ctrl-C in die Zwischenablage kopieren
+Im Editor mit Ctrl-V eifügen (auf einer Zeile)
+Als <span class="filename">putty_xxx_authorized_keys</span> speichern
+
+<h2>Schlüssel auf dem Server installieren</h2>
+
+<div class="code">% cd ~vuser
+% mkdir .ssh
+% touch ./ssh/authorized_keys
+% chmod go-w .ssh .ssh/authorized_keys 
+</div>
+ 
+
+<div>
+   Die Datei <span class="filename">putty_authorized_keys</span> per FTP in das Verzeichnis /upload hoch geladen
+   und umkopiert:
+</div>
+
+<div class="code">% mv /upload/putty_authorized_keys /home/vuser/.ssh/authorized_keys
+</div>
+
+<div>Wenn mehrere Benutzer eingerichtet werden sollen, die als "vuser" zugreifen dürfen sollen,
+müssen deren Keys auf dem Server in die Datei <span class="filename">/home/vuser/.ssh/authorized_keys</span> eingefügt werden.
+Ein Umkopieren ist dann natürlich nicht geeignet, da die schon bestehenden Keys damit vernichtet würden.</div>
+
+<div>SSH-Dämon neu starten: </div>
+
+<div class="code">% /etc/init.d/sshd restart</div> 
+
+<div>Testweise als vuser einloggen. Dazu z.B. Schlüssel durch Pageant übergeben lassen.</div>
+<div>Testweise als root einloggen: Der Zugriff muss zurück gewiesen werden.</div>
+
+<div>Die Keys müssen auf andere Rechner übertragen werden wenn auch von dort über Putty o.ä. zugegriffen werden soll oder es müssen für die verschiedenen Rechner eigene Keys erzeugt werden.</div>
+
+<h2>Putty einrichten</h2>
+
+<ul>
+   <li>Abschnitt „Session“: Port 22, SSH</li>
+   <li>Abschnitt „Keyboard“: Function Keys: ESC[</li>
+   <li>Abschnitt „SSH“: SSH protocol version: 2</li>
+   <li>Optional: Abschnitt „Auth“: Private key file: putty_private.ppk</li>
+</ul>
+
+
+<div>Statt den Keyfile in Putty anzugeben kann man das Program "Pageant" verwenden. Pageant läuft nach dem Aufruf im Hintergrund. Man öffnet dass Key-Fenster durch
+Doppelklick auf das Pageant-Icon in der Statusleiste und kann dort den Private key öffnen. Dazu benötigt man das Mantra.</div> 
+<div>Wenn man später mit Putty eine Verbindung zum Server aufbaut und sich als "vuser" anmeldet, übernimmt Pageant als "Agent" die Anmeldung.</div>

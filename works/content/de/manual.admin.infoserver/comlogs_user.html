@@ -1,0 +1,284 @@
+<h2>Kommunikation dokumentieren (Comlogs)</h2>
+
+<p>
+	Das Comlog-Modul hilft dabei, Kommunikation mit Personen, Organisationen
+	und Gruppen übersichtlich festzuhalten. Statt Notizen über Gespräche oder
+	E-Mails zu verstreuen, werden alle Kontakte zu einem Kommunikationspartner
+	an einem Ort gesammelt.
+</p>
+
+<p>
+	Typische Einsatzfälle:
+</p>
+<ul>
+	<li>Telefonat mit einem Mitglied dokumentieren</li>
+	<li>Schriftverkehr mit einer Organisation nachverfolgen</li>
+	<li>Absprachen mit einer Arbeitsgruppe festhalten</li>
+	<li>Aufgaben direkt aus dem Gesprächsverlauf erzeugen</li>
+</ul>
+
+
+<h3>Kommunikation starten oder öffnen</h3>
+
+<p>
+	Auf Seiten, auf denen Kontaktdaten einer Person, einer Organisation oder
+	einer Gruppe angezeigt werden, erscheint eine Schaltfläche
+	<strong>💬 Kommunikation</strong>.
+</p>
+
+<ul>
+	<li>
+		<strong>Noch kein Protokoll vorhanden:</strong> die Schaltfläche legt
+		beim Klick automatisch ein neues Kommunikationsprotokoll an und öffnet es.
+		Es ist nichts weiter zu tun.
+	</li>
+	<li>
+		<strong>Protokoll vorhanden:</strong> die Schaltfläche zeigt zusätzlich
+		die Anzahl der bisherigen Kontakteinträge und führt direkt zur Ansicht.
+	</li>
+</ul>
+
+<p>
+	Die zentrale Übersicht aller Kommunikationsprotokolle ist unter
+	<em>Administration → Comlogs</em> erreichbar.
+</p>
+
+
+<h3>Die Comlog-Ansicht</h3>
+
+<p>
+	Die Ansicht ist zweigeteilt:
+</p>
+
+<ul>
+	<li>
+		<strong>Linke Spalte:</strong> Liste aller Comlogs. Jeder Eintrag zeigt
+		den Namen des Kommunikationspartners, den Typ
+		(Person / Organisation / Gruppe) und das Datum des letzten Kontakts.
+		Ein Klick öffnet das Comlog in der rechten Spalte.
+	</li>
+	<li>
+		<strong>Rechte Spalte:</strong> Vollansicht des ausgewählten Comlogs
+		mit Kopfzeile, Aufgabenpanel und Kontakt-Zeitstrahl.
+	</li>
+</ul>
+
+<p>
+	Ein neues Comlog wird über die Schaltfläche <em>＋ Neues Comlog</em>
+	am unteren Ende der linken Spalte angelegt — sofern man Schreibrechte hat.
+</p>
+
+
+<h3>Ein Comlog anlegen</h3>
+
+<p>
+	Beim Klick auf <em>＋ Neues Comlog</em> öffnet sich ein Dialog:
+</p>
+
+<ol>
+	<li>
+		<strong>Subjekt-Typ wählen:</strong> Person, Organisation,
+		Benutzergruppe oder Peergroup.
+	</li>
+	<li>
+		<strong>Subjekt auswählen:</strong> je nach Typ erscheint eine Liste
+		der verfügbaren Personen, Organisationen oder Gruppen.
+	</li>
+	<li>
+		Optional: <strong>Zugriffsrechte</strong> (Leser, Mitwirkende, Publisher)
+		festlegen. Die Felder bestimmen, welche Gruppen das Comlog sehen
+		oder bearbeiten dürfen.
+	</li>
+	<li>
+		<em>Speichern</em> — das Comlog wird angelegt und sofort angezeigt.
+	</li>
+</ol>
+
+<div class="info">
+	Wer über die Schaltfläche <em>💬 Kommunikation</em> auf einer Personenseite
+	ein Comlog startet, überspringt diesen Dialog. Das Comlog wird sofort
+	mit den Daten der jeweiligen Person angelegt.
+</div>
+
+
+<h3>Neuen Kontakt eintragen</h3>
+
+<p>
+	Im geöffneten Comlog erscheint am unteren Ende der Bereich
+	<em>＋ Neuer Kontakt</em>. Ein Klick darauf öffnet den Editor:
+</p>
+
+<h4>Reiter „Basis"</h4>
+
+<table class="table_fine">
+	<tr>
+		<th>Feld</th>
+		<th>Beschreibung</th>
+	</tr>
+	<tr>
+		<td>Kontaktart</td>
+		<td>Art des Kontakts: Telefon, E-Mail, Signal, Brief, persönlich oder sonstige.
+			Die Liste kann vom Administrator erweitert werden.</td>
+	</tr>
+	<tr>
+		<td>Titel</td>
+		<td>Kurze Bezeichnung des Gesprächs oder Vorgangs (optional)</td>
+	</tr>
+	<tr>
+		<td>Text</td>
+		<td>Fließtext mit einfacher Formatierung (Überschriften, Listen, Tabellen).
+			Unterstützt denselben Editor wie Protokolle.</td>
+	</tr>
+</table>
+
+<h4>Reiter „ToDos"</h4>
+
+<p>
+	Aufgaben, die aus diesem Kontakt entstehen. Für jede Aufgabe können
+	angegeben werden:
+</p>
+<ul>
+	<li>Aufgabentext</li>
+	<li>Verantwortliche Person</li>
+	<li>Fälligkeitsdatum</li>
+</ul>
+
+<h4>Reiter „Termine"</h4>
+
+<p>
+	Vereinbarte Termine, z.B. ein geplanter Rückruf oder ein Meeting.
+	Felder: Titel, Art (z.B. Anrufen, Meeting, Deadline), Datum und Uhrzeit.
+</p>
+
+<p>
+	Abschließend auf <em>＋ Kontakt hinzufügen</em> klicken. Der Eintrag
+	erscheint sofort im Zeitstrahl.
+</p>
+
+
+<h3>Zeitstrahl</h3>
+
+<p>
+	Die Kontakteinträge werden als Zeitstrahl dargestellt, älteste Einträge
+	oben, neuester Eintrag unten (mit hervorgehobenem Punkt). Jeder Eintrag zeigt:
+</p>
+
+<ul>
+	<li>Laufende Nummer und Kontaktart-Badge (z.B. <em>Telefon</em>)</li>
+	<li>Titel und Datum</li>
+	<li>Freitext</li>
+	<li>Zugeordnete Aufgaben als Badges (erledigte Aufgaben durchgestrichen)</li>
+	<li>Vereinbarte Termine</li>
+</ul>
+
+
+<h3>Aufgaben-Panel</h3>
+
+<p>
+	Oberhalb des Zeitstrahls fasst das <em>Aufgaben-Panel</em> alle offenen
+	Aufgaben aller Kontakteinträge dieses Comlogs zusammen. Es ist
+	aufklappbar und zeigt Status, Priorität, Verantwortliche und
+	Fälligkeitsdatum auf einen Blick.
+</p>
+
+<p>
+	Eine Aufgabe lässt sich über das Stift-Symbol (<em>✎</em>) direkt
+	im Panel bearbeiten:
+</p>
+
+<table class="table_fine">
+	<tr>
+		<th>Feld</th>
+		<th>Beschreibung</th>
+	</tr>
+	<tr>
+		<td>Aufgabe</td>
+		<td>Aufgabentext</td>
+	</tr>
+	<tr>
+		<td>Person</td>
+		<td>Verantwortliche Person (aus der Personenliste)</td>
+	</tr>
+	<tr>
+		<td>Fällig</td>
+		<td>Fälligkeitsdatum</td>
+	</tr>
+	<tr>
+		<td>Status</td>
+		<td>z.B. neu, offen, angehalten, erledigt</td>
+	</tr>
+	<tr>
+		<td>Dringlichkeit</td>
+		<td>Prioritätsstufe (sehr kritisch … sehr niedrig)</td>
+	</tr>
+</table>
+
+<p>
+	Die Reihenfolge der Aufgaben im Panel lässt sich per Drag-and-drop
+	anpassen. Die neue Reihenfolge wird automatisch gespeichert.
+</p>
+
+
+<h3>Ein Comlog bearbeiten oder löschen</h3>
+
+<p>
+	Im geöffneten Comlog erscheinen oben rechts:
+</p>
+
+<ul>
+	<li>
+		<em>✎ Bearbeiten</em> — öffnet den Dialog zum Ändern von Subjekt
+		und Zugriffsrechten.
+	</li>
+	<li>
+		<em>✕ Löschen</em> — löscht das Comlog nach Bestätigung.
+		Optional können dabei auch alle Kontakteinträge mitgelöscht werden.
+	</li>
+</ul>
+
+<div class="info">
+	Das Löschen eines Comlogs entfernt nur den Rahmen und die Zugriffsrechte.
+	Wenn die Option „Kontakt-Einträge ebenfalls löschen" nicht aktiviert wird,
+	bleiben die Chunks in der Datenbank erhalten und können über
+	andere Verknüpfungen noch erreichbar sein.
+</div>
+
+
+<h3>Häufige Fragen</h3>
+
+<table class="table_fine">
+	<tr>
+		<th>Frage</th>
+		<th>Antwort</th>
+	</tr>
+	<tr>
+		<td>Kann es mehrere Comlogs zu derselben Person geben?</td>
+		<td>Ja, technisch ist das möglich. In der Praxis wird der
+			<em>💬 Kommunikation</em>-Button immer das zuletzt aktive Comlog
+			öffnen. Mehrere Comlogs können z.B. entstehen, wenn das erste
+			gelöscht wurde, ohne die Datenbank zu bereinigen.</td>
+	</tr>
+	<tr>
+		<td>Wer kann meine Comlogs sehen?</td>
+		<td>Das richtet sich nach den beim Anlegen eingestellten Zugriffsrechten
+			(Leser-Gruppe). Wer nicht Mitglied der eingetragenen Gruppe ist,
+			sieht das Comlog nicht — auch nicht in der Übersichtsliste.</td>
+	</tr>
+	<tr>
+		<td>Ich sehe die Schaltfläche „💬 Kommunikation" nicht.</td>
+		<td>Entweder fehlt die Berechtigung für das Comlog-Modul,
+			oder die Seite wurde noch nicht um den Prozessor erweitert.
+			Administrator ansprechen.</td>
+	</tr>
+	<tr>
+		<td>Können mehrere Benutzer in dasselbe Comlog eintragen?</td>
+		<td>Ja. Wer Schreibrecht auf das Comlog hat, kann neue Kontakteinträge
+			hinzufügen. Jeder Eintrag wird mit Datum gespeichert.</td>
+	</tr>
+	<tr>
+		<td>Kann ich einen bereits gespeicherten Kontakteintrag bearbeiten?</td>
+		<td>Das Bearbeiten bestehender Einträge ist in der aktuellen Version
+			nicht vorgesehen. Korrekturen oder Ergänzungen werden als neuer
+			Kontakteintrag hinzugefügt.</td>
+	</tr>
+</table>

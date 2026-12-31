@@ -1,0 +1,135 @@
+<h2>MultiShow</h2>
+
+<p>
+  Eine MultiShow ist eine automatisch ablaufende Bildershow für einen Bildschirm, z.&nbsp;B. im Foyer
+  oder an einem Infostand. Sie zeigt ein oder mehrere <strong>Bildfenster</strong> gleichzeitig;
+  jedes Fenster spielt eine <strong>Serie</strong> von Bildern in Endlosschleife ab, mit Überblendung
+  und optionaler Bildunterschrift.
+</p>
+
+
+<h3>Übersicht und neue Show</h3>
+
+<p>
+  Alle Shows stehen auf der Seite <a href="../multishow/_wiki.html">Bildershows (MultiShow)</a>
+  mit Layout, Bildzahl und Datum der letzten Änderung. Von dort aus lassen sich Shows ansehen und bearbeiten.
+</p>
+
+<p>Wer auf der Übersichtsseite Contribute-Recht hat, kann eine neue Show anlegen:</p>
+<ol>
+  <li><strong>Titel</strong> eingeben. Der <strong>Kurzname</strong> wird daraus vorgeschlagen; er bildet die Adresse
+      (<span class="filename">multishow.<i>kurzname</i></span>) und lässt sich später nicht mehr ändern.</li>
+  <li><strong>Vorlage</strong> wählen: <em>Leere Show</em> oder eine bestehende Show. Bei einer Kopie werden
+      Einstellungen, Serien und alle Bilder übernommen.</li>
+  <li><strong>Show anlegen</strong> — danach öffnet sich direkt die Bearbeitung.</li>
+</ol>
+<p>
+  Die Zugriffsrechte übernimmt die neue Show von der Vorlage, bei einer leeren Show von der Übersichtsseite.
+  Das Upload-Recht bekommt die Contribute-Gruppe, damit Bearbeiter auch Bilder hochladen können.
+  Rechte und Titel lassen sich wie bei jeder Seite in der Seitenverwaltung ändern.
+</p>
+
+
+<h3>Show bearbeiten</h3>
+
+<p>
+  Bearbeiten darf, wer Contribute-Recht auf die Show hat. In der laufenden Show erscheint für diese Benutzer
+  unten rechts ein ⚙, sobald die Maus darüber fährt; alternativ die Adresse der Show mit
+  <span class="code">?edit=1</span> aufrufen oder in der Übersicht auf <strong>Bearbeiten</strong> klicken.
+</p>
+<p>
+  Änderungen werden erst mit <strong>Speichern</strong> wirksam. Eine laufende Show prüft jede Minute,
+  ob gespeichert wurde, und lädt sich dann selbst neu — am Bildschirm im Foyer muss niemand eingreifen.
+</p>
+
+<h4>Allgemein</h4>
+<dl>
+  <dt>Layout</dt>
+  <dd>Anordnung der Bildfenster: 1 Bild, 1 Bild fensterfüllend, 2 nebeneinander, 1 groß mit 3 kleinen rechts, 4 im Raster.
+      Die Fenster passen sich der Bildschirmgröße an.</dd>
+  <dt>Seitenverhältnis</dt>
+  <dd>Format der Bildfenster (4:3, 16:9, 3:2, 1:1). Bilder mit anderem Format werden passend beschnitten.</dd>
+  <dt>Ausrichtung</dt>
+  <dd>Ist der Bildschirm breiter als die Fenster, stehen sie zentriert oder links; der Rest zeigt den Hintergrund.</dd>
+  <dt>Hintergrundfarbe, Hintergrundbild</dt>
+  <dd>Sichtbar um die Fenster herum.</dd>
+  <dt>Takt</dt>
+  <dd>Länge eines Takts in Sekunden (meist 1). Alle anderen Zeiten werden in Takten angegeben.</dd>
+  <dt>Standzeit</dt>
+  <dd>Wie viele Takte ein Bild stehen bleibt, wenn nichts anderes angegeben ist.</dd>
+</dl>
+
+<h4>Bildfenster</h4>
+<dl>
+  <dt>Serie</dt>
+  <dd>Welche Serie das Fenster zeigt. Mehrere Fenster dürfen dieselbe Serie zeigen.</dd>
+  <dt>Startbild</dt>
+  <dd>Mit welchem Bild der Serie das Fenster beginnt (gezählt ab 0). Zeigen vier Fenster dieselbe Serie mit Startbild
+      0, 1, 2, 3, sind immer vier aufeinanderfolgende Bilder zu sehen.</dd>
+  <dt>Verzögerung</dt>
+  <dd>Um wie viele Takte das Fenster später wechselt. Mit 0, 1, 2, 3 wechseln die Fenster nacheinander statt gleichzeitig.</dd>
+  <dt>Bildunterschrift, Überblenden</dt>
+  <dd>Bildunterschrift einblenden; weich überblenden statt hart umschalten.</dd>
+  <dt>Standzeit</dt>
+  <dd>Eigene Standzeit für dieses Fenster (leer = allgemeine Standzeit).</dd>
+</dl>
+
+<h4>Serien</h4>
+<p>
+  Eine Serie ist eine geordnete Liste von Bildern. <strong>Bilder hinzufügen …</strong> öffnet die Auswahl aller Bilder
+  der Show mit Filter nach Ordner und Suche; dort lassen sich auch direkt neue Bilder hochladen, die dann schon ausgewählt sind.
+  Die Reihenfolge ändert man durch Ziehen am ☰. Je Bild gibt es eine Bildunterschrift und optional eine eigene Standzeit;
+  ✕ nimmt ein Bild aus der Serie (die Datei bleibt erhalten).
+</p>
+<p>
+  Standzeiten gelten von innen nach außen: <strong>Bild</strong> vor <strong>Serie</strong> vor <strong>Bildfenster</strong>
+  vor <strong>Allgemein</strong>. Wo nichts angegeben ist („Std.“), gilt die nächste Ebene.
+</p>
+
+<h4>Bilder verwalten</h4>
+<p>
+  Der Reiter <strong>Bilder verwalten</strong> zeigt den Ordner <span class="filename">files</span> der Show wie einen
+  Cloud-Ordner: Hochladen (auch ganze Ordner), Unterordner anlegen, Umbenennen, Verschieben, Löschen.
+  Dafür ist das Upload-Recht nötig. Wird ein Bild umbenannt, verschoben oder gelöscht, das in einer Serie steht,
+  erscheint es dort als „fehlt“ und muss neu ausgewählt bzw. entfernt werden.
+</p>
+
+<h4>Eigenes CSS</h4>
+<p>
+  Für Sonderwünsche lässt sich CSS ergänzen, z.&nbsp;B. die Bildunterschrift anders gestalten
+  (<span class="code">.track_html</span>) oder ein Fenster verschieben (<span class="code">#track1</span> … <span class="code">#track4</span>,
+  innerhalb von <span class="code">#ms_stage</span>).
+</p>
+
+
+<h3>Technik (für Administratoren)</h3>
+
+<table class="table_fine">
+  <tr><th>Was</th><th>Wo</th></tr>
+  <tr><td>Show-Seite</td><td><span class="filename">multishow.<i>name</i>/_wiki.html</span> enthält nur <span class="code">#[MultiShow]#</span>;
+      Seitenvorlage <span class="code">pt_multishow_1</span>, Skin <span class="code">skin.multishow</span></td></tr>
+  <tr><td>Konfiguration</td><td><span class="filename">multishow.<i>name</i>/show.json</span> (wird atomar geschrieben)</td></tr>
+  <tr><td>Bilder</td><td><span class="filename">multishow.<i>name</i>/files/</span>, Vorschaubilder für den Editor in <span class="filename">thumbs/</span> (werden bei Bedarf neu erzeugt)</td></tr>
+  <tr><td>Prozessoren</td><td><span class="code">MultiShow</span> (Show und Weiche zum Editor), <span class="code">MultiShowEdit</span>, <span class="code">MultiShowIndex</span> (Übersicht, neue Show)</td></tr>
+  <tr><td>Bibliothek</td><td><span class="filename">lib/multishow.js</span>: Layouts, Prüfung der Konfiguration, Bildliste</td></tr>
+  <tr><td>Abspiel-Logik, Editor</td><td><span class="filename">/public/js/multishow/</span> (multishow.js/.css, editor.js/.css)</td></tr>
+  <tr><td>Server-Routen</td><td><span class="code">GET /node/ajax/multishow/version</span> (Lesen), <span class="code">GET …/images</span> und
+      <span class="code">POST …/save</span> (Contribute), <span class="code">POST …/create</span> (Contribute auf <span class="filename">multishow</span>)</td></tr>
+</table>
+
+<p>
+  Aufbau von <span class="filename">show.json</span>:
+</p>
+<div class="code"><pre>{
+  "layout": "main3", "aspect": "4:3", "align": "left",
+  "background": "#ffffff", "backgroundImage": "files/background_leaf.jpg",
+  "clockperiod": 1000, "changeovertime": 10, "css": "",
+  "tracks": [ { "series": 0, "startnumber": 0, "tickdelay": 0, "showcaption": true, "fade": true, "changeovertime": null }, … ],
+  "series": [ { "name": "Hauptserie", "changeovertime": null,
+                "images": [ { "file": "files/track_a/pic_001.jpg", "text": "…", "changeovertime": null }, … ] } ]
+}</pre></div>
+<p>
+  Die Shows <span class="filename">multishow.zfs.1</span> und <span class="filename">multishow.zfs.2</span> wurden im Dezember 2026
+  aus der früheren Fassung (Konfiguration als JavaScript in der Seite) übernommen; die alte Seite liegt jeweils als
+  <span class="filename">_wiki.html.vor-editor</span> daneben.
+</p>

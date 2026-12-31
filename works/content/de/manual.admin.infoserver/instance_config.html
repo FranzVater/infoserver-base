@@ -1,0 +1,101 @@
+<h2>Instanz-Konfigurationsdatei (instance)</h2>
+
+<p>
+  Die Datei <span class="filename">siteadmin/config/instance</span> enthält
+  instanzspezifische Parameter, die beim Start des Node.js-Servers eingelesen werden.
+</p>
+
+<div class="info">
+  Node.js liest aus dieser Datei ausschließlich die Felder
+  <span class="code">PWSalt</span>, <span class="code">ThisDomain</span> und
+  <span class="code">AdminAccounts</span>. Alle anderen Felder werden ignoriert.
+</div>
+
+
+<h3>Format</h3>
+
+<p>
+  Die Datei verwendet Shell-Export-Syntax. Kommentare beginnen mit
+  <span class="code">#</span>, Leerzeilen werden ignoriert.
+</p>
+
+<div class="code">PWSalt=&lt;16 Hex-Zeichen, siehe „PWSalt erzeugen“&gt;
+ThisDomain=example.org
+AdminAccounts=2005000
+export PWSalt
+export ThisDomain
+export AdminAccounts
+</div>
+
+
+<h3>Felder</h3>
+
+<table border="0" cellspacing="0" cellpadding="4" style="border-collapse:collapse;margin-bottom:1em">
+  <tr style="background:#f0f0f0">
+    <th style="text-align:left;padding:4px 12px 4px 4px;border-bottom:2px solid #ccc">Feld</th>
+    <th style="text-align:left;padding:4px 4px 4px 4px;border-bottom:2px solid #ccc">Bedeutung</th>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><strong>PWSalt</strong></td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">
+      Salt für die Passwort-Hashfunktion. Einmalig festlegen und danach
+      <strong>nicht mehr ändern</strong> — bei Änderung werden alle gespeicherten
+      Passwörter ungültig. Geheim halten, nie in Doku oder git. Fehlt er oder ist er
+      ungültig (mindestens 16 Hex-Zeichen), startet der Server nicht.
+      Schlüssel für Bild-URLs und Freigabelinks kommen nicht aus PWSalt, sondern aus dem
+      <a href="#serversecret">Server-Secret</a>.
+    </td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><strong>ThisDomain</strong></td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">
+      Öffentlicher Domainname des Servers (z.B. <span class="code">example.org</span>).
+      Wird für Cookie-Domain und Redirect-URLs verwendet.
+    </td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px"><strong>AdminAccounts</strong></td>
+    <td style="padding:3px 4px 3px 4px">
+      Gruppen-ID mit vollen Admin-Rechten. Überschreibt den Wert aus
+      <span class="filename">siteadmin/config/server.ini</span> Abschnitt
+      <span class="code">[Privileges]</span>.
+    </td>
+  </tr>
+</table>
+
+
+<h3 id="serversecret">Server-Secret</h3>
+
+<p>
+  Aus dem Server-Secret leitet der Server die Schlüssel für die signierten Bild-URLs
+  (<span class="code">/node/imgserve</span>, Collabora), die Collabora-Dokument-IDs und die verschlüsselte Kopie
+  von Link und Passwort der Freigabelinks ab. Es steht in
+  <span class="filename">siteadmin/config/server_secret</span> (64 Hex-Zeichen, Modus 640, nicht in git);
+  fehlt die Datei, legt der Server sie beim ersten Start an. Alternativ
+  <span class="code">ServerSecret=…</span> im Abschnitt <span class="code">[Auth]</span> der
+  <span class="filename">server.ini</span>.
+</p>
+
+<p>
+  Ein neues Secret macht die Bild-Verknüpfungen in Collabora-Dokumenten ungültig, und gespeicherte
+  Freigabelinks lassen sich nicht mehr anzeigen (sie funktionieren weiter). Bis 2026-12 wurden diese Schlüssel aus
+  <span class="code">PWSalt</span> abgeleitet; die gespeicherten Links bringt danach einmalig
+  <span class="filename">tools/rekey_shares.js</span> auf das Secret (aus <span class="filename">infoserver-node</span>):
+</p>
+
+<div class="code">node --preserve-symlinks ../infoserver-base/tools/rekey_shares.js [--dry-run]
+</div>
+
+
+<h3>PWSalt erzeugen</h3>
+
+<p>Ein geeigneter Salt-Wert kann mit folgendem Befehl erzeugt werden:</p>
+
+<div class="code">openssl rand -hex 8
+</div>
+
+
+<h3>Speicherort</h3>
+
+<div class="code">/home/#[Variable -id InfoServer.User]#/#[Variable -id InfoServer.Name]#/siteadmin/config/instance
+</div>

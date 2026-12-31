@@ -1,0 +1,275 @@
+<h2>Modul: Bücher</h2>
+
+<p>
+	Das Bücher-Modul ermöglicht die Zusammenstellung mehrerer Infoserver-Dokumente
+	zu einem geordneten, durchgehend lesbaren Dokument — ähnlich einem Buch mit
+	Kapiteln. Die Buchstruktur steht in einer Textdatei
+	<span class="filename">_toc.txt</span> im Verzeichnis des Buchs und wird über eine
+	Admin-UI verwaltet. Ein Buch ist damit ein ganz normales Dokument und kann wie
+	jedes andere Dokument in eine andere Instanz kopiert werden.
+</p>
+
+<p>
+	Ein fertiges Buch wird auf einer beliebigen Portalseite über den Prozessor
+	<span class="code">BookRenderer</span> eingebettet. Der Browser-Druckdialog
+	(„Als PDF speichern") liefert ein druckbereites Dokument, da das Layout
+	für den Druck optimiert ist.
+</p>
+
+
+<h3>Konzept</h3>
+
+<p>
+	Ein <strong>Buch</strong> besteht aus einer Folge von <strong>Kapiteln</strong>.
+	Jedes Kapitel verweist auf eine HTML-Datei in einem Infoserver-Dokument
+	(z.B. <span class="code">manual.admin.infoserver/features_overview.html</span>).
+	Beim Aufruf liest <span class="code">BookRenderer</span> die Kapitelliste aus der
+	<span class="filename">_toc.txt</span>, holt den HTML-Inhalt jeder Datei vom Dateisystem und assembliert
+	daraus eine einzige scrollbare Seite mit automatisch generiertem Inhaltsverzeichnis.
+</p>
+
+<p>
+	Prozessoren-Platzhalter (<span class="code">#[...]#</span>) in den Kapitelinhalten
+	werden beim Rendern entfernt. Das Buch enthält daher nur statischen HTML-Inhalt;
+	dynamische Komponenten wie Formulare oder Datenbankabfragen erscheinen nicht.
+</p>
+
+
+<h3>Struktur-Datei <span class="filename">_toc.txt</span></h3>
+
+<p>
+	Der <strong>Slug</strong> eines Buchs ist der Name seines Dokumentverzeichnisses
+	(z.B. <span class="filename">works/content/de/manual.admin.infoserver.book/</span>).
+	Die Struktur steht in <span class="filename">&lt;slug&gt;/_toc.txt</span>:
+</p>
+<div class="code">title: InfoServer — Administrations-Handbuch
+descr: Optionale Beschreibung
+
+# Kommentar
+Überblick
+  manual.admin.infoserver/glossar.html | Glossar
+  manual.admin.infoserver/glossar.html | Glossar
+Features
+  manual.admin.infoserver/person_select.html | Feature: Personenauswahl nach Tags
+  manual.admin.infoserver/search.html</div>
+
+<ul>
+	<li><strong>Kopfzeilen</strong> (<span class="code">title</span>, <span class="code">descr</span>,
+		optional <span class="code">publisher</span>) stehen am Anfang, gefolgt von einer Leerzeile.</li>
+	<li>Eine Zeile <span class="code">dokument/datei.html | Überschrift</span> ist ein <strong>Kapitel</strong>.
+		Ohne <span class="code">| Überschrift</span> wird die erste Überschrift der Seite verwendet.
+		Der Dokumentname steht ohne <span class="code">works/de/</span>.</li>
+	<li>Eine Zeile ohne Dateipfad ist eine <strong>reine Überschrift</strong> (Teil/Abschnitt).</li>
+	<li>Die <strong>Einrückung</strong> (je 2 Leerzeichen) legt die Ebene fest: 1 = Hauptkapitel,
+		2 = Unterkapitel, 3 = Abschnitt (maximal 3).</li>
+	<li>Die <strong>Reihenfolge</strong> der Zeilen ist die Reihenfolge im Buch.</li>
+	<li>Zeilen mit <span class="code">#</span> am Anfang sind Kommentare.</li>
+	<li>Ein vorangestelltes <span class="code">[off]</span> schaltet ein Kapitel (oder eine Überschrift) ab:
+		es bleibt in der Datei, erscheint aber weder im Text noch im Inhaltsverzeichnis, z.B.
+		<span class="code">[off] manual.admin.infoserver/search.html | Suche</span>.
+		In der Admin-UI schaltet der Kreis (●/○) in der Kapitelzeile um.</li>
+</ul>
+
+<p>
+	Die Datei kann mit der Admin-UI oder direkt mit einem Editor bearbeitet werden.
+	Verweist ein Kapitel auf ein Dokument, das in der Instanz nicht existiert (z.B. nach dem
+	Kopieren eines Buchs), wird es im Text übersprungen und im Inhaltsverzeichnis mit
+	&#9888; markiert.
+</p>
+
+<h4>Buch in eine andere Instanz übernehmen</h4>
+
+<p>
+	Das Buchverzeichnis (inkl. <span class="filename">_toc.txt</span>) und die Dokumente, auf die es
+	verweist, in die andere Instanz kopieren (oder dort verlinken). Eine Datenbank-Migration ist
+	nicht nötig.
+</p>
+
+<h4>Frühere Datenbank-Struktur</h4>
+
+<p>
+	Früher stand die Struktur in den Tabellen <span class="code">is_books</span> und
+	<span class="code">is_book_items</span>; diese Tabellen entfallen (Migration
+	<span class="filename">0005_drop_books_tables.sql</span>). Instanzen mit eigenen Büchern führen
+	<strong>vor</strong> <span class="filename">schema/migrate.sh</span> einmalig aus dem Verzeichnis
+	<span class="filename">infoserver-node/</span> aus:
+</p>
+<div class="code">node --preserve-symlinks ../infoserver-base/tools/books_to_toc.js [--dry-run] [--force]</div>
+<p>
+	Das Skript schreibt für jedes Buch mit vorhandenem Dokumentverzeichnis eine
+	<span class="filename">_toc.txt</span> (vorhandene Dateien bleiben, außer mit
+	<span class="code">--force</span>). Bücher ohne Dokumentverzeichnis werden nur gemeldet und gehen mit
+	dem Löschen der Tabellen verloren. Ohne <span class="filename">_toc.txt</span> zeigt
+	<span class="code">BookRenderer</span> „Buch nicht gefunden“.
+	Die Verwaltungsseiten arbeiten nur noch mit der Datei.
+</p>
+
+
+<h3>Admin-Oberfläche</h3>
+
+<p>
+	Die Verwaltung erfolgt über drei Seiten unter
+	<span class="filename">portal.admin.books/</span>:
+</p>
+
+<table class="table_fine">
+	<tr>
+		<th>Seite</th>
+		<th>Funktion</th>
+	</tr>
+	<tr>
+		<td><span class="filename">_wiki.html</span></td>
+		<td>Übersicht aller Bücher mit Kapitelanzahl,
+			Links zu „Bearbeiten" und „Kapitel"</td>
+	</tr>
+	<tr>
+		<td><span class="filename">edit.html</span></td>
+		<td>Buch anlegen oder bearbeiten: Slug (= vorhandenes Dokumentverzeichnis), Titel, Beschreibung.
+			Löschen per Schaltfläche (entfernt nur die <span class="filename">_toc.txt</span>, die Seiten bleiben).</td>
+	</tr>
+	<tr>
+		<td><span class="filename">items.html</span></td>
+		<td>Kapitel eines Buchs verwalten: hinzufügen, sortieren (▲ ▼),
+			inline bearbeiten, löschen.</td>
+	</tr>
+</table>
+
+<p>
+	Zugang: <span class="code">audience = 2005000</span> (Portal-Admins).
+	Die <span class="code">is_docs</span>-Einträge wurden beim Setup angelegt
+	(<span class="code">works/de/portal.admin.books</span>,
+	<span class="code">works/de/portal.admin.books.edit</span>,
+	<span class="code">works/de/portal.admin.books.items</span>).
+</p>
+
+
+<h3>Bestandteile</h3>
+
+<h4>Prozessor BookRenderer</h4>
+
+<p>
+	<span class="filename">infoserver-base/processors/BookRenderer.js</span>
+</p>
+
+<p>
+	Rendert ein vollständiges Buch als HTML-Abschnitt. Einbettung auf einer Seite:
+</p>
+<div class="code">&#35;[BookRenderer -book mein-slug]&#35;</div>
+
+<p>
+	Der Prozessor erzeugt:
+</p>
+<ul>
+	<li>Buchtitel und optionale Kurzbeschreibung</li>
+	<li>Inhaltsverzeichnis mit Anker-Links zu den Kapiteln</li>
+	<li>Alle Kapitel in Reihenfolge, jeweils mit
+		<span class="code">&lt;section id="book-{slug}-item-{nr}"&gt;</span></li>
+</ul>
+
+<p>
+	Parameter:
+</p>
+<table class="table_fine">
+	<tr>
+		<th>Parameter</th>
+		<th>Beschreibung</th>
+	</tr>
+	<tr>
+		<td><span class="code">-book</span></td>
+		<td>Slug des Buchs (Pflicht)</td>
+	</tr>
+</table>
+
+<h4>Prozessor BookAdminTable</h4>
+
+<p>
+	<span class="filename">infoserver-base/processors/BookAdminTable.js</span>
+</p>
+
+<p>
+	Zeigt eine Tabelle aller Bücher. Wird in
+	<span class="filename">portal.admin.books/_wiki.html</span> verwendet.
+</p>
+
+<h4>Prozessor BookEditForm</h4>
+
+<p>
+	<span class="filename">infoserver-base/processors/BookEditForm.js</span>
+</p>
+
+<p>
+	Formular zum Anlegen und Bearbeiten eines Buchs. Unterstützte Aktionen:
+	<span class="code">newBook</span>, <span class="code">createBook</span>,
+	<span class="code">editBook</span>, <span class="code">updateBook</span>,
+	<span class="code">deleteBook</span>.
+</p>
+
+<h4>Prozessor BookItemsForm</h4>
+
+<p>
+	<span class="filename">infoserver-base/processors/BookItemsForm.js</span>
+</p>
+
+<p>
+	Formular zur Verwaltung der Buchkapitel. Unterstützte Aktionen:
+	<span class="code">addItem</span>, <span class="code">updateItem</span>,
+	<span class="code">deleteItem</span>, <span class="code">moveUp</span>,
+	<span class="code">moveDown</span>.
+</p>
+
+
+<h3>Ein Buch einrichten</h3>
+
+<ol>
+	<li>
+		<strong>Dokument anlegen</strong>: ein neues Infoserver-Dokument erstellen
+		(das Verzeichnis ist zugleich der Slug), z.B.
+		<span class="filename">works/content/de/mein.buch/</span>, inklusive
+		<span class="code">is_docs</span>-Eintrag und einem Page-Template mit Druck-CSS
+		(<span class="code">@media print</span>-Regeln).
+	</li>
+	<li>
+		<strong>Buch anlegen</strong> über
+		<span class="filename">portal.admin.books/edit.html</span>: Slug (Verzeichnisname),
+		Titel und Beschreibung angeben. Das legt die <span class="filename">_toc.txt</span> an und,
+		falls noch nicht vorhanden, eine <span class="filename">_wiki.html</span> mit
+		<span class="code">&#35;[BookRenderer -book mein.buch]&#35;</span>.
+	</li>
+	<li>
+		<strong>Kapitel hinzufügen</strong> über
+		<span class="filename">portal.admin.books/items.html</span>.
+		Für jeden Eintrag angeben:
+		<ul>
+			<li><em>Dokument</em>: z.B. <span class="code">manual.admin.infoserver</span></li>
+			<li><em>Datei</em>: z.B. <span class="code">features.html</span>
+				(leer lassen für <span class="code">_wiki.html</span>)</li>
+			<li><em>Überschrift</em>: erscheint im Inhaltsverzeichnis</li>
+			<li><em>Ebene</em>: 1 = Hauptkapitel, 2 = Unterkapitel, 3 = Abschnitt</li>
+		</ul>
+	</li>
+</ol>
+
+
+<h3>PDF-Export</h3>
+
+<p>
+	Das Modul erzeugt keine binäre PDF-Datei. Für den PDF-Export wird der
+	Browser-Druckdialog verwendet:
+</p>
+
+<ol>
+	<li>Buchseite im Browser aufrufen</li>
+	<li><strong>Strg+P</strong> (oder Drucken im Menü)</li>
+	<li>Ziel: <strong>„Als PDF speichern"</strong></li>
+</ol>
+
+<p>
+	Für ein sauberes Druckbild empfiehlt sich ein Page-Template, das im
+	<span class="code">@media print</span>-Block Navigation, Sidebar und Buttons
+	ausblendet:
+</p>
+<div class="code">@media print {
+   nav, .sidebar, .navtile_row, .btn, #overlay { display: none !important; }
+   .book-chapter { page-break-before: always; }
+   .book-chapter:first-child { page-break-before: avoid; }
+}</div>

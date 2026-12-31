@@ -1,0 +1,107 @@
+<h2>Termine: Listen-Vorlagen (HTML/RTF-Export)</h2>
+
+<p>
+   Aus der gefilterten Terminliste (<span class="filename">zfs.verwaltung.events/_wiki.html</span>,
+   Prozessor <span class="filename">processors/EventList.js</span>) lassen sich beliebig
+   formatierte Dokumente erzeugen — z.B. für Aushänge, Newsletter-Textbausteine oder
+   Word-Dokumente. Eine Vorlage definiert dabei einen Kopf-, einen Fuß- und einen
+   Wiederholungsblock, der einmal pro Termin gefüllt wird.
+</p>
+
+<div class="info">
+   PDF-Erzeugung läuft in diesem System bewusst nicht serverseitig (siehe
+   <span class="code">server_hardening.html</span>-Nachbarkapitel zu Browser-Druck). HTML und RTF
+   sind beides reine Textformate — RTF ist im Kern <span class="code">{\rtf1\ansi ... }</span> mit
+   Steuerwörtern, kein Binärformat. Es wird deshalb keine externe Konvertierungssoftware benötigt.
+</div>
+
+
+<h3>Bedienung</h3>
+
+<ul>
+   <li><span class="code">zfs.verwaltung.events/_wiki.html</span> — Filterformular hat zusätzlich
+      ein Vorlagen-Dropdown und einen „Erzeugen"-Button (übermittelt die aktuellen Filter plus
+      <span class="code">template_id</span> an die Export-Route).</li>
+   <li><span class="code">zfs.verwaltung.events/templates.html</span> — Vorlagenverwaltung
+      (anlegen/bearbeiten/löschen), Prozessor <span class="filename">ListTemplateEditForm.js</span>.
+      Kein eigener <span class="code">is_docs</span>-Eintrag nötig — Rechte gelten pro Docdir und
+      werden von <span class="code">edit.html</span>/<span class="code">_wiki.html</span> im
+      selben Verzeichnis geerbt.</li>
+</ul>
+
+
+<h3>Datenmodell</h3>
+
+<p>Tabelle <span class="code">is_list_templates</span>:</p>
+
+<table class="table_fine">
+   <tr><th>Spalte</th><th>Bedeutung</th></tr>
+   <tr><td><span class="code">name</span></td><td>Anzeigename in der Vorlagenliste</td></tr>
+   <tr><td><span class="code">output_type</span></td><td><span class="code">html</span> oder <span class="code">rtf</span></td></tr>
+   <tr><td><span class="code">header</span></td><td>Einmalig gerenderter Text am Anfang (kein Termin-Kontext)</td></tr>
+   <tr><td><span class="code">event_block</span></td><td>Wird einmal pro Termin gerendert, mit <span class="code">$event(...)</span>-Platzhaltern</td></tr>
+   <tr><td><span class="code">footer</span></td><td>Einmalig gerenderter Text am Ende (kein Termin-Kontext)</td></tr>
+</table>
+
+
+<h3>Platzhalter-Syntax</h3>
+
+<p>
+   Alle verfügbaren <span class="code">$event(key)</span>-Platzhalter (Titel, Datum/Zeit,
+   Format, Status, Thema, Ort-Stammdaten, Referent*innen, Anmeldung, ...) sind direkt im
+   Editierformular von <span class="code">templates.html</span> aufgelistet (aufklappbarer
+   Bereich „Verfügbare Platzhalter"). Zwei Erweiterungen der Basissyntax:
+</p>
+
+<table class="table_fine">
+   <tr><th>Syntax</th><th>Zweck</th></tr>
+   <tr>
+      <td><span class="code">$event(date_start:d.m.Y)</span></td>
+      <td>Datums-/Zeitformatierung für <span class="code">date_start</span>, <span class="code">date_end</span>,
+          <span class="code">time_start</span>, <span class="code">time_end</span>. Format-Buchstaben
+          angelehnt an PHP <span class="code">date()</span>: <span class="code">d j m n Y y D l M F</span>
+          (Datum), <span class="code">H i</span> (Zeit). Beispiel:
+          <span class="code">$event(date_start:D, d.m.Y)</span> → „So, 07.06.2026".</td>
+   </tr>
+   <tr>
+      <td><span class="code">$if(format_id=event_format.exkursion)Treffpunkt$else Ort$endif</span></td>
+      <td>Bedingter Text je nach Platzhalterwert. Nur einfache <span class="code">=</span>/<span class="code">!=</span>-
+          Vergleiche, <span class="code">$else</span> optional, keine Verschachtelung — der gewählte
+          Zweig darf aber selbst wieder <span class="code">$event(...)</span> enthalten. Für
+          Format/Status gegen die stabilen <span class="code">_id</span>-Varianten vergleichen
+          (<span class="code">format_id</span>, <span class="code">state_id</span>), nicht gegen die
+          änderbaren Anzeige-Labels.</td>
+   </tr>
+</table>
+
+
+<h3>Architektur</h3>
+
+<p>
+   Gemeinsame Hilfsfunktionen in <span class="filename">lib/eventQuery.js</span> (genutzt von
+   <span class="code">EventList.js</span>, der Export-Route und <span class="code">/node/ical/events</span>):
+</p>
+
+<table class="table_fine">
+   <tr><th>Funktion</th><th>Aufgabe</th></tr>
+   <tr><td><span class="code">buildEventWhere(params)</span></td><td>Baut die WHERE-Klausel aus den Filterparametern (state/format/from/to/title/vhs/hybrid/af)</td></tr>
+   <tr><td><span class="code">fetchEvents(params)</span></td><td>Lädt Termine + alle Lookup-Tabellen (Format-/Status-/Themen-Labels, Orte, Personen) in einem Rutsch</td></tr>
+   <tr><td><span class="code">buildEventContext(row, lookups)</span></td><td>Flaches <span class="code">{key: value}</span>-Objekt für die Platzhalter-Ersetzung</td></tr>
+   <tr><td><span class="code">resolveEventConditionals(template, ctx)</span></td><td>Löst <span class="code">$if/$else/$endif</span> auf</td></tr>
+   <tr><td><span class="code">substituteEventPlaceholders(template, ctx, escFn)</span></td><td>Ersetzt <span class="code">$event(key)</span>/<span class="code">$event(key:format)</span></td></tr>
+   <tr><td><span class="code">renderEventBlock(template, ctx, escFn)</span></td><td>Kombiniert beide Schritte — das ist die Funktion, die für <span class="code">event_block</span> genutzt wird</td></tr>
+   <tr><td><span class="code">shortState(state)</span></td><td>Schneidet den <span class="code">event_status.</span>-Präfix ab (für iCal-Status/Farben)</td></tr>
+   <tr><td><span class="code">escRtf(s)</span></td><td>RTF-Steuerzeichen escapen (<span class="code">\ { }</span>), Gegenstück zu <span class="code">esc()</span> für HTML</td></tr>
+</table>
+
+<p>
+   Export-Route <span class="filename">infoserver-node/server.js</span>,
+   <span class="code">GET /node/events/export?template_id=...&amp;filter_...</span>:
+   prüft <span class="code">checkAccess('works/de/zfs.verwaltung.events', session)</span> (dieselbe
+   Berechtigung wie die Terminverwaltung selbst, strenger als die nur session-geprüfte
+   <span class="code">/node/ical/events</span>-Route), rendert <span class="code">header + Σ event_block + footer</span>
+   und setzt <span class="code">Content-Type</span>/<span class="code">Content-Disposition</span>
+   passend zu <span class="code">output_type</span>: RTF als Download-Attachment, HTML inline
+   (im Browser ansehen/drucken).
+</p>
+

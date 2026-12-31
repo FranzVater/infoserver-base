@@ -1,0 +1,190 @@
+<h2>Ein einfacher Mailempfang</h2>
+
+<p>
+  Standardmäßig wird bei Ubuntu 24.04 als "Mail Transfer Agent (MTA)" das Programm <span class="code">Postfix</span>
+  installiert:
+</p>
+
+
+<p>
+  In diesem Augenblick soll nur ein rudimentärer Mail-Empfänger eingerichtet werden. Der "postfix"
+  wird so konfiguriert, dass er selbst die ankommenden Mails an bekannte User in deren Home-Ordner
+  ablegt. 
+</p>
+
+<div class="code">apt-get install postfix</div>
+
+
+<div class="code">General mail configuration type: Internet with smarthost
+System mail name: #[Variable -id Host.Domain]#
+SMTP relay host (blank for none): </div>
+
+
+<h3>Beteiligte Konfigurationsdateien</h3>
+
+<ul>
+  <li>/etc/aliases</li>
+  <li>/etc/postfix/main.cf</li>
+  <li>
+    /etc/postfix/master.cf
+    <ul>
+      <li>Zeile "smtp  inet  n  -  y  -  -  smtpd" aktivieren</li>
+    </ul>
+  </li>
+</ul>
+
+<p>Die Datei /etc/postfix/main.cf:</p>
+
+<div class="code"># Debian specific:  Specifying a file name will cause the first
+# line of that file to be used as the name.  The Debian default
+# is /etc/mailname.
+#myorigin = /etc/mailname
+
+smtpd_banner = $myhostname ESMTP $mail_name (Ubuntu)
+biff = no
+
+# appending .domain is the MUA's job.
+append_dot_mydomain = no
+
+# Uncomment the next line to generate "delayed mail" warnings
+#delay_warning_time = 4h
+
+readme_directory = no
+
+# See http://www.postfix.org/COMPATIBILITY_README.html -- default to 2 on
+# fresh installs.
+compatibility_level = 3.6
+
+# TLS parameters
+smtpd_tls_cert_file=/etc/ssl/certs/ssl-cert-snakeoil.pem
+smtpd_tls_key_file=/etc/ssl/private/ssl-cert-snakeoil.key
+smtpd_use_tls=yes
+smtpd_tls_session_cache_database = btree:${data_directory}/smtpd_scache
+smtp_tls_session_cache_database = btree:${data_directory}/smtp_scache
+
+# See /usr/share/doc/postfix/TLS_README.gz in the postfix-doc package for
+# information on enabling SSL in the smtp client.
+
+smtpd_relay_restrictions = permit_mynetworks permit_sasl_authenticated defer_unauth_destination
+myhostname = #[Variable -id Host.Domain]#
+alias_maps = hash:/etc/aliases
+alias_database = hash:/etc/aliases
+myorigin = /etc/mailname
+mydestination = #[Variable -id Host.Domain]#, #[Variable -id Host.Name]#, localhost
+relayhost =
+mailbox_command =
+mailbox_size_limit = 50000000
+recipient_delimiter = +
+inet_interfaces = all
+inet_protocols = all
+home_mailbox = Maildir/
+</div>
+
+
+<p>
+  Der Domainname wird in die (neue) Datei <span class="code">/etc/mailname</span> eingetragen:
+  <div class="code">#[Variable -id Host.Domain]#</div>
+</p>
+
+<p>
+  Möglicher Inhalt der Datei "/etc/aliases"
+  <div class="code">postmaster: root
+mailer-daemon: postmaster
+nobody: root
+hostmaster: root
+usenet: root
+news: root
+admin: portaladmin
+portal: portal
+www: root
+ftp: root
+abuse: root
+noc: root
+security: root</div>
+</p>
+
+  
+<p>
+  Wenn die Datei <span class="code">/etc/aliases</span> geändert wurde muss dies dem postfix mitgeteilt werden:
+</p>
+
+<div class="code">postalias /etc/aliases</div>
+
+
+<p>
+  Immer wenn Änderungen an einer der Konfigurationsdateien vorgenommen wurden muss diese neu geladen werden:
+</p>
+
+<div class="code">/etc/init.d/postfix reload</div>
+
+<p>
+  Der postfix kann statt dessen auch neu gestartet werden:
+</p>
+
+<div class="code">/etc/init.d/postfix restart</div>
+
+<h3>Webmaster</h3>
+
+<p>
+  Damit der "#[Variable -id InfoServer.Webmaster]#" unseres Servers per eMail erreichbar ist richten wir einen Benutzer mit diesem Namen ein:
+</p>
+
+<div class="code">adduser --gecos "#[Variable -id InfoServer.Webmaster]#" #[Variable -id InfoServer.Webmaster]# --disabled-login</div>
+
+
+
+<h3>Logs</h3>
+
+<p>
+  postfix schreibt ein Log in <span class="code">/var/log/mail.log</span>
+</p>
+
+<h3>Aliase</h3>
+
+<p>Postfix berücksichtigt eine Datei in der Mailempfänger-Namen auf Benutzernamen verweisen.</p>
+
+<p><span class="code">/etc/aliases</span>.</p>
+
+
+<h3>Firewall konfigurieren</h3>
+
+<p>
+  In der Firewall müssen die SMTP-Ports freigegeben werden:
+</p>
+
+<div class="code">ufw allow 587
+ufw allow 465
+ufw allow 25
+</div>  
+
+
+<h3>Mails empfangen</h3>
+
+<p>
+   Die mail-Adresse unseres Benutzers ist jetzt "#[Variable -id InfoServer.Webmaster]#@#[Variable -id Host.Domain]#"
+  Mails an diese Adresse  werden in den Ordner "/home/#[Variable -id InfoServer.Webmaster]#/Maildir/new" ausgeliefert.
+</p>
+
+
+<h3>Mails lesen</h3>
+
+<p>
+  Einfache mails können mit <span class="code">less</span> gelesen werden.
+  Für komplexere Mails, z.B. mit Anhang wird ein Hilfsprogramm zur Rückgewinnung der Anhänge installiert:
+</p>
+
+<div class="code">apt-get install mpack</div>
+
+<p>
+  Dann kann die Anhänge einer mail lesbar machen:
+</p>
+
+<div class="code">cd /home/#[Variable -id InfoServer.Webmaster]#
+mkdir mailX
+rm -rf mailX/*
+munpack -C mailX /home/#[Variable -id InfoServer.Webmaster]#/Maildir/new/xxx
+</div>
+
+<p>
+  Die Komponenten finden sich dann im Ordner "mailX".
+</p>

@@ -1,0 +1,20 @@
+{
+  "name": "infoserver-base",
+  "version": "1.0.0",
+  "description": "Infoserver: libraries, processors, routes, page templates and database schema of a community portal framework",
+  "author": "Franz Vater <FranzVater@videt.de>",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/FranzVater/infoserver-base.git"
+  },
+  "homepage": "https://github.com/FranzVater/infoserver-base#readme",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "type": "module",
+  "scripts": {
+    "test": "node --experimental-loader ./test/helpers/loader.mjs --test 'test/**/*.test.js'"
+  }
+}

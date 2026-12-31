@@ -1,0 +1,8 @@
+<h2>#[DocTitle]#</h2>
+
+#[PersonSelectHelp>ps_help]#
+
+#[PersonSelect -cols "name firstname displayname email1 city is_user" -pagesize 25 -session_key "PersonSelectionMailto"]#
+
+<h3>E-Mail an ausgewählte Personen</h3>
+#[PersonSelect_Mailto -session_key "PersonSelectionMailto"]#

@@ -1,0 +1,235 @@
+<h2>localhost SSL-Zertifikate</h2>
+      
+<div class="info">
+   Lokale SSL-Zertifikate werden auf einem Server im Internet nur in Ausnahmefällen benötigt. Die hier beschriebene
+   Maßnahme ist aber z.B. nötig wenn man eine Infoserver-Instanz mit HTTPS auf dem eigenen Rechner oder einem Homeserver
+   betreiben möchte.
+</div>
+
+<p>
+   Einige Server verlangen ein Zertifikat auch wenn sie über einen ReverseProxy von "localhost" angesprochen werden.
+   Dies ist z.B. der Fall bei "Collabora CODE".
+</p>
+
+<p>
+   Für diesen Zweck legen wir selbst eine Certification Authority an und stellen uns ein eigenes Zertifikat aus.
+</p>
+
+
+<h2>Certification Authority</h2>
+
+<div>
+   Die CA ist die Stelle, die ein Zertifikat ausstellt. In der Regel sind das international
+   als solche anerkannte Firmen.
+</div>
+
+<div>
+   Die CA weist sich selbst mit einem Zertifikat aus das von Standard-Browsern als vertrauenswürdig betrachtet wird. 
+   Inzwischen ist es üblich, dass Zertifikate nicht mehr mit dem Zertifikat der CA unterzeichnet sind
+   sondern mit Unterzertifikaten einer CA.
+   So entstehen "Certificate Chains" an deren Anfang eine CA steht und am Ende das Anwenderzertifikat,
+   also z.B. das Serverzertifikat eines bestimmten Webservers.
+</div>
+
+<div>
+   Für interne Zwecke kann man selbst eine CA aufsetzen die dann Zertifikate ausstellt.
+   Da ein Standard-Browser diese Zertifikate nicht als sicher akzeptiert muss entweder
+   das CA-Zertifikat in den Browser importiert werden oder Sicherheits-Ausnahmeregeln angelegt werden.
+</div>
+
+
+<h2>Certification Authority (CA) erstellen</h2>
+
+<div>
+   Die Zertifikate werden am einfachsten unter Linux mit Hilfe von OpenSSL erzeugt. OpenSSL ist auf einem Linux-Rechner in der Regel 
+   bereits installiert.
+</div>
+
+<p>Die Zertifikate werden z.B. im Ordner <span class="filename">#[Variable -id CA.BaseFolder]#</span> erzeugt.</p>
+
+<div class="code">cd {basefolder}
+mkdir Certificate_Authority
+cd Certificate_Authority
+openssl req -new -x509 -newkey rsa:2048 -keyout cakey.pem -out cacert.pem -days 10000
+</div>
+
+<div>
+   Das Programm fragt eine Passphrase ab, die zur Verwendung des CA-Zertifikats notwendig ist.
+   Da mit dem CA-Zertifikat und der Passphrase beliebige Zertifikate ausgestellt werden können,
+   denen ein Anwender vertraut, sollte die Passphrase entsprechend sicher sein und sicher aufbewahrt werden.
+</div>
+
+<p>
+   Wenn nur intern genutzte Zertifikate erzeugt werden reicht auch z.B. "123456". 
+</p>
+
+<div>
+   Es werden weitere beschreibende Informationen abgefragt. In eckigen Klammern ist jeweils der Defaultwert angegeben. 
+</div>
+
+<div>
+   Zur Sicherheit kann man die Rechte der Schlüsseldatei noch so setzen dass nur der Owner die Datei lesen kann:
+</div>
+
+<div class="code">chmod 600 cakey.pem</div>
+
+<div>
+   Man kann das CA-Zertifikat testen:
+</div>
+
+<div class="code">openssl rsa -in cakey.pem -noout -text</div>
+
+
+
+<h2>Serverzertifikat erstellen</h2>
+
+<div>
+   Der Prozess der Erstellung eines Server-Zertifikates ist:
+</div>
+
+<dl>
+   <dt>Erzeugen einer Schlüsseldatei</dt>
+   <dd>Die selbst verschlüsselte Schlüsseldatei für das Serverzertifikat enthält den Schlüssel um das Serverzertifikat jedesmal zu aktivieren.</dd>
+   <dt>Erzeugen eines Certificate Signing Request (CSR)</dt>
+   <dd>Der CSR ist eine ebenso verschlüsselte Datei die die Daten des zukünftigen Serverzertifikats enthält</dd>
+   <dt>Signieren des Serverzertifikates</dt>
+   <dd>Das neue Serverzertifikat muss von der CA unterzeichnet werden. Damit versichert die CA dem Anwender, dass das Serverzertifikat vertrauenswürdig ist.</dd>
+</dl>
+
+
+<h5>Schlüsseldatei erzeugen</h5>
+
+<div class="code">openssl genrsa -out serverkey.pem</div>
+
+<div>
+   Das Programm fragt ggf. eine Passphrase ab. Wir wählen eine einfache Phrase wie "123456" für Server oder andere Komponenten, 
+   die die Zertifikate ohne Benutzereingriff verwenden müssen.</li>
+   Für ein Serverzertifikat wählen wir z.B. "123456". Wir werden sie später aber wieder entfernen, so dass der
+   Webserver sein Zertifikat ohne Passwort verwenden kann.
+</div>
+
+<div>
+   Nach Erzeugung der Schlüsseldatei wird die Passphrase wieder entfernt (falls eine angegeben wurde):
+</div>
+
+<div class="code">openssl rsa -in serverkey.pem -out serverkey.pem</div>
+
+
+<h5>CSR erstellen</h5>
+
+<div>
+   Die CSR (Certificate Signing Request) ist eine verschlüsselte Datei die die Daten des zukünftigen Zertifikats
+   enthält und die man üblicherweise an die CA schickt mit dem Auftrag, daraus ein signiertes Zertifikat zu erzeugen.
+</div>
+
+<div class="code">openssl req -new -key serverkey.pem -out req.pem -nodes</div>
+
+<div>
+   Es werden die gleichen Angaben wie beim CA-Zertifikat abgefragt. In der Regel kann man hier die gleichen
+   Angaben machen. Grundsätzlich haben die beiden Zertifikate aber nichts miteinander zu tun.
+</div>
+
+<div class="warning">
+   Entscheidend ist der "Common Name". Hier muss genau der DNS-Name des Servers stehen unter dem ein Browser den Server
+   anspricht, also z.B. "www.example.org" bzw. hier "localhost". Stimmt der String nicht überein nimmt ein Browser üblicherweise an, dass er
+   mit dem falschen Server verbunden ist.
+</div>
+
+<h5>OpenSSL-Konfiguration anpassen</h5>
+
+<div>
+   Bevor Zertifikate signiert werden können müssen einige Anpassungen an der Konfigurationsdatei von 
+   OpenSSL (<span class="code">/etc/ssl/openssl.cnf</span>) vorgenommen werden:
+</div>
+
+
+<div class="code">[ CA_default ]
+dir             = /root/installServer/Certificate_Authority                      # Where everything is kept
+new_certs_dir   = $dir                  # default place for new certs.
+private_key     = $dir/cakey.pem        # The private key
+RANDFILE        = $dir/.rnd             # private random number file
+default_days    = 3650                  # how long to certify for
+</div>
+
+<div>
+   Gezeigt sind nur die Einträge, die ggf. angepasst werden müssen. Sie sind grundsätzlich bereits in der Datei enthalten.
+</div>
+
+<div>
+   Wenn man beim CSR kein Bundesstaat angegeben wurde muss gesetzt werden:
+</div>
+
+<div class="code">[ policy_match ]
+stateOrProvince = optional
+</div>
+
+
+<div>
+   Vor der ersten Signierung ist noch zu tun:
+</div>
+
+<div class="code">echo 01 > serial
+touch index.txt</div>
+
+
+
+
+<h5>Serverzertifikat signieren</h5>
+
+<div>
+   Unser CSR muss von der CA signiert werden um daraus ein Serverzertifikat zu erstellen.
+   Im vorliegenden Fall sind wir selbst die CA und signieren demnach selbst:
+</div>
+
+<div class="code">openssl ca -writerand ~/.rnd
+openssl ca -in req.pem -notext -out servercert.pem
+</div>
+
+<p>
+   Mit dem ersten Befehl wird eine Random-Datei erzeugt, die für den zweiten Befehl benötigt wird.
+</p>
+
+<div>
+   <span class="code">req.pem</span> ist der Name der CSR-Datei, also unseres Requests <span class="code">servercert.pem</span> der Name des Serverzertifikats und <span class="code">serverkey.pem</span> der private Schlüssel für das Serverzertifikat.
+</div>
+
+
+<h5>Serverzertifikat installieren</h5>
+
+<div>
+   Jeder Webserver hat seinen konfigurierten Zertifikatsordner, in den die Dateien <span class="code">cacert.pem</span>, <span class="code">servercert.pem</span>
+   und <span class="code">serverkey.pem</span> kopiert werden.
+   Ggf. müssen auch andere Zertifikatsformate verwendet werden und/oder "Certificate Chains" erzeugt werden.
+</div>
+
+
+
+<h2>Client-Zertifikat</h2>
+
+<div>
+   Um eine Verbindung nicht nur zu verschlüsseln sondern auch gegen unauthorisierten Zugriff zu sichern kann man:
+   <ol>
+      <li>den Server anweisen, Zertifikate verpflichtend zu verlangen und</li>
+      <li>den Client (z.B. einen Browser) mit einem passenden Zertifikat auszustatten</li>
+   </ol>
+</div>
+
+<div>
+   In unserem Fall, bei dem alle Zertifikate intern verwendet werden, kann man Serverzertifikat und CA-Zertifikat weiter verwenden.
+   Da der Server seinem eigenen Serverzertifikat vertraut, kann man damit auch die Client-Zertifikate signieren.
+</div>
+
+<div class="code">openssl genrsa -out dlskey.pem
+openssl req -new -key dlskey.pem -out dlsreq.pem -nodes
+openssl ca -in dlsreq.pem -notext -out dlscert.pem
+openssl pkcs12 -export -inkey dlskey.pem -name "DLS" -in dlscert.pem -certfile servercert.pem -out dls.p12
+</div>
+
+<div>
+   Der letzte openssl-Aufruf dient u.a. dazu, das Zertifikat in das "pks12"-Format zu überführen wie es z.B. Browser verlangen. 
+</div>
+
+
+
+
+

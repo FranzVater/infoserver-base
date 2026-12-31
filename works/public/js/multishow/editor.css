@@ -1,0 +1,81 @@
+/* MULTISHOW EDITOR (#[MultiShowEdit]#) — the page template is the full-screen show template, so all styling is here */
+html, body { overflow: auto !important; height: auto !important; }
+body { background: #f3f4f2 !important; margin: 0; font-family: system-ui, sans-serif; font-size: 15px; color: #222; }
+.mse { max-width: 64em; margin: 0 auto; padding: 1em 16px 4em; }
+.mse h1 { font-size: 1.4em; margin: .2em 0 .5em; }
+.mse h2 { font-size: 1.1em; margin: 0 0 .6em; }
+.mse_tabs { display: flex; flex-wrap: wrap; gap: .3em; border-bottom: 2px solid #cfd6cc; margin-bottom: 1em; }
+.mse_tabs a { padding: .45em .9em; text-decoration: none; color: #2e5d3a; border-radius: 6px 6px 0 0; }
+.mse_tabs a.active { background: #fff; border: 2px solid #cfd6cc; border-bottom-color: #fff; margin-bottom: -2px; font-weight: 600; }
+.mse_tabs a.mse_view:first-of-type { margin-left: auto; }
+.mse_toolbar { position: sticky; top: 0; z-index: 5; display: flex; gap: 1em; align-items: center;
+   background: #f3f4f2; padding: .5em 0; }
+.mse .btn, .mse_picker .btn { font: inherit; padding: .35em .9em; border: 1px solid #b9c4b5; border-radius: 5px;
+   background: #fff; color: #2e5d3a; cursor: pointer; text-decoration: none; display: inline-block; }
+.mse .btn:hover, .mse_picker .btn:hover { background: #eef6ec; }
+.mse .btn-primary, .mse_picker .btn-primary { background: #2e7d32; border-color: #2e7d32; color: #fff; font-weight: 600; }
+.mse .btn-primary:hover, .mse_picker .btn-primary:hover { background: #256628; }
+.mse .btn:disabled, .mse_picker .btn:disabled { opacity: .5; cursor: default; }
+.mse .clouddoctree button { font: inherit; }
+.mse_status { color: #2e7d32; } .mse_status.err { color: #c62828; }
+.mse_card { background: #fff; border: 1px solid #dde2da; border-radius: 8px; padding: 1em 1.2em; margin: 0 0 1em; }
+details.mse_card summary { cursor: pointer; font-weight: 600; }
+.mse_hint { color: #666; font-size: .9em; margin: .2em 0 .8em; }
+.mse_label { font-weight: 600; margin-bottom: .3em; }
+.mse_layouts { display: flex; flex-wrap: wrap; gap: .5em; margin-bottom: 1em; }
+.mse_layout { display: flex; flex-direction: column; align-items: center; gap: .2em; padding: .5em; width: 9em;
+   border: 2px solid #dde2da; border-radius: 8px; background: #fafafa; cursor: pointer; font-size: .85em; }
+.mse_layout svg rect { fill: #b9c7b3; }
+.mse_layout.active { border-color: #2e7d32; background: #eef6ec; }
+.mse_layout.active svg rect { fill: #2e7d32; }
+.mse_grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(14em, 1fr)); gap: .8em 1.2em; }
+.mse_field { display: flex; flex-direction: column; gap: .2em; }
+.mse_field > span { font-weight: 600; font-size: .9em; }
+.mse_field small { color: #777; }
+.mse input[type=number] { width: 6em; }
+.mse input, .mse select, .mse textarea { font: inherit; padding: .25em .4em; border: 1px solid #c8cfc5; border-radius: 4px; }
+.mse input[type=color] { padding: 0; width: 4em; height: 2em; }
+.mse_scroll { overflow-x: auto; }
+.mse_table { border-collapse: collapse; width: 100%; }
+.mse_table th { text-align: left; font-size: .8em; color: #666; padding: .3em .5em; border-bottom: 1px solid #dde2da; }
+.mse_table td { padding: .3em .5em; border-bottom: 1px solid #eef0ec; }
+.mse_table td.c { text-align: center; }
+.mse_series { border: 1px solid #e3e7e0; border-radius: 6px; padding: .6em; margin-bottom: .8em; }
+.mse_series_head { display: flex; flex-wrap: wrap; gap: .6em; align-items: center; margin-bottom: .5em; }
+.mse_sname { font-weight: 600; flex: 1 1 12em; }
+.mse_count { color: #777; font-size: .85em; }
+.mse_danger { color: #c62828 !important; }
+.mse_images { list-style: none; margin: 0; padding: 0; }
+.mse_img { display: flex; align-items: center; gap: .5em; padding: .25em; border-bottom: 1px solid #f0f2ee; background: #fff; }
+.mse_img.dragging { opacity: .4; }
+.mse_img.over { box-shadow: inset 0 3px 0 #2e7d32; }
+.mse_img img { width: 72px; height: 54px; object-fit: cover; border-radius: 3px; background: #eee; }
+.mse_handle { cursor: grab; color: #999; padding: 0 .2em; }
+.mse_missing { width: 72px; text-align: center; color: #c62828; font-size: .8em; }
+.mse_fname { width: 14em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85em; color: #555; }
+.mse_caption { flex: 1; min-width: 6em; }
+.mse_time { width: 4.5em !important; }
+.mse_x { border: none; background: none; color: #999; cursor: pointer; font-size: 1.1em; }
+.mse_x:hover { color: #c62828; }
+.mse_none { color: #888; padding: .4em; }
+.mse_css { width: 100%; box-sizing: border-box; font-family: monospace !important; }
+.mse_picker { width: min(60em, 94vw); max-height: 90vh; border: none; border-radius: 8px; padding: 1em; }
+.mse_pbar, .mse_upload, .mse_pfoot { display: flex; flex-wrap: wrap; gap: .5em; align-items: center; margin-bottom: .6em; }
+.mse_upload { background: #f6f8f5; padding: .5em; border-radius: 6px; }
+.mse_pfoot { justify-content: flex-end; margin: .6em 0 0; }
+.mse_pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: .5em; max-height: 55vh; overflow-y: auto; }
+.mse_tile { display: flex; flex-direction: column; align-items: stretch; padding: 3px; border: 3px solid transparent;
+   border-radius: 6px; background: #f6f6f6; cursor: pointer; font-size: .75em; text-align: left; }
+.mse_tile img { width: 100%; height: 84px; object-fit: cover; border-radius: 3px; }
+.mse_tile span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mse_tile em { color: #888; }
+.mse_tile.sel { border-color: #2e7d32; background: #eef6ec; }
+@media (max-width: 40em) { .mse_fname { display: none; } }
+
+/* image folder view (CloudDocTree) */
+.mse .clouddoctree ul { padding-left: 1.2em; }
+.mse li.folder, .mse li.file { list-style: none; padding-left: 24px; position: relative; }
+.mse li.folder::before, .mse li.file::before { content: ""; position: absolute; left: 0; top: 2px; width: 20px; height: 20px;
+   background-size: contain; background-repeat: no-repeat; }
+.mse li.folder::before { background-image: url("/coop/works/de/wikipage/skin.site/skin/list_folder.svg"); }
+.mse li.file::before   { background-image: url("/coop/works/de/wikipage/skin.site/skin/list_file.svg"); }

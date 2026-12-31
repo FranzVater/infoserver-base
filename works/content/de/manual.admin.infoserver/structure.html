@@ -1,0 +1,32 @@
+<h2>Struktur</h2>
+
+
+<h3>Server</h3>
+
+
+<table class="table_fine">
+	<tr><td>10</td><td><b>Daten</b></td><td>Datenbestand in der Datenbank</td></tr>
+	<tr><td>9</td><td><b>Portal-Inhalte</b></td><td>Seiten von #[Variable -id Owner.Organisation]#</td></tr>
+	<tr><td>8</td><td><b>InfoServer-Inhalte</b></td><td>Standard-Seiten</td></tr>
+	<tr><td>7</td><td><b>InfoServer-Portal-Processors</b></td><td>Aktive Elemente von #[Variable -id Owner.Organisation]#</td></tr>
+	<tr><td>6</td><td><b>InfoServer-Standard-Processors</b></td><td>Aktive Elemente</td></tr>
+	<tr><td>5</td><td><b>InfoServer</b></td><td>Portalserver Kern</td></tr>
+	<tr><td>4</td><td><b>Portal-Software</b></td><td>InfoServer, Suchmaschine, Crawler usw.</td></tr>
+	<tr><td>3</td><td><b>Standard-Software</b></td><td>Datenbanken, Tools, NodeJS, Tcl, Python, Apache usw.</td></tr>
+	<tr><td>2</td><td><b>Betriebssystem</b></td><td>Ubuntu Linux</td></tr>
+	<tr><td>1</td><td><b>Hardware</b></td><td>Virtueller server</td></tr>
+</table>
+
+
+
+<h3>Portalfunktionen</h3>
+
+<table class="list">
+  <tr><th>Komponente</th><th>Aufgabe</th><th>Erreichbar</th></tr>
+  <tr><td>Apache</td><td>HTTPS, Reverse Proxy zu infoserver-node, statische Dateien unter <span class="code">/public</span></td><td>Port 443 (80 leitet um)</td></tr>
+  <tr><td>infoserver-node</td><td>Portalserver (Fastify): Seiten, Prozessoren, AJAX, Uploads</td><td>nur lokal, Port 3001</td></tr>
+  <tr><td>PostgreSQL</td><td>Datenbank der Instanz (Schema <span class="code">infoserver</span>)</td><td>nur lokal, Port 5432</td></tr>
+  <tr><td>Mailer</td><td>Versand über SMTP (nodemailer), eingehende Mails über <span class="filename">mailer-router.js</span></td><td>SMTP des Mailproviders</td></tr>
+  <tr><td>Crawler</td><td>Volltextindex für die Suche (systemd-Timer)</td><td>—</td></tr>
+  <tr><td>SSH</td><td>Administration, Deploy, Backup</td><td>Port 22 oder eigener Port</td></tr>
+</table> 

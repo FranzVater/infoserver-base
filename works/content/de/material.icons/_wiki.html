@@ -1,0 +1,47 @@
+<h2>Material: Icons</h2>
+
+<div class="column full">
+   <div class="content">
+
+<p>
+   Vollständiges Icon-Paket <strong>Lucide</strong> in der Version, die die Skins verwenden
+   (<span class="filename">lucide-static 0.468.0</span>). Neue Icons bitte hier entnehmen, nicht von
+   <a href="https://lucide.dev/icons/" target="_blank" rel="noopener">lucide.dev</a> – dort liegt
+   immer die neueste Version, deren Icons teils umbenannt oder umgezeichnet sind.
+   lucide.dev eignet sich aber gut zum Suchen.
+</p>
+
+<h4>Regeln für die Skins</h4>
+<ul>
+   <li>
+      Icons werden in den Skin <strong>kopiert</strong> (<span class="filename">skin.&lt;name&gt;/skin/icons/</span>),
+      nie von hier eingebunden. Diese Seite ist nur für Portal-Admins sichtbar.
+   </li>
+   <li>
+      Die Strichfarbe wird fest eingetragen: <span class="code">stroke="currentColor"</span> durch die Farbe ersetzen.
+      Als CSS-Hintergrund (<span class="code">background-image</span>) erbt ein SVG die Textfarbe nicht.
+   </li>
+   <li>
+      Farben in skin.site:
+      <span class="code">#003366</span> Navigation, Bearbeiten, Hinweise ·
+      <span class="code">#2e7d32</span> Erfolg ·
+      <span class="code">#c62828</span> Fehler, Löschen ·
+      <span class="code">#e67e00</span> Warnung ·
+      <span class="code">#3b4a54</span> Kacheln.
+   </li>
+   <li>
+      Kacheln für die Startseiten (<span class="filename">tile-*.svg</span>): Icon auf beigem Quadrat
+      (<span class="code">#f7f2ea</span>, Rand <span class="code">#3b4a54</span>), Vorlage z.B.
+      <span class="filename">skin.site/skin/icons/tile-house.svg</span>.
+   </li>
+   <li>
+      Lizenz ISC: <span class="filename">LICENSE-lucide.txt</span> gehört in jeden <span class="filename">icons/</span>-Ordner eines Skins
+      (<a href="lucide/LICENSE.txt">Lizenztext</a>).
+   </li>
+</ul>
+
+<h4>Alle Icons</h4>
+#[IconGallery -dir lucide/icons -tags lucide/tags.json]#
+
+   </div>
+</div>

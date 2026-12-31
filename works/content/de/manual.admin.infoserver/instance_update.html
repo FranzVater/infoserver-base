@@ -1,0 +1,269 @@
+<h2>Instanz aktualisieren</h2>
+
+<p>
+  So kommen neue Versionen von infoserver-base, infoserver-node und den Modulen auf eine Instanz. Der Code liegt in
+  den Repos und kommt per <span class="code">git pull</span>. Die Datenbank wird mit <span class="code">migrate.sh</span>
+  nachgezogen. Was die Instanz als <strong>Kopie</strong> hat (Skins, Seiten), aktualisiert sich nicht von selbst.
+</p>
+
+<h3>1. Stand merken</h3>
+
+<p>Vor dem Update den aktuellen Stand der Base notieren, für den Skin-Abgleich in Schritt 5:</p>
+<pre>cd /home/portal/&lt;instanz&gt;
+OLD=$(git -C ../infoserver-base rev-parse HEAD)</pre>
+
+<h3>2. Code aktualisieren</h3>
+
+<pre>./deploy.sh --dry-run      # zeigt nur, was passieren würde
+./deploy.sh</pre>
+
+<p>
+  <span class="filename">deploy.sh</span> liest die <span class="filename">modules.json</span> der Instanz, holt
+  infoserver-base, infoserver-node und alle dort eingetragenen Module (<span class="code">git pull</span>) und ruft je
+  Modul dessen <span class="filename">install.sh</span> mit den Parametern aus <span class="filename">modules.json</span>
+  auf. Vorhandene Konfiguration wird nicht überschrieben. Ein Modul, das nicht in
+  <span class="filename">modules.json</span> steht, wird nicht installiert.
+</p>
+
+<h3>Zugriff auf die Repos (Deploy-Keys)</h3>
+
+<p>
+  Die Repos sind privat; über https (wie in <span class="filename">modules.json</span>) geht weder Klonen noch Pullen.
+  Jedes Repo wird per SSH mit einem eigenen <strong>Deploy-Key</strong> und einem eigenen Host-Alias in
+  <span class="filename">/root/.ssh/config</span> angesprochen. Ein Deploy-Key gilt bei GitHub nur für genau ein Repo;
+  fehlt er auf einem Server, scheitert der Pull nur für dieses Repo („Permission denied“ bzw. „Repository not found“).
+</p>
+
+<p>Einrichten für ein Repo, z.B. <span class="code">infoserver-mod-buchhaltung</span> (als root):</p>
+
+<ol>
+  <li>Key erzeugen:
+<pre>ssh-keygen -t ed25519 -N "" -C "&lt;server&gt;-infoserver-mod-buchhaltung" \
+  -f /root/.ssh/id_ed25519_github_infoserver-mod-buchhaltung
+cat /root/.ssh/id_ed25519_github_infoserver-mod-buchhaltung.pub</pre>
+  </li>
+  <li>Den öffentlichen Key bei GitHub eintragen: Repo → Settings → Deploy keys → Add deploy key. Zum Pullen
+      „Allow write access“ nicht anhaken.</li>
+  <li>In <span class="filename">/root/.ssh/config</span> ergänzen:
+<pre>Host github.com-infoserver-mod-buchhaltung
+    HostName github.com
+    User git
+    IdentityFile /root/.ssh/id_ed25519_github_infoserver-mod-buchhaltung
+    IdentitiesOnly yes</pre>
+  </li>
+  <li>Remote umstellen (falls per https oder anderem Alias geklont) und testen:
+<pre>git -C /home/portal/infoserver-mod-buchhaltung remote set-url origin \
+  git@github.com-infoserver-mod-buchhaltung:FranzVater/infoserver-mod-buchhaltung.git
+ssh -T git@github.com-infoserver-mod-buchhaltung   # "Hi FranzVater/infoserver-mod-buchhaltung! …"
+git -C /home/portal/infoserver-mod-buchhaltung pull</pre>
+  </li>
+</ol>
+
+<ul>
+  <li>Jeder Server bekommt eigene Keys. Ein Key, der schon als Deploy-Key eingetragen ist, lässt sich bei GitHub kein
+      zweites Mal eintragen; die Datei auf einen anderen Server zu kopieren funktioniert zwar, ist aber nicht sinnvoll
+      (Widerruf nur für alle Server gemeinsam).</li>
+  <li><span class="filename">deploy.sh</span> klont noch nicht vorhandene Repos über die https-URLs aus
+      <span class="filename">modules.json</span>; das scheitert bei privaten Repos. Ein neues Repo deshalb zuerst von
+      Hand per SSH-Alias klonen, danach pullt <span class="filename">deploy.sh</span> über den eingetragenen Remote:
+<pre>git clone git@github.com-infoserver-mod-buchhaltung:FranzVater/infoserver-mod-buchhaltung.git \
+  /home/portal/infoserver-mod-buchhaltung</pre>
+  </li>
+</ul>
+
+<p>Weitere Hinweise zu Git und GitHub: <a href="git_setup.html">Git und GitHub</a>.</p>
+
+<h3>3. Datenbank migrieren</h3>
+
+<pre>../infoserver-base/schema/migrate.sh --dry-run    # ausstehende Migrationen anzeigen
+../infoserver-base/schema/migrate.sh
+../infoserver-base/schema/check_schema.sh         # Vergleich mit base.sql (nur lesend)</pre>
+
+<p>
+  <span class="filename">check_schema.sh</span> meldet Tabellen, Spalten und Sequenzen aus
+  <span class="filename">base.sql</span>, die in der Datenbank fehlen. Ältere Datenbanken haben manches nicht, was nur
+  <span class="filename">base.sql</span> bei einer Neuinstallation anlegt. Bricht eine Migration mit „relation … does not
+  exist“ ab, fehlt ihr eine solche Voraussetzung; sie gehört dann in die Migration (wie in 0016 und 0022 geschehen).
+  Eine abgebrochene Migration wird nicht als angewendet eingetragen und läuft beim nächsten Aufruf erneut.
+</p>
+
+<p>
+  Angewendet werden die Migrationen aus <span class="filename">infoserver-base/schema/migrations/</span> und danach die
+  der Module. Bereits angewendete stehen in <span class="code">is_schema_migrations</span>. Vor Migrationen, die Daten
+  ändern, die betroffenen Tabellen sichern (Kommentar am Anfang der jeweiligen <span class="filename">.sql</span>-Datei
+  lesen).
+</p>
+
+<h3>4. Server neu starten</h3>
+
+<pre>sudo systemctl restart infoserver-node
+sudo systemctl show infoserver-node -p ActiveEnterTimestamp
+tail -n 20 log/instance.&lt;instanz&gt;_err</pre>
+
+<h3>5. Kopien in der Instanz nachziehen</h3>
+
+<p>
+  Skins (<span class="code">skin.*</span>) und aus der Base übernommene Seiten sind in der Instanz Kopien. Eine Änderung an
+  der Base-Vorlage wirkt dort nicht. Die Kopien weichen meist ab (Logo, Titel, Schriften), deshalb nicht
+  überschreiben, sondern nur die Änderungen der Base als Patch übernehmen:
+</p>
+
+<pre># welche Vorlagen haben sich in der Base geändert?
+git -C ../infoserver-base diff --stat $OLD HEAD -- works/content/de/skin.*
+
+# Änderungen als Patch erzeugen und in der Instanz anwenden (Pfade sind gleich)
+git -C ../infoserver-base diff $OLD HEAD -- works/content/de/skin.site/skin/pt_comlogs.html &gt; /tmp/skin.patch
+patch -p1 --dry-run &lt; /tmp/skin.patch &amp;&amp; patch -p1 &lt; /tmp/skin.patch
+chown portal:www-data works/content/de/skin.site/skin/pt_comlogs.html</pre>
+
+<p>
+  Schlägt ein Teil des Patches fehl, hat die Instanz an dieser Stelle eigene Änderungen. Dann die Stelle von Hand
+  übernehmen. Neue Vorlagen, die es in der Instanz noch nicht gibt, mit <span class="code">cp -a</span> kopieren.
+  Per Symlink geteilte Docs (z.B. die Handbücher) sind sofort aktuell.
+</p>
+
+<h3>Änderungen Dezember 2026</h3>
+
+<table class="table_fine">
+  <tr><th>Änderung</th><th>Was in der Instanz zu tun ist</th></tr>
+  <tr>
+    <td>Aufgabenplan nach Gruppen (TaskList, TaskForm): jede Aufgabe gehört einer Gruppe; anlegen, ändern und
+        löschen darf, wer auf der Seite contribute hat</td>
+    <td>Migration <span class="filename">0022_tasks_group.sql</span> (Schritt 3, vorher
+        <span class="code">is_tasks</span> sichern). Vorhandene Aufgaben bekommen die audience-Gruppe ihrer Seite,
+        ohne passende Seite 2005000. Contribute der Aufgaben-Seiten prüfen. Ein <span class="filename">edit.html</span>
+        mit <span class="code">&#35;[TaskForm]#</span> wird nicht mehr gebraucht.</td>
+  </tr>
+  <tr>
+    <td>Seiteneditor „Einfügen …“: Aufgabenplan und „Neue Seite anlegen und verlinken“
+        (<a href="editor_einfuegen.html">Editor – Standard-Bausteine</a>)</td>
+    <td>nichts</td>
+  </tr>
+  <tr>
+    <td>Comlog: Kontakt-Eintrag ganz löschen</td>
+    <td><span class="filename">skin.site/skin/pt_comlogs.html</span> per Patch nachziehen (Schritt 5). Ohne den
+        Patch fehlt nur der Knopf.</td>
+  </tr>
+  <tr>
+    <td>Buchhaltung: Belege werden als ZIP heruntergeladen, das Export-Verzeichnis entfällt
+        (<span class="filename">install.sh</span> kennt <span class="code">--beleg-export</span> nicht mehr)</td>
+    <td>In <span class="filename">modules.json</span> bei infoserver-mod-buchhaltung den Parameter
+        <span class="code">"beleg-export"</span> entfernen, sonst bricht <span class="filename">deploy.sh</span> mit
+        „Unbekannte Option: --beleg-export“ ab. Die Zeile <span class="code">bb_path</span> /
+        <span class="code">beleg_export</span> in <span class="code">is_config</span> wird nicht mehr gelesen und kann
+        bleiben.</td>
+  </tr>
+  <tr>
+    <td>Lucide-Icons statt Unicode-Zeichen in Buttons und Links</td>
+    <td>nichts</td>
+  </tr>
+  <tr>
+    <td>To-do-Dashboard „Zu tun nach Zielen“ (<a href="todo_dashboard.html">Feature-Seite</a>)</td>
+    <td>Nur bei Bedarf: <span class="filename">skin.site/skin/pt_empty.html</span> muss vorhanden sein (Inhalt
+        <span class="code">&#35;[Content]#</span>); Seite anlegen, Seitenvorlage <span class="code">pt_empty</span>,
+        <span class="code">&#35;[TodoDashboard …]#</span>, Freigabelink. Andere Tag-Kategorie als
+        <span class="code">ziele</span>: <span class="code">-category</span>.</td>
+  </tr>
+  <tr>
+    <td>Terminverwaltung als Modul infoserver-mod-events; <span class="filename">caldav_fetch.js</span> in
+        <span class="filename">infoserver-base/tools</span> (<a href="caldav_fetch_setup.html">CalDAV Fetch</a>)</td>
+    <td>Nur wenn die Instanz Termine nutzt: Modul in <span class="filename">modules.json</span> eintragen
+        (siehe <a href="mod_concept.html">Modul-Konzept</a>); Aufruf von caldav_fetch anpassen.</td>
+  </tr>
+  <tr>
+    <td>Privilegien, die kein Code prüfte, entfernt; Person löschen nur mit <span class="code">may_remove_persons</span>,
+        <span class="code">edit_contracts</span> gilt in Liefervertrag für alle Kostenstellen</td>
+    <td>Migration <span class="filename">0024_remove_unused_privileges.sql</span> (Schritt 3, vorher
+        <span class="code">is_privileges</span>, <span class="code">is_users</span>, <span class="code">is_usergroups</span>
+        sichern). Wer Personen löschen soll, braucht danach <span class="code">may_remove_persons</span> (die Gruppe
+        2005000 hat es in coop.zfs).</td>
+  </tr>
+  <tr>
+    <td>Platzhalter-Prozessoren aus der Tcl-Version gelöscht (StyleControl, NavigationDynamic, Title, Sidenotes, CallOS
+        …); <span class="code">UploadFileLink</span> und <span class="code">SQL2Table</span> neu gebaut</td>
+    <td>Migration <span class="filename">0025_remove_placeholder_processors.sql</span>. Seitenvorlagen bleiben, wie sie
+        sind. Seiten mit <span class="code">&#35;[CallOS -call …]#</span> zeigen danach „Processor not found“: den
+        Aufruf durch den Befehl als Text ersetzen.</td>
+  </tr>
+  <tr>
+    <td>Admin-Tabellen (<span class="code">UsersAdminTable</span>, <span class="code">PersonsAdminTable</span>,
+        <span class="code">GroupsAdminTable</span>, <span class="code">PeergroupsAdminTable</span>) nur mit
+        <span class="code">group_admin</span>, Spalten nur aus einer festen Liste, kein <span class="code">-where</span>;
+        <span class="code">IbanListe</span> und <span class="code">DebitorenListe</span> nur mit
+        <span class="code">edit_ou_total</span>; Dateien direkt im Doc-Ordner über <span class="code">/node/files/*</span>
+        nur mit Schreibrecht; AdminAssistant liest nicht mehr <span class="filename">siteadmin/config</span>,
+        <span class="filename">tmp</span>, <span class="filename">log</span>, <span class="filename">.git</span></td>
+    <td>Migration <span class="filename">0026_admin_tables_needpriv.sql</span>. Eigene Seiten mit
+        <span class="code">-where</span> auf ein Argument umstellen (UsersAdminTable: <span class="code">-status 1</span>);
+        die Tabelle zeigt sonst den Hinweis „-where wird nicht mehr unterstützt“. Nicht erlaubte Spalten
+        meldet sie ebenso.</td>
+  </tr>
+  <tr>
+    <td>Server-Secret für Bild-URLs, Collabora-Dokument-IDs und Freigabelinks statt Ableitung aus
+        <span class="code">PWSalt</span>; ohne gültigen <span class="code">PWSalt</span> startet der Server nicht</td>
+    <td>
+      <ol>
+        <li>Vor dem Neustart <span class="filename">siteadmin/config/server_secret</span> anlegen (sonst legt der Server
+            sie an) und in die <span class="filename">.gitignore</span> der Instanz aufnehmen:
+<pre>sudo -u portal sh -c 'umask 027; openssl rand -hex 32 &gt; siteadmin/config/server_secret'</pre></li>
+        <li><span class="code">is_page_shares</span> sichern (<span class="code">token_enc</span>,
+            <span class="code">password_enc</span>), dann aus <span class="filename">infoserver-node</span>:
+<pre>INSTANCE_DIR=/home/portal/&lt;instanz&gt; node --preserve-symlinks ../infoserver-base/tools/rekey_shares.js</pre>
+            Nach dem Neustart noch einmal laufen lassen (erfasst Freigaben, die der alte Server inzwischen angelegt hat).</li>
+        <li>Bilder, die in Collabora-Dokumenten als Verknüpfung (<span class="code">/node/imgserve</span>) eingefügt sind,
+            laden danach nicht mehr; eingebettete Bilder sind nicht betroffen.</li>
+      </ol>
+    </td>
+  </tr>
+  <tr>
+    <td>Superpasswort abschaltbar und standardmäßig aus; jede Anmeldung damit steht im Journal
+        (<span class="code">reftype 'auth'</span>, <span class="code">superpass_login</span>, mit IP)</td>
+    <td>Wer es weiter nutzen will: in <span class="filename">server.ini</span>
+<pre>[Auth]
+SuperPass=on</pre>
+        Ein fester Wert in <span class="code">SuperPass</span> gilt nicht mehr (Warnung im Log, Superpasswort aus).</td>
+  </tr>
+  <tr>
+    <td>Mitgliederverwaltung als Modul infoserver-mod-members (<a href="mod_members.html">Modul: Mitglieder</a>);
+        <span class="code">MitgliederListe</span>, <span class="code">MembersEditForm</span>,
+        <span class="code">MaxMemberNumber</span> und die Seiten <span class="filename">portal.admin.members</span>
+        und <span class="filename">.edit</span> sind nicht mehr in infoserver-base</td>
+    <td>Nur wenn die Instanz die Mitgliederverwaltung nutzt (Tabelle <span class="code">members</span>):
+        Repo nach <span class="filename">/home/portal/infoserver-mod-members</span> klonen (wie bei der Bibliothek),
+        in <span class="filename">modules.json</span> eintragen
+        (<span class="code">"params": { "group-id": "2005000" }</span>) und <span class="filename">install.sh</span>
+        laufen lassen. Symlinks der Instanz auf die beiden Seiten in infoserver-base ersetzt
+        <span class="filename">install.sh</span> durch Kopien. <span class="code">members</span> und
+        <span class="code">memberstatus</span> aus <span class="filename">schema/instance.sql</span> der Instanz
+        entfernen.</td>
+  </tr>
+  <tr>
+    <td>Bibliothek als Modul infoserver-mod-biblio (<a href="bibliothek.html">Modul: Bibliothek</a>);
+        <span class="code">MediaListFunctions</span>, <span class="code">MediaTitleForm</span> und
+        <span class="filename">lib/biblio.js</span> sind nicht mehr in infoserver-base</td>
+    <td>Nur wenn die Instanz die Bibliothek nutzt (Seiten mit diesen Prozessoren, Tabelle
+        <span class="code">biblio_biblio</span>):
+      <ol>
+        <li>Deploy-Key für das Repo infoserver-mod-biblio anlegen (Abschnitt „Zugriff auf die Repos“, Name
+            <span class="code">infoserver-mod-biblio</span>) und das Repo per SSH-Alias klonen:
+<pre>git clone git@github.com-infoserver-mod-biblio:FranzVater/infoserver-mod-biblio.git \
+  /home/portal/infoserver-mod-biblio</pre></li>
+        <li>In <span class="filename">modules.json</span> eintragen:
+<pre>{
+  "name": "infoserver-mod-biblio",
+  "repo": "https://github.com/FranzVater/infoserver-mod-biblio.git",
+  "version": "main",
+  "params": { "prefix": "biblio_biblio", "group-id": "&lt;gruppe&gt;", "audience": "2" }
+}</pre>
+            <span class="code">prefix</span> wie die vorhandenen Seiten (<span class="code">&lt;prefix&gt;.list</span>,
+            <span class="code">&lt;prefix&gt;.title</span>), <span class="code">group-id</span> die Gruppe, die Titel pflegt.</li>
+        <li><span class="filename">deploy.sh</span> ruft dann das <span class="filename">install.sh</span> des Moduls auf.
+            Vorhandene Tabelle, Seiten und Einträge bleiben unverändert.</li>
+        <li>Steht <span class="code">biblio_biblio</span> in der <span class="filename">schema/instance.sql</span> der Instanz,
+            dort entfernen: die Tabelle bringt jetzt das Modul mit.</li>
+      </ol>
+      Ohne Modul fehlen die drei Dateien nach dem Pull von infoserver-base; Seiten mit
+      <span class="code">&#35;[MediaTitleForm]#</span> oder <span class="code">&#35;[MediaListFunctions]#</span> bleiben dann leer.
+    </td>
+  </tr>
+</table>

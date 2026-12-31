@@ -1,0 +1,255 @@
+<h2>Versionskontrolle mit Git</h2>
+
+<p>
+  Git ist eine verteilte Alternative zu Subversion. Jeder Entwickler hat eine vollständige
+  Kopie des Repositories — Commits, Branches und History sind lokal verfügbar, ohne
+  Serververbindung. Die Synchronisation mit anderen Entwicklern oder einem zentralen
+  Server erfolgt explizit per <span class="code">push</span> / <span class="code">pull</span>.
+</p>
+
+<div class="info">
+  Der InfoServer verwendet bereits Git: die Verzeichnisse
+  <span class="filename">infoserver-base</span>,
+  <span class="filename">infoserver-node</span> und
+  <span class="filename">&lt;instanz&gt;</span> sind eigenständige Git-Repositories.
+</div>
+
+
+<h3>Installation</h3>
+
+<div class="code">sudo apt-get install -y git
+</div>
+
+<p>Git ist auf den meisten Linux-Systemen bereits vorinstalliert. Version prüfen:</p>
+
+<div class="code">git --version
+</div>
+
+
+<h3>Grundkonfiguration</h3>
+
+<p>
+  Einmalig auf jedem Rechner (Autor-Name und E-Mail werden in jeden Commit geschrieben):
+</p>
+
+<div class="code">git config --global user.name "Vorname Nachname"
+git config --global user.email "benutzer@example.com"
+git config --global init.defaultBranch main
+</div>
+
+
+<h3>Repository-Struktur des InfoServers</h3>
+
+<p>
+  Der InfoServer besteht aus drei getrennten Git-Repositories unter
+  <span class="filename">/home/portal/</span>:
+</p>
+
+<table border="0" cellspacing="0" cellpadding="4" style="border-collapse:collapse;margin-bottom:1em">
+  <tr style="background:#f0f0f0">
+    <th style="text-align:left;padding:4px 12px 4px 4px;border-bottom:2px solid #ccc">Verzeichnis</th>
+    <th style="text-align:left;padding:4px 4px 4px 4px;border-bottom:2px solid #ccc">Inhalt</th>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="filename">infoserver-base</span></td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Gemeinsame Basis aller Instanzen (Prozessoren, generische Seiten)</td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="filename">infoserver-node</span></td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Node.js-Anwendungsserver</td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px"><span class="filename">&lt;instanz&gt;</span></td>
+    <td style="padding:3px 4px 3px 4px">Instanz-spezifische Konfiguration und Content</td>
+  </tr>
+</table>
+
+<p>Jedes Repository wird unabhängig versioniert und hat sein eigenes Remote.</p>
+
+
+<h3>Neues Repository anlegen</h3>
+
+<div class="code">cd /home/portal/<em>mein-verzeichnis</em>
+git init
+git add .
+git commit -m "Initialer Commit"
+</div>
+
+
+<h3>Remote-Zugriff über SSH</h3>
+
+<h4>Bare-Repository auf dem Server anlegen</h4>
+
+<p>
+  Ein <em>bare repository</em> enthält nur die Git-Daten (kein Working Tree)
+  und dient als gemeinsamer Ablageort:
+</p>
+
+<div class="code">sudo -u portal mkdir -p /home/portal/repos
+cd /home/portal/repos
+git init --bare <em>mein-repo</em>.git
+chown -R portal:portal /home/portal/repos/<em>mein-repo</em>.git
+</div>
+
+<h4>Bestehendes Repository mit dem Remote verknüpfen</h4>
+
+<div class="code">cd /home/portal/<em>mein-verzeichnis</em>
+git remote add origin ssh://#[Variable -id Host.Domain]#:#[Variable -id Host.SSHPort]#/home/portal/repos/<em>mein-repo</em>.git
+git push -u origin main
+</div>
+
+<h4>SSH-Konfiguration auf dem Client</h4>
+
+<p>
+  Für einen kürzeren Remote-URL kann in <span class="filename">~/.ssh/config</span>
+  ein Host-Alias definiert werden:
+</p>
+
+<div class="code">Host ibvgit
+    HostName #[Variable -id Host.Domain]#
+    Port #[Variable -id Host.SSHPort]#
+    User portal
+    IdentityFile ~/.ssh/id_ed25519
+</div>
+
+<p>Dann vereinfacht sich der Remote-URL zu:</p>
+
+<div class="code">git remote add origin ibvgit:/home/portal/repos/<em>mein-repo</em>.git
+</div>
+
+
+<h3>GitHub als Remote</h3>
+
+<p>
+  GitHub eignet sich als externe Sicherungskopie und für die Zusammenarbeit.
+  Repository auf GitHub anlegen, dann:
+</p>
+
+<div class="code">git remote add origin git@github.com:<em>organisation</em>/<em>repo-name</em>.git
+git push -u origin main
+</div>
+
+<p>Oder als HTTPS-Remote (ohne SSH-Key):</p>
+
+<div class="code">git remote add origin https://github.com/<em>organisation</em>/<em>repo-name</em>.git
+</div>
+
+<div class="info">
+  Private Repositories auf GitHub sind kostenlos. Für automatisierte Server-Zugriffe
+  empfiehlt sich ein <em>Deploy Key</em> (read-only SSH-Key) statt eines persönlichen
+  Tokens.
+</div>
+
+
+<h3>Wichtige Git-Befehle</h3>
+
+<h4>Status und History</h4>
+
+<div class="code">git status                   # geänderte Dateien anzeigen
+git log --oneline            # kompakte History
+git diff                     # nicht gestage Änderungen
+git diff --staged            # gestage Änderungen
+</div>
+
+<h4>Änderungen einchecken</h4>
+
+<div class="code">git add <em>datei</em>              # einzelne Datei stagen
+git add .                    # alle Änderungen stagen
+git commit -m "Beschreibung der Änderung"
+git push                     # zum Remote übertragen
+</div>
+
+<h4>Änderungen holen</h4>
+
+<div class="code">git pull                     # fetch + merge
+git fetch                    # nur holen, nicht mergen
+git status                   # zeigt ob Branches divergieren
+</div>
+
+<h4>Branches</h4>
+
+<div class="code">git branch                   # alle lokalen Branches
+git branch <em>feature-x</em>       # neuen Branch anlegen
+git switch <em>feature-x</em>       # Branch wechseln
+git merge <em>feature-x</em>        # Branch in aktuellen mergen
+git branch -d <em>feature-x</em>    # Branch löschen (nach Merge)
+</div>
+
+<h4>Rückgängig machen</h4>
+
+<div class="code">git restore <em>datei</em>          # nicht gestage Änderung verwerfen
+git restore --staged <em>datei</em> # Staging rückgängig machen
+git revert HEAD              # letzten Commit rückgängig (neuer Commit)
+</div>
+
+
+<h3>.gitignore — Sensible Dateien ausschließen</h3>
+
+<p>
+  Passwörter und lokale Konfiguration dürfen <strong>nicht</strong> ins Repository.
+  Die Datei <span class="filename">.gitignore</span> im Wurzelverzeichnis schließt
+  sie aus:
+</p>
+
+<div class="code"># Passwörter und lokale Konfiguration
+siteadmin/config/server.ini
+siteadmin/config/instance
+
+# Laufzeit-Dateien
+tmp/
+log/
+*.log
+
+# Node.js
+node_modules/
+</div>
+
+<div class="info">
+  Einmal commitete Dateien werden von <span class="filename">.gitignore</span>
+  nicht automatisch entfernt. Mit
+  <span class="code">git rm --cached siteadmin/config/server.ini</span>
+  aus der Versionskontrolle nehmen, dann committen.
+</div>
+
+
+<h3>Workflow für den InfoServer</h3>
+
+<p>Typischer Ablauf nach einer Änderung an Prozessoren oder Seiten:</p>
+
+<div class="code"># Geänderte Dateien prüfen
+git status
+
+# Änderungen stagen (gezielt, nicht pauschal)
+git add infoserver-node/processors/MeinProzessor.js
+git add works/content/de/mein.dokument/_wiki.html
+
+# Committen
+git commit -m "MeinProzessor: Fehler bei leerem Datum behoben"
+
+# Auf Remote übertragen
+git push
+</div>
+
+<p>Nach einem Pull auf dem Server (z.B. wenn ein anderer Entwickler gepusht hat):</p>
+
+<div class="code">git pull
+sudo systemctl restart infoserver-node
+</div>
+
+
+<h3>Windows-Clients</h3>
+
+<ul>
+  <li>
+    <strong>GitHub Desktop</strong> — grafischer Client, einfache Bedienung,
+    kostenlos: <span class="code">https://desktop.github.com/</span>
+  </li>
+  <li>
+    <strong>TortoiseGit</strong> — Explorer-Integration (analog zu TortoiseSVN),
+    kostenlos: <span class="code">https://tortoisegit.org/</span>
+  </li>
+  <li>
+    <strong>Git for Windows</strong> — Kommandozeile + Git Bash (Basis für alle
+    anderen Windows-Tools): <span class="code">https://gitforwindows.org/</span>
+  </li>
+</ul>

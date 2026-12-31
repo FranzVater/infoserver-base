@@ -1,0 +1,336 @@
+<h2>InfoServer einrichten</h2>
+
+<p>
+  Der InfoServer besteht aus mehreren Git-Repositories, die nebeneinander auf dem Server liegen:
+</p>
+
+<ul>
+  <li><strong>infoserver-base</strong> — geteilter Code (<code>lib/</code>, <code>processors/</code>,
+      <code>routes/</code>, <code>ct/</code>), Seitenvorlagen in <code>works/content/de/</code>, Datenbankschema</li>
+  <li><strong>infoserver-node</strong> — HTTP-Server (Fastify) und npm-Abhängigkeiten</li>
+  <li><strong>infoserver-mod-*</strong> — optionale Module (<a href="mod_concept.html">Modul-Konzept</a>)</li>
+  <li><strong>#[Variable -id InfoServer.Name]#</strong> — diese Instanz (instanzspezifische Inhalte und Konfiguration)</li>
+</ul>
+
+<p>
+  <code>infoserver-node</code> verweist per Symlink auf <code>lib/</code>, <code>ct/</code>,
+  <code>processors/</code> und <code>routes/</code> aus <code>infoserver-base</code>; die Symlinks
+  sind Teil des Repos und setzen voraus, dass beide Repos nebeneinander liegen.
+  Alle Repos liegen unter <span class="filename">/home/#[Variable -id InfoServer.User]#/</span>.
+</p>
+
+
+<h3>Systembenutzer anlegen</h3>
+
+<p>
+  Der InfoServer läuft unter dem Benutzer
+  <span class="code">#[Variable -id InfoServer.User]#</span>,
+  der der Gruppe <span class="code">www-data</span> angehören muss:
+</p>
+
+<div class="code">sudo adduser #[Variable -id InfoServer.User]#
+sudo usermod -aG www-data #[Variable -id InfoServer.User]#
+</div>
+
+
+<h3>Repositories klonen</h3>
+
+<p>Als Benutzer <span class="code">#[Variable -id InfoServer.User]#</span>:</p>
+
+<div class="code">cd /home/#[Variable -id InfoServer.User]#
+
+git clone https://github.com/FranzVater/infoserver-base.git
+git clone https://github.com/FranzVater/infoserver-node.git
+git clone https://github.com/FranzVater/#[Variable -id InfoServer.Name]#.git
+</div>
+
+<div class="info">
+  <span class="code">infoserver-base</span> und <span class="code">infoserver-node</span> sind öffentlich und
+  lassen sich ohne Zugangsdaten klonen. Das Repo der Instanz und private Module klont man über einen
+  Deploy-Key je Repo (<a href="instance_update.html">Instanz aktualisieren</a>, Abschnitt „Zugriff auf die
+  Repos“). Eine neue Instanz kann auch ohne eigenes Repo beginnen: dann das Verzeichnis anlegen
+  (nächster Abschnitt) und später mit <span class="code">git init</span> versionieren.
+</div>
+
+
+<h3>Neue Instanz anlegen</h3>
+
+<p>
+  Eine neue Instanz entsteht aus dem Repo <strong>infoserver-instance-template</strong>: öffentliche Seiten
+  (<span class="filename">site</span>), Standard-Skin (<span class="filename">skin.site</span>), die Seiten, die der
+  Code erwartet (Diskussionen, Protokolle, Vorgänge, Aufgaben, Mail- und PDF-Vorlagen, Vorlagen für Gruppen- und
+  Benutzerseiten), <span class="filename">docs.xml</span> und Beispielseiten. Das Skript
+  <span class="filename">new_instance.sh</span> legt Verzeichnis, Konfiguration, Datenbank, erstes Admin-Konto und
+  Beispiele in einem Schritt an:
+</p>
+
+<div class="code">cd /home/#[Variable -id InfoServer.User]#
+git clone https://github.com/FranzVater/infoserver-instance-template.git
+cd infoserver-node &amp;&amp; npm install &amp;&amp; cd ..
+infoserver-instance-template/new_instance.sh --dir /home/#[Variable -id InfoServer.User]#/<em>instanz</em> \
+   --title "<em>Name des Portals</em>" --domain <em>portal.example.org</em> \
+   --admin <em>login</em> --first <em>Vorname</em> --last <em>Nachname</em> --email <em>adresse</em>
+</div>
+
+<p>
+  Fehlende Angaben fragt das Skript ab; es braucht sudo-Rechte für den Benutzer <span class="code">postgres</span>.
+  Es kopiert die Vorlage, verlinkt die mit infoserver-base geteilten Docs (Verwaltungsseiten
+  <span class="filename">portal.admin.*</span>, Handbücher, Icons) und die Bibliotheken unter
+  <span class="filename">works/public/</span>, schreibt <span class="filename">siteadmin/config/instance</span> mit
+  neuem <span class="code">PWSalt</span> und <span class="filename">server.ini</span>, legt Datenbankbenutzer und
+  Datenbank an und spielt die Schemata ein (nächster Abschnitt). Am Ende nennt es die verbleibenden Schritte.
+</p>
+
+<p>
+  Der Server liest Seiten und Skins <strong>nur</strong> aus der Instanz, ohne Rückgriff auf infoserver-base oder die
+  Vorlage. Seiten und Skins der Instanz sind Kopien; Änderungen an der Vorlage erreichen bestehende Instanzen nicht.
+</p>
+
+<p>
+  In <span class="filename">site/kontakt.html</span>, <span class="filename">impressum.html</span> und
+  <span class="filename">datenschutz.html</span> stehen Platzhalter (<span class="code">[Name]</span>,
+  <span class="code">[E-Mail-Adresse]</span> …), die vor der Inbetriebnahme auszufüllen sind.
+</p>
+
+<p>
+  <span class="filename">siteadmin/config/instance</span> enthält den Passwort-Salt
+  (<a href="instance_config.html">Instanz-Konfiguration</a>); ohne gültigen <span class="code">PWSalt</span>
+  startet der Server nicht. Den Salt nie nachträglich ändern: Er geht in alle Passwort-Hashes ein.
+</p>
+
+
+<h3>Datenbankschema importieren</h3>
+
+<p>
+  <span class="filename">new_instance.sh</span> erledigt diesen Abschnitt; von Hand sieht er so aus.
+  Die Datenbank braucht den Suchpfad auf das Schema <span class="code">infoserver</span>
+  (<span class="code">ALTER DATABASE <em>name</em> SET search_path TO infoserver, public</span>).
+  Das Basisschema <span class="filename">infoserver-base/schema/base.sql</span> enthält die
+  Struktur der Kerntabellen (<span class="code">is_*</span>), aber keine Daten:
+</p>
+
+<div class="code">PGPASSWORD='<em>sicheres-passwort</em>' psql -h localhost -U infoserver -d infoserver \
+  -f /home/#[Variable -id InfoServer.User]#/infoserver-base/schema/base.sql
+PGPASSWORD='<em>sicheres-passwort</em>' psql -h localhost -U infoserver -d infoserver \
+  -f /home/#[Variable -id InfoServer.User]#/infoserver-base/schema/seed.sql
+</div>
+
+<p>
+  <span class="filename">seed.sql</span> bringt die Grunddaten mit: Prozessoren und ihre
+  Privilegien, Texte, Dokumenttypen, Skins, Symbole, die Gruppen
+  <em>Portal BenutzerInnen</em> (2) und <em>Portal-Admins</em> (2005000) sowie die Rechte der
+  Verwaltungsseiten aus infoserver-base; diese liegen alle bei den Portal-Admins. Weitere
+  Benutzergruppen und PeerGroups legt man später nach Bedarf an.
+</p>
+
+<p>
+  Sobald die Instanz mit ihrer <span class="filename">server.ini</span> angelegt ist, im
+  Instanzverzeichnis die Migrationen anwenden. Sie sind wiederholbar und setzen dabei auch
+  Grunddaten (Prozessoren, Privilegien, Crawler-Konto); danach auch die Migrationen der Module
+  aus <span class="filename">modules.json</span>:
+</p>
+
+<div class="code">cd /home/#[Variable -id InfoServer.User]#/#[Variable -id InfoServer.Name]#
+../infoserver-base/schema/migrate.sh
+</div>
+
+<p>
+  Danach das erste Admin-Konto anlegen (Mitglied der Portal-Admins, das Passwort wird abgefragt):
+</p>
+
+<div class="code">../infoserver-base/schema/create_admin.sh <em>login</em> "<em>Vorname</em>" "<em>Nachname</em>" <em>email</em>
+</div>
+
+<p>
+  Module bringen ihre Tabellen in <span class="filename">schema/install.sql</span> mit, das ihr
+  <span class="filename">install.sh</span> einspielt. Tabellen, die es nur in einer Instanz gibt,
+  stehen in deren <span class="filename">schema/instance.sql</span>.
+</p>
+
+
+<h3>npm-Abhängigkeiten installieren</h3>
+
+<div class="code">cd /home/#[Variable -id InfoServer.User]#/infoserver-node
+npm install
+</div>
+
+
+<h3>instance.conf anlegen</h3>
+
+<p>
+  Die Datei <span class="filename">instance.conf</span> im Verzeichnis
+  <span class="filename">infoserver-node/</span> teilt dem Server mit, welche
+  Instanz er bedient:
+</p>
+
+<div class="code">INSTANCE_DIR=/home/#[Variable -id InfoServer.User]#/#[Variable -id InfoServer.Name]#
+</div>
+
+<p>Datei anlegen:</p>
+
+<div class="code">echo "INSTANCE_DIR=/home/#[Variable -id InfoServer.User]#/#[Variable -id InfoServer.Name]#" \
+  > /home/#[Variable -id InfoServer.User]#/infoserver-node/instance.conf
+
+chown #[Variable -id InfoServer.User]#:www-data \
+  /home/#[Variable -id InfoServer.User]#/infoserver-node/instance.conf
+</div>
+
+
+<h3>Dateirechte setzen</h3>
+
+<div class="code">chown -R #[Variable -id InfoServer.User]#:www-data \
+  /home/#[Variable -id InfoServer.User]#/infoserver-base \
+  /home/#[Variable -id InfoServer.User]#/infoserver-node \
+  /home/#[Variable -id InfoServer.User]#/#[Variable -id InfoServer.Name]#
+</div>
+
+
+<h3>server.ini anlegen</h3>
+
+<p>
+  In <span class="filename">#[Variable -id InfoServer.Name]#/siteadmin/config/server.ini</span>
+  werden Datenbankverbindung, SMTP und Berechtigungen konfiguriert:
+</p>
+
+<div class="code">[PortalDatabase]
+host=localhost
+port=5432
+db=infoserver
+user=infoserver
+password=<em>sicheres-passwort</em>
+
+[MailServer]
+servers=<em>smtp.example.org</em>
+ports=587
+username=<em>smtp-benutzer</em>
+password=<em>smtp-passwort</em>
+from=<em>absender@example.org</em>
+
+[Privileges]
+AdminAccounts=<em>ID der Admingruppe</em>
+OwnerAccount=<em>ID des Owner-Accounts</em>
+</div>
+
+<div class="info">
+  <span class="filename">server.ini</span> enthält Passwörter und ist in
+  <span class="filename">.gitignore</span> — niemals committen.
+  AdminAccounts und OwnerAccount sind Gruppen-IDs, die erst nach der ersten
+  Anmeldung im Portal bekannt sind und später eingetragen werden können.
+  Das Superpasswort (Anmeldung als jeder Benutzer) ist aus; einschalten mit
+  <span class="code">SuperPass=on</span> im Abschnitt <span class="code">[Auth]</span>.
+</div>
+
+<p>
+  Optional begrenzt der Abschnitt <span class="code">[Upload]</span> die Dateigröße
+  beim Hochladen (Fotostock, Cloud-Ordner, Dateiablagen), getrennt nach Dateityp.
+  Ohne Eintrag gelten diese Werte:
+</p>
+
+<div class="code">[Upload]
+MaxImageMB=50
+MaxVideoMB=2048
+MaxOtherMB=200
+</div>
+
+<table class="table_fine">
+  <tr><th>Schlüssel</th><th>gilt für</th></tr>
+  <tr><td>MaxImageMB</td><td>jpg, jpeg, png, gif, tif, tiff, bmp, webp, heic, heif, psd</td></tr>
+  <tr><td>MaxVideoMB</td><td>mp4, mov, m4v, webm, mkv, avi, 3gp, mts</td></tr>
+  <tr><td>MaxOtherMB</td><td>alle anderen Dateien</td></tr>
+</table>
+
+<p>
+  Der Browser prüft die Größe schon vor dem Senden, der Server noch einmal beim
+  Empfang. Hochgeladene Dateien werden direkt auf die Platte geschrieben, große
+  Videos belegen also keinen Arbeitsspeicher. Apache begrenzt Requests ab
+  Version 2.4.54 auf 1 GB; damit Videos bis 2 GB ankommen, braucht
+  <span class="filename">default-ssl.conf</span> vor den <span class="code">ProxyPass /node</span>-Zeilen:
+</p>
+
+<div class="code">&lt;Location /node/files/upload&gt;
+   LimitRequestBody 0
+&lt;/Location&gt;
+</div>
+
+<p>Nach einer Änderung an <span class="code">[Upload]</span> infoserver-node neu starten.</p>
+
+<p>Weitere Dateien beim Start:</p>
+<ul>
+  <li>
+    <span class="filename">siteadmin/config/instance</span> — PWSalt, ThisDomain, AdminAccounts
+    (siehe Kapitel <em>Instanz-Konfiguration (instance)</em>)
+  </li>
+  <li>
+    <span class="filename">siteadmin/config/server_secret</span> — Schlüssel für signierte Bild-URLs und
+    Freigabelinks; legt der Server beim ersten Start an (<a href="instance_config.html#serversecret">Server-Secret</a>)
+  </li>
+  <li>
+    <span class="filename">siteadmin/config/nc_sync.sh</span> — rclone-Sync-Script
+    (siehe Kapitel <em>Nextcloud-Sync-Script</em>)
+  </li>
+</ul>
+
+
+<h3>Log-Verzeichnis anlegen</h3>
+
+<div class="code">mkdir -p /home/#[Variable -id InfoServer.User]#/#[Variable -id InfoServer.Name]#/log
+chown #[Variable -id InfoServer.User]#:www-data \
+  /home/#[Variable -id InfoServer.User]#/#[Variable -id InfoServer.Name]#/log
+</div>
+
+
+<h3>Systemd-Dienst einrichten</h3>
+
+<p>
+  Die Service-Datei unter <span class="filename">/etc/systemd/system/infoserver-node.service</span>
+  anlegen:
+</p>
+
+<div class="code">[Unit]
+Description=Infoserver Node.js (port #[Variable -id InfoServer.Port]#)
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=#[Variable -id InfoServer.User]#
+WorkingDirectory=/home/#[Variable -id InfoServer.User]#/infoserver-node
+ExecStart=/usr/bin/node --preserve-symlinks server.js
+Restart=on-failure
+RestartSec=5
+StandardOutput=append:/home/#[Variable -id InfoServer.User]#/#[Variable -id InfoServer.Name]#/log/instance.#[Variable -id InfoServer.Name]#_msg
+StandardError=append:/home/#[Variable -id InfoServer.User]#/#[Variable -id InfoServer.Name]#/log/instance.#[Variable -id InfoServer.Name]#_err
+
+[Install]
+WantedBy=multi-user.target
+</div>
+
+<div class="code">sudo systemctl daemon-reload
+sudo systemctl enable infoserver-node
+sudo systemctl start infoserver-node
+</div>
+
+
+<h3>Starten und Testen</h3>
+
+<p>Alle Dienste starten:</p>
+
+<div class="code">sudo systemctl restart postgresql
+sudo systemctl restart apache2
+sudo systemctl restart infoserver-node
+</div>
+
+<p>Status prüfen:</p>
+
+<div class="code">systemctl status postgresql apache2 infoserver-node
+</div>
+
+<p>Die Anwendung ist erreichbar unter:</p>
+
+<div class="code">https://#[Variable -id Host.Domain]#/coop/works/de/wikipage/portal.admin.pages/_wiki.html</div>
+
+<p>Logs beobachten (der Server schreibt nicht ins systemd-Journal, sondern nach
+<span class="filename">log/</span> der Instanz; <span class="code">journalctl -u infoserver-node</span> zeigt nur
+Start und Stopp):</p>
+
+<div class="code">tail -f /home/#[Variable -id InfoServer.User]#/#[Variable -id InfoServer.Name]#/log/instance.#[Variable -id InfoServer.Name]#_err
+</div>

@@ -1,0 +1,67 @@
+      <h2>Portal - Usergroups und Peergroups</h2>
+
+      <h3>Usergroup</h3>
+
+      <div></div>
+      <ul>
+         <li>Usergroups haben nur Personen als Mitglieder</li>
+      </ul>
+
+      <h3>Peergroup</h3>
+      <div>Peergroups sind einfache Zusammenstellungen von Personen und Usergroups.</div>
+      <ul>
+         <li>Peergroups haben Personen oder Usergroups als Mitglieder</li>
+      </ul>
+
+      <h3>Publisher</h3>
+      <div></div>
+      <ul>
+         <li>der Publisher veröffentlicht "Documents"</li>
+         <li>er veröffentlicht im Namen einer Usergroup</li>
+         <li></li>
+      </ul>
+
+      <h3>Document</h3>
+      <div></div>
+      <ul>
+         <li>Ein Document belegt immer einen Ordner</li>
+         <li>es kann Anlagen oder andere Dokumente enthalten</li>
+         <li>Anlagen und andere Dokumente können in Unterordnern organisiert sein</li>
+         <li>Zugriffsrechte (lesen|schreiben|upload|admin) werden vom Publisher an Personen oder Gruppen vergeben</li>
+         <li>an Document-types sind definiert: wiki, issue, event, forum</li>
+         <li>Wiki
+            <ul>
+            <li>Wiki Seiten werden vom Publisher initial angelegt</li>
+            </ul>
+         </li>
+      </ul>
+
+      <h3>Rechte</h3>
+      <div></div>
+      <h4>Allgemeine Privilegien</h4> 
+
+      <h5>Rechte im Portal</h5>
+      <ul>
+         Das Recht, die Gruppe "groupadmins" zu verwalten (add_user|delete_user| group groupadmins), hat die Gruppe "portaladmins", die vom Provider angelegt werden muss. Die Gruppe besteht nur aus natürlichen Personen.
+         Das Recht, Gruppen zu verwalten (create|delete|set_GroupAdmins $group), hat die Gruppe "groupadmins"
+      </ul>
+
+      <h5>Rechte in Gruppen</h5>
+      <ul>
+         Die GroupAdmins nehmen Mitglieder auf, schliessen Mitglieder aus und vergeben Rechte an sie. Die Rechte sind: AdminMember|AdminPeergroup|AdminArea
+      </ul>
+
+      <h5>Rechte in Peergroups</h5>
+      <ul>
+         <li>Die verwaltende Gruppe einer Peergroup legt die Rechte innerhalb einer Peergroup fest: AdminMember|Publish</li>
+         <li>Rechte innerhalb einer Peergroup werden einer Gruppe oder Person durch den PeergroupAdmin der Peergroup vergeben</li>      
+      </ul>
+
+      <h4>Zugriffsrechte für Dokumente</h4> 
+      <ul>
+         <li>Je Dokument werden Zugriffsrechte vergeben: {FilenamePattern,Zugreifender,RechteMaske}</li>
+         <li>es gibt Rechte für Personen. Die Person spricht für sich.</li>
+         <li>es gibt Rechte für Gruppen. Die Zugriffsregel gilt für die Personen, die in der entsprechenden Gruppe das notwendige Privileg haben. Die Person spricht für die Gruppe.</li>
+         <li>es gibt Rechte für Gruppenmitglieder als Personen. Die Zugriffsregel gilt für alle Personen der Gruppe unabhängig von ihren Privilegien in der Gruppe. Die Person spricht für sich, die Gruppe ist nur eine Zusammenfassung.</li>
+      </ul>      
+      

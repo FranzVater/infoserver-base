@@ -1,0 +1,23 @@
+title: InfoServer — Entwickler-Handbuch
+
+Architektur
+  manual.admin.infoserver/structure.html | Systemstruktur
+Interne Abläufe
+  manual.admin.infoserver/document_flow_coop.html | Ablauf eines /coop-Aufrufs
+  manual.admin.infoserver/render_wiki.html | Wiki-Seite rendern
+  manual.admin.infoserver/process_login.html | Ablauf: Login
+  manual.admin.infoserver/process_upload.html | Ablauf: File-Upload
+Strukturen
+  manual.admin.infoserver/groups_and_peergroups.html | Groups und Peergroups
+  manual.admin.infoserver/access_bits.html | Zugriffsrechte (Maskenbits)
+  manual.admin.infoserver/access_control.html | Zugangskontrolle
+  manual.admin.infoserver/roles_permissions_privileges.html | Rollen, Permissions, Privileges
+  manual.admin.infoserver/doc_access_permissions.html | Dokument-Zugriffsrechte
+Prozessoren & Templates
+  manual.admin.infoserver/processors.html | Prozessoren
+  manual.admin.infoserver/docscripts_reference.html | DocScripts Referenz
+Suchfunktion
+  manual.admin.infoserver/search.html | Volltextsuche
+Entwicklung
+  manual.admin.infoserver/git_setup.html | Git und GitHub
+  manual.admin.infoserver/claude_code.html | Claude Code — KI-Assistent

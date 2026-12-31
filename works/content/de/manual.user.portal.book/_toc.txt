@@ -1,0 +1,8 @@
+title: Benutzer-Handbuch Portal
+
+Features für die Verwaltung
+  infoserver.manual.features.verwaltung/adressliste_setup.html | Liste der Mitbewohnerinnen und Mitbewohner erzeugen
+  infoserver.manual.features.verwaltung/zahlungskontrollliste_setup.html | Zahlungskontrolliste erzeugen
+Vereinbarungen
+HowTo
+Häufig gestellte Fragen

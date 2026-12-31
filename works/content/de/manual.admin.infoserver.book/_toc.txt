@@ -1,0 +1,96 @@
+title: InfoServer — Administrations-Handbuch
+
+Überblick
+  manual.admin.infoserver/glossar.html | Glossar
+  manual.admin.infoserver/structure.html | Die Struktur
+  manual.admin.infoserver/server_hardware.html | Server Hardware
+manual.admin.infoserver/features_overview.html | Was kann der InfoServer?
+manual.admin.infoserver/funktionsuebersicht.html | Funktionsübersicht: Features, Prozessoren und Routen
+Aufbau des Servers
+  manual.admin.infoserver/server_setup.html | Server Basisinstallation
+  manual.admin.infoserver/mail_setup_simple.html | Einfacher Mailempfänger
+  manual.admin.infoserver/postgresql_setup.html | PostgreSQL installieren
+  manual.admin.infoserver/web_static_setup.html | Statische Seiten einrichten
+  manual.admin.infoserver/apache_setup.html | Apache 2.4 Setup
+  manual.admin.infoserver/apache_config_ssl.html | Apache SSL Konfiguration
+  manual.admin.infoserver/ssl_setup.html | SSL Setup
+  manual.admin.infoserver/certificate_strato.html | SSL Zertifikate von Strato
+  manual.admin.infoserver/localhost_certificates.html | SSL-Zertifikat für localhost
+  manual.admin.infoserver/nodejs_setup.html | Komponenten-Installation (Node.js)
+  manual.admin.infoserver/infoserver_setup.html | InfoServer Setup
+  manual.admin.infoserver/instance_config.html | Instanz-Konfiguration (instance)
+  manual.admin.infoserver/instance_update.html | Instanz aktualisieren
+  manual.admin.infoserver/public_content.html | Public Content
+  manual.admin.infoserver/mail_sending.html | Mails versenden
+  manual.admin.infoserver/mailer_setup.html | Mailer Setup
+  manual.admin.infoserver/pdf_setup.html | PDF Export einrichten
+  manual.admin.infoserver/infocloud_setup.html | InfoCloud Setup
+  manual.admin.infoserver/photocloud_setup.html | PhotoCloud Setup
+  manual.admin.infoserver/caldav_fetch_setup.html | CalDAV Fetch einrichten
+  manual.admin.infoserver/nc_sync_config.html | Nextcloud-Sync-Script (nc_sync.sh)
+  manual.admin.infoserver/overlay_filesystem.html | Overlay-Filesystem Setup
+  manual.admin.infoserver/server_hardening.html | Die Sicherheit erhöhen
+  manual.admin.infoserver/git_setup.html | Git und GitHub
+  manual.admin.infoserver/works_versionierung.html | Versionierung der Inhalte (works)
+Konfiguration
+  manual.admin.infoserver/config.html | Konfiguration (Übersicht)
+  manual.admin.infoserver/configuration.html | Konfiguration (Referenz)
+  manual.admin.infoserver/config_copyright.html | Copyright, Header und Footer
+  manual.admin.infoserver/config_navigation.html | Navigation
+  manual.admin.infoserver/config_pdf.html | PDF-Erzeugung
+Administrative Zugänge
+  manual.admin.infoserver/ssh_use.html | SSH verwenden
+  manual.admin.infoserver/ssh_key_use.html | SSH-Key verwenden
+  manual.admin.infoserver/postgresql_access.html | Online auf die Datenbank (PostgreSQL)
+  manual.admin.infoserver/claude_code.html | Claude Code — KI-Assistent
+Benutzung
+  manual.admin.infoserver/cloud_integration.html | Cloud-Ordner einbinden
+Spezielle Funktionen für Seiten
+  manual.admin.infoserver/session_messages.html | Nachrichten und Meldungen
+  manual.admin.infoserver/page_redirect.html | Redirection
+  manual.admin.infoserver/doc_without_startpage.html | Dokumente ohne Startseite
+Suchfunktion
+  manual.admin.infoserver/search.html | Volltextsuche (PostgreSQL FTS)
+Backup
+  manual.admin.infoserver/backup_howto.html | Server Backup
+Module (infoserver-mod-*)
+  manual.admin.infoserver/mod_concept.html | Modul-Konzept
+  manual.admin.infoserver/mod_buchhaltung.html | Modul: Buchhaltung
+  manual.admin.infoserver/bibliothek.html | Modul: Bibliothek
+  manual.admin.infoserver/mod_members.html | Modul: Mitglieder
+Features
+  manual.admin.infoserver/belegerfassung.html | Feature: Belegerfassung
+  manual.admin.infoserver/minutes.html | Feature: Protokolle
+  manual.admin.infoserver/minutes_tinymce.html | Feature: Protokolle – Editor
+  manual.admin.infoserver/nc_shares_admin.html | Feature: Nextcloud-Shares (Admin)
+  manual.admin.infoserver/nc_shares_user.html | Feature: Nextcloud-Shares (Benutzer)
+  manual.admin.infoserver/page_shares.html | Feature: Freigabelinks für Seiten und Ordner
+  manual.admin.infoserver/listtemplates.html | Feature: Termine – Listen-Vorlagen (HTML/RTF-Export)
+  manual.admin.infoserver/chunk_attachments.html | Feature: Datei- und Bild-Anhänge (Issues, Comlogs, Protokolle)
+  manual.admin.infoserver/event_referenten.html | Feature: Termine – Referent*innen aus vier Quellen
+  manual.admin.infoserver/event_publish_mastodon.html | Feature: Termine – Mastodon-Zugang einrichten
+  manual.admin.infoserver/event_publish_signal.html | Feature: Termine – Signal-Gruppe einrichten
+  manual.admin.photostock/photostock_setup.html | Photostock Setup
+  manual.admin.infoserver/person_select.html | Feature: Personenauswahl nach Tags
+  manual.admin.infoserver/editor_einfuegen.html | Feature: Editor – Standard-Bausteine einfügen
+  manual.admin.infoserver/todo_dashboard.html | Feature: To-do-Dashboard „Zu tun nach Zielen“
+  manual.admin.infoserver/collabora_setup.html | Feature: Collabora Online – Installation und Konfiguration
+  manual.admin.infoserver/collabora_usage.html | Feature: Collabora Online – Benutzung
+  manual.admin.infoserver/books.html | Feature: Bücher
+  manual.admin.infoserver/comlogs_admin.html | Feature: Kommunikationsprotokolle (Admin)
+  manual.admin.infoserver/comlogs_user.html | Feature: Kommunikationsprotokolle (Benutzer)
+Smarthome
+  manual.admin.mqtt_mosquitto/mqtt_mosquitto_setup.html | MQTT-Mosquitto Setup
+  manual.admin.tcl_mqtt_logger/tcl_mqtt_logger_setup.html | TCL-MQTT-Logger Setup
+  manual.admin.mqtt_mosquitto/mqtt_solar_use.html | MQTT-Balkonkraftwerk
+Bibliotheken
+Debugging
+Hintergrund-Informationen
+  manual.admin.infoserver/ratelimit.html | Rate-Limiting für öffentliche Formulare
+  manual.admin.infoserver/sending_mails.html | Mails versenden (intern)
+  manual.admin.infoserver/email_bestaetigung.html | E-Mail-Bestätigung für öffentliche Formulare
+  manual.admin.infoserver/cron_use.html | Cron verwenden
+  manual.admin.infoserver/document_flow_coop.html | Interner Ablauf eines Aufrufs von /coop
+  manual.admin.infoserver/roles_permissions_privileges.html | Rollen, Permissions und Privileges
+manual.admin.infoserver/testplan.html | Testplan
+manual.admin.infoserver/testing.html | Automatisierte Tests

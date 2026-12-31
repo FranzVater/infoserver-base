@@ -1,0 +1,73 @@
+/*
+   MULTISHOW ENGINE - Shared CSS
+   ==============================
+   Fixed styles used by every multishow instance.
+   Instance-specific styles (body background, #trackN positions) stay in _wiki.html.
+
+   CROSSFADE MECHANISM (two stacked images per track):
+
+   Each track contains two <img> elements stacked exactly on top of each other:
+     - .track_bgimg (z-index 1): background image — receives the new image
+     - .fade        (z-index 2): foreground image — shows the current image
+
+   On image change (fade:1 in tracks_config):
+     1. .track_bgimg receives the new image (invisible in background, hidden behind .fade)
+     2. .fade gets class .fade-out → fades out (1s CSS transition)
+        → the new image in .track_bgimg becomes visible
+     3. After 1s: .fade also gets the new image (src update)
+     4. requestAnimationFrame ensures the src change is processed before
+        .fade-out is removed → .fade fades back in (1s transition)
+        → both images now show the same new image, ready for the next change
+
+   Crossfade duration: transition duration in .fade and .fade-out must be equal
+   and must match the setTimeout value in multishow.js (currently 1s / 1000ms).
+*/
+
+/* Not used, defined as fallback only */
+.track_img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Background image: sits below .fade, no transition (appears instantly) */
+.track_bgimg {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 1;
+}
+
+/* Caption field on the image (only populated when showcaption:1) */
+.track_html {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background-color: beige;
+    border-radius: 6px;
+    padding-left: 1em;
+    padding-right: 1em;
+    z-index: 3;
+}
+
+/* Foreground image: sits above .track_bgimg, has CSS transition for crossfade */
+.fade {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 2;
+    opacity: 1;
+    transition: opacity 1s ease-in-out;
+    will-change: opacity;  /* browser hint: promote element to its own compositor layer for opacity animation */
+}
+
+/* State "hidden" — added/removed by multishow.js */
+.fade-out {
+    opacity: 0;
+    transition: opacity 1s ease-in-out;
+}

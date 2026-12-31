@@ -1,0 +1,50 @@
+# Instance configuration (contains passwords)
+siteadmin/config/server.ini
+siteadmin/config/server_secret
+
+# Runtime-generated token files
+tmp/
+
+# Node dependencies
+node_modules
+
+# Internal development notes (not relevant to external users)
+devel/
+
+# Generated database dumps
+works/database_dump.sql
+
+# Doxygen output
+doc/
+
+# Symlinks installierter Module (legt das install.sh des Moduls an, z.B.
+# infoserver-mod-buchhaltung): gehören nicht zu infoserver-base
+lib/ajax/belege.js
+lib/routes/belege.js
+processors/BelegErfassung.js
+processors/BelegListeFilter.js
+processors/BelegListeZentral.js
+processors/BelegMultiEdit.js
+processors/BelegScans.js
+processors/Liefervertrag.js
+processors/VertragsListe.js
+processors/Zahlungsmatrix.js
+# infoserver-mod-events
+lib/eventConfig.js
+lib/eventImage.js
+lib/eventQuery.js
+lib/publishChannels.js
+lib/routes/events.js
+processors/EventForm.js
+processors/EventList.js
+processors/ListTemplateEditForm.js
+processors/LocationForm.js
+processors/LocationList.js
+# infoserver-mod-biblio
+lib/biblio.js
+processors/MediaListFunctions.js
+processors/MediaTitleForm.js
+# infoserver-mod-members
+processors/MaxMemberNumber.js
+processors/MembersEditForm.js
+processors/MitgliederListe.js

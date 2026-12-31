@@ -1,0 +1,246 @@
+<h2>Feature: Freigabelinks für Portal-Seiten</h2>
+
+<p>
+  Publisher können für jede Portal-Seite geheime Freigabelinks erzeugen.
+  Wer den Link kennt, kann die Seite lesen oder bearbeiten — ohne Portal-Konto und ohne Anmeldung.
+  Die übrigen Zugriffsrechte der Seite bleiben unverändert.
+</p>
+
+<p>
+  Typische Einsatzfälle:
+</p>
+<ul>
+  <li>Einzelne Seite temporär mit externen Personen teilen (nur lesen)</li>
+  <li>Seite einem Gast zugänglich machen, der kein Portal-Konto hat</li>
+  <li>Link mit Schreibberechtigung für kurzfristige Mitarbeit (z.&nbsp;B. Protokoll)</li>
+  <li>Link mit Ablaufdatum verschicken (z.&nbsp;B. für eine Einladung)</li>
+</ul>
+
+<div class="info">
+  Beim Erzeugen eines Links lässt sich wählen: <strong>Nur lesen</strong> (Standard) oder
+  <strong>Lesen + Schreiben</strong> (Contribute-Berechtigung).
+  Administrative Operationen (Zugriffsrechte, Seiteneigenschaften) bleiben in jedem Fall gesperrt.
+</div>
+
+
+<h3>Voraussetzungen</h3>
+
+<p>
+  Freigabelinks können nur von Benutzern mit der Rolle <strong>Publisher</strong>
+  für die jeweilige Seite erzeugt und widerrufen werden.
+  Die Contribute-Berechtigung reicht dafür nicht aus.
+</p>
+
+
+<h3>Link erzeugen</h3>
+
+<ol>
+  <li>Die Portal-Seite aufrufen, die geteilt werden soll.</li>
+  <li>Im Zahnrad-Menü (⚙) oben rechts auf <strong>Teilen…</strong> klicken.</li>
+  <li>
+    <strong>Bezeichnung</strong> eingeben: wofür bzw. an wen der Link geht
+    (z.&nbsp;B. „Referentin Müller“ oder „Vorstand Kreisgruppe“).
+    So lässt sich später erkennen, welcher Link wem gehört.
+  </li>
+  <li>
+    Optional: Gültigkeitsdauer in Tagen eingeben.
+    Bleibt das Feld leer, gilt der Link unbegrenzt bis er manuell widerrufen wird.
+  </li>
+  <li>
+    Optional: Häkchen bei <strong>Schreibberechtigung (Contribute)</strong> setzen,
+    wenn der Link auch das Bearbeiten der Seite erlauben soll.
+    Ohne Häkchen ist der Link rein lesend.
+  </li>
+  <li>Auf <strong>Link erzeugen</strong> klicken.</li>
+  <li>Den angezeigten Link mit <strong>Kopieren</strong> in die Zwischenablage übernehmen.</li>
+</ol>
+
+<div class="info">
+  Link und Passwort lassen sich später jederzeit wieder anzeigen und kopieren
+  (Schaltfläche <strong>Link</strong> in der Liste), etwa um sie an weitere Personen weiterzugeben.
+  Ausgenommen sind Links, die vor dieser Funktion (Dezember 2026) erzeugt wurden:
+  Von ihnen ist nur der Hashwert gespeichert. Wird so ein Link noch gebraucht, einen neuen erzeugen.
+</div>
+
+
+<h3>Links verwalten und widerrufen</h3>
+
+<p>
+  Das Teilen-Fenster zeigt alle aktiven Freigabelinks der aktuellen Seite
+  mit Bezeichnung, Erstelldatum, Ablaufdatum und Aufrufzähler.
+</p>
+<ul>
+  <li><strong>Link</strong> blendet den Link und ggf. das Passwort mit Kopier-Schaltflächen ein.</li>
+  <li><strong>✎</strong> ändert die Bezeichnung.</li>
+  <li><strong>Widerrufen</strong> deaktiviert den Link sofort.</li>
+</ul>
+
+<p>
+  Widerrufene Links sind dauerhaft ungültig — beim Aufruf erscheint die Meldung
+  „Dieser Freigabelink ist nicht mehr gültig."
+  Es ist nicht möglich, einen widerrufenen Link reaktivieren; bei Bedarf
+  einfach einen neuen erzeugen.
+</p>
+
+
+<h3>Wie der Link funktioniert</h3>
+
+<p>
+  Ein Freigabelink hat die Form:
+</p>
+
+<div class="code">https://<i>server</i>/s/<i>token</i></div>
+
+<p>
+  Beim ersten Aufruf prüft der Server, ob der Token gültig und nicht abgelaufen ist.
+  Ist er gültig, wird im Browser ein kurzlebiges Lese-Cookie (<span class="code">_ps</span>) gesetzt
+  und der Besucher direkt zur Seite weitergeleitet.
+  Das Cookie bleibt für die Browser-Sitzung aktiv — der Besucher kann die Seite also
+  neu laden, ohne den Link erneut aufzurufen.
+</p>
+
+<p>
+  Schließt der Besucher den Browser, erlischt das Cookie.
+  Beim nächsten Besuch muss der Link erneut geöffnet werden.
+</p>
+
+<div class="info">
+  Der Freigabelink gewährt Zugriff auf alle Dateien im Dokumentverzeichnis
+  (Unterordner <span class="filename">files/</span>, <span class="filename">images/</span> usw.) —
+  nicht nur auf die Hauptseite.
+  Ein Link mit Schreibberechtigung erlaubt auch im Cloud-Baum der Seite
+  das Hochladen, Anlegen, Umbenennen und Löschen von Dateien und Ordnern.
+</div>
+
+
+<h3>Einzelne Ordner eines Cloud-Dokuments teilen</h3>
+
+<p>
+  Bei Cloud-Dokumenten (Seiten mit Dateibaum, z.&nbsp;B. <span class="filename">cloud.*</span>)
+  lässt sich statt der ganzen Seite auch nur ein einzelner Ordner freigeben.
+  Der Empfänger sieht dann ausschließlich diesen Ordner mit seinen Unterordnern —
+  weder die Seite selbst noch andere Ordner des Dokuments.
+</p>
+
+<ol>
+  <li>Das Cloud-Dokument aufrufen.</li>
+  <li>Beim gewünschten Ordner auf das Menü <strong>⋮</strong> klicken und <strong>Teilen …</strong> wählen.</li>
+  <li>
+    Bezeichnung (Zweck / Empfänger) eingeben, optional Gültigkeitsdauer in Tagen und ein Passwort.
+  </li>
+  <li>
+    Optional: <strong>Darf ändern (hochladen, umbenennen, löschen)</strong> ankreuzen.
+    Ohne Häkchen kann der Empfänger nur ansehen und herunterladen.
+  </li>
+  <li>Auf <strong>Link erzeugen</strong> klicken und den Link kopieren.</li>
+</ol>
+
+<p>
+  Der Menüpunkt erscheint nur für Publisher des Dokuments.
+  Das Fenster listet die aktiven Links dieses Ordners; dort lassen sich Link und Passwort wieder anzeigen,
+  die Bezeichnung ändern (✎) und Links widerrufen.
+  Im Teilen-Fenster der Seite (⚙ → <strong>Teilen…</strong>) erscheinen alle Links des Dokuments;
+  die Spalte <strong>Bereich</strong> zeigt, ob ein Link die ganze Seite oder einen Ordner (📁) freigibt.
+</p>
+
+<p>
+  Der Link hat dieselbe Form <span class="code">/s/<i>token</i></span> wie ein Seitenlink.
+  Er führt auf eine schlichte Ordneransicht (<span class="code">/node/share/folder</span>),
+  die oben den Ordnernamen, das Herkunftsdokument und die Zugriffsart anzeigt.
+</p>
+
+<table class="table_fine">
+  <tr><th>Aktion</th><th>Nur lesen</th><th>Darf ändern</th></tr>
+  <tr><td>Dateien ansehen, herunterladen, Vorschau</td><td>ja</td><td>ja</td></tr>
+  <tr><td>Ordner als ZIP herunterladen</td><td>ja</td><td>ja</td></tr>
+  <tr><td>Hochladen, Ordner anlegen</td><td>nein</td><td>ja</td></tr>
+  <tr><td>Umbenennen, Verschieben, Löschen innerhalb des Ordners</td><td>nein</td><td>ja</td></tr>
+  <tr><td>Freigegebenen Ordner selbst löschen oder verschieben</td><td>nein</td><td>nein</td></tr>
+  <tr><td>Dateien außerhalb des Ordners, Seite des Dokuments</td><td>nein</td><td>nein</td></tr>
+  <tr><td>In Collabora bearbeiten</td><td>nein</td><td>nein</td></tr>
+</table>
+
+<div class="info">
+  Wird der freigegebene Ordner (oder einer seiner Elternordner) von einem Portal-Benutzer
+  umbenannt oder verschoben, wird die Freigabe automatisch mitgeführt — der Link bleibt gültig.
+  Wird der Ordner gelöscht, meldet der Link „Der freigegebene Ordner existiert nicht mehr."
+</div>
+
+
+<h3>Sicherheitshinweise</h3>
+
+<ul>
+  <li>
+    <strong>Link geheim halten:</strong> Wer den Link kennt, kann die Seite lesen.
+    Links nur gezielt weitergeben, nicht öffentlich veröffentlichen.
+  </li>
+  <li>
+    <strong>Ablaufdatum setzen:</strong> Für zeitlich befristete Zugänge
+    (z.&nbsp;B. für eine Veranstaltung oder einen Auftrag) empfiehlt es sich,
+    eine Gültigkeitsdauer anzugeben.
+  </li>
+  <li>
+    <strong>Widerrufen wenn nicht mehr benötigt:</strong> Sobald der Zugang
+    nicht mehr erwünscht ist, Link im Teilen-Dialog widerrufen.
+  </li>
+  <li>
+    <strong>Nicht indexierbar:</strong> Der Server sendet beim Aufruf des Links
+    <span class="code">X-Robots-Tag: noindex, nofollow</span>,
+    damit Suchmaschinen die Seite nicht über den Freigabelink indexieren.
+  </li>
+</ul>
+
+
+<h3>Technische Details (für Administratoren)</h3>
+
+<p>
+  Die Freigaben werden in der Datenbanktabelle <span class="code">is_page_shares</span> gespeichert:
+</p>
+
+<table class="table_fine">
+  <tr><th>Spalte</th><th>Bedeutung</th></tr>
+  <tr><td><span class="code">doc_path</span></td><td>Pfad des Dokuments (<span class="code">works/de/docname</span>)</td></tr>
+  <tr><td><span class="code">token_hash</span></td><td>SHA-256-Hash des Tokens (für die Prüfung beim Aufruf)</td></tr>
+  <tr><td><span class="code">token_enc</span></td><td>Token verschlüsselt (AES-256-GCM), zum erneuten Anzeigen des Links</td></tr>
+  <tr><td><span class="code">label</span></td><td>Bezeichnung: Zweck bzw. Empfänger des Links</td></tr>
+  <tr><td><span class="code">created_by</span></td><td>Benutzer-ID des Erstellers</td></tr>
+  <tr><td><span class="code">created_at</span></td><td>Erstellzeitpunkt</td></tr>
+  <tr><td><span class="code">expires_at</span></td><td>Ablaufzeitpunkt (NULL = unbegrenzt)</td></tr>
+  <tr><td><span class="code">writable</span></td><td>true = Schreibzugriff (Contribute); false = nur lesen</td></tr>
+  <tr><td><span class="code">password_hash</span></td><td>Hash des optionalen Passworts (NULL = ohne Passwort)</td></tr>
+  <tr><td><span class="code">password_enc</span></td><td>Passwort verschlüsselt, zum erneuten Anzeigen</td></tr>
+  <tr><td><span class="code">subpath</span></td><td>Bei Ordnerfreigaben: Ordner relativ zum Dokumentverzeichnis (z.&nbsp;B. <span class="code">cloud/Projekt</span>); NULL = ganze Seite</td></tr>
+  <tr><td><span class="code">revoked</span></td><td>true nach Widerruf</td></tr>
+  <tr><td><span class="code">last_access</span></td><td>Letzter Zugriff über diesen Link</td></tr>
+  <tr><td><span class="code">access_count</span></td><td>Gesamtzahl der Zugriffe</td></tr>
+</table>
+
+<p>
+  Der Token selbst hat 128&nbsp;Bit Entropie (22&nbsp;Zeichen base64url).
+  Geprüft wird beim Aufruf über den SHA-256-Hash. Zusätzlich sind Token und Passwort
+  mit AES-256-GCM verschlüsselt gespeichert; der Schlüssel wird aus dem Server-Secret
+  (<span class="filename">siteadmin/config/server_secret</span>, siehe <a href="instance_config.html#serversecret">Instanz-Konfiguration</a>)
+  abgeleitet. Wer nur die Datenbank hat, kann die Links also nicht lesen. Wird das Secret geändert,
+  lassen sich die gespeicherten Links nicht mehr anzeigen (sie funktionieren aber weiter).
+  Abgerufen werden Link und Passwort über
+  <span class="code">GET /node/ajax/page-share/:id/secret</span> (nur Publisher des Dokuments).
+</p>
+
+<p>
+  Die Route <span class="code">GET /s/:token</span> setzt das Cookie und leitet weiter
+  (Ordnerfreigaben auf <span class="code">/node/share/folder</span>).
+  Der Zugriff auf Seiten- und Subdokument-Routen prüft das Cookie zusätzlich
+  zur normalen Session-Authentifizierung.
+  Alle Datei-Endpunkte unter <span class="code">/node/files/*</span> prüfen über
+  <span class="code">fileAccess()</span> zuerst die Rechte der Session, dann die Freigabe;
+  bei einer Ordnerfreigabe muss jeder Pfad innerhalb des freigegebenen Ordners liegen.
+  Eine Ordnerfreigabe öffnet die Seite selbst nicht.
+</p>
+
+<p>
+  Abgelaufene und widerrufene Einträge bleiben in der Datenbank erhalten
+  (für Audit-Zwecke). Sie können bei Bedarf manuell bereinigt werden:
+</p>
+
+<div class="code">isql -Atc "DELETE FROM infoserver.is_page_shares
+  WHERE revoked = true OR (expires_at IS NOT NULL AND expires_at &lt; now());"</div>

@@ -1,0 +1,100 @@
+<h2>Server weiter absichern</h2>
+
+
+
+<h3>Den Zugang absichern</h3>
+
+<p>
+  Für administrative Tätigkeiten wird nur der SSH-Zugang verwendet. Um diesen besser gegen zu erwartende
+  Angriffe zu schützen werden folgende Maßnahmen ergriffen:
+</p>
+
+<ul>
+  <li>Der Zugang für "Root" wird gesperrt</li>
+  <li>Nur ein Administrator bzw. Administratorin (#[Variable -id InfoServer.Admin]#) erhält Zugang über SSH</li>
+  <li>Der SSH-Port wird verlegt</li>
+  <li>Die Firewall erlaubt Zugriff nur über den geänderten Port und nur für den oder die Admin</li>
+  <li>Der Administrator bzw. die Administratorin muss sich über ein Zertifikat ausweisen. Einloggen per Passwort wird abgelehnt.</li>
+</ul>
+
+<div class="warning">
+  Im folgenden Abschnitt werden Schritte unternommen, die ein Einloggen ohne Zertifikat 
+  in Zukunft unmöglich machen. Die bestehende ssh-Verbindung von "root" darf erst beendet
+  werden wenn ein Zugang durch "#[Variable -id InfoServer.Admin]#" mit Zertifikat erfolgreich getestet wurde.
+</div>
+
+
+
+
+<h4>Benutzer und Zugänge</h4>
+
+<p>
+  Der Benutzer "#[Variable -id InfoServer.Admin]#" wurde bereits bei der Installation eingerichtet und der Gruppe "sudo" zugewiesen. 
+  Unter Ubuntu hat er dadurch "sudo"-Rechte.
+</p>
+
+<p>
+  Ausserdem wurde bereits mindestens ein Client-Zertifikat für ihn in "~/.ssh/authorized_keys" eingetragen.
+</p>
+
+
+
+<h4>Firewall einrichten</h4>
+
+<p>
+  Die Firewall ist bereits bei der Installation aktiviert und konfiguriert worden.
+</p>
+
+<p>
+  Ggf. den Standard-SSH-Port in der Firewall sperren:
+</p>
+
+<div class="code">ufw deny OpenSSH</div>
+
+
+<h3>Statische Assets per Apache ausliefern (/public)</h3>
+
+<p>
+  Apache liefert statische Dateien unter <span class="code">/public</span> direkt aus dem
+  Dateisystem aus (nicht über den Node.js-Proxy). Das Home-Verzeichnis
+  <span class="filename">/home/#[Variable -id InfoServer.User]#</span> ist standardmäßig
+  <span class="code">750</span> (Owner:Gruppe = portal:portal), wodurch der Apache-Worker
+  (<span class="code">www-data</span>) nicht hindurchtraversieren kann — Ergebnis: HTTP 403.
+</p>
+
+<p>
+  Bevor www-data Zugang erhält, müssen Dateien mit Passwörtern abgesichert werden,
+  da sie sonst von Apache lesbar wären:
+</p>
+
+<div class="code">chmod 600 /home/#[Variable -id InfoServer.User]#/#[Variable -id InfoServer.Name]#/siteadmin/config/server.ini
+chmod 600 /home/#[Variable -id InfoServer.User]#/#[Variable -id InfoServer.Name]#/siteadmin/config/instance
+chmod 600 /home/#[Variable -id InfoServer.User]#/#[Variable -id InfoServer.Name]#/siteadmin/config/caldav_fetch.ini
+</div>
+
+<div class="info">
+  Node.js läuft als Benutzer <span class="code">#[Variable -id InfoServer.User]#</span>
+  und kann diese Dateien weiterhin lesen (Owner-Bit). www-data dagegen hat keinen Zugriff.
+</div>
+
+<p>
+  Anschließend www-data per POSIX-ACL nur das Traversierungsrecht geben
+  (kein Lesen des Verzeichnisinhalts, nur Durchqueren):
+</p>
+
+<div class="code">apt-get install -y acl
+setfacl -m u:www-data:x /home/#[Variable -id InfoServer.User]#
+</div>
+
+<p>Verifikation:</p>
+
+<div class="code"># /public muss 200 liefern:
+curl -sk -o /dev/null -w "HTTP %{http_code}\n" https://#[Variable -id Host.Domain]#/public/images/pdf.png
+
+# server.ini muss gesperrt sein:
+sudo -u www-data cat /home/#[Variable -id InfoServer.User]#/#[Variable -id InfoServer.Name]#/siteadmin/config/server.ini
+</div>
+
+<p>Erwartete Ausgabe: <span class="code">HTTP 200</span> und
+<span class="code">Permission denied</span>.</p>
+

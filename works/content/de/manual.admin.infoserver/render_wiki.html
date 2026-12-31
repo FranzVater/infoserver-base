@@ -1,0 +1,55 @@
+      <h2>Wiki rendern</h2>
+
+      <h3>Aufbau</h3>
+      <div>
+         Alle Wiki-Seiten sind immer vollständige HTML Dokumente mit Header und Verweise auf Stylesheets usw.
+         Links, z.B. auf Bilder oder Stylesheets werden so angelegt, dass man die Seite jederzeit
+         lokal (im Verzeichnis "content") ansehen kann. Der eigentliche Seiteninhalt muss sich in
+         einem Abschnitt &lt;div id="contents"&gt; befinden.
+      </div>
+      <div>
+         Online werden nicht die Wiki-Seiten selbst angezeigt sondern Wiki-Seitentemplates,
+         die ebenfalls mindestens einen Abschnitt &lt;div id="contents"&gt; enthalten müssen.
+         Daneben enthält es weitere Bestandteile, z.B. Einlog-Formular und Navigationsleisten
+         oder feste Texte.
+      </div>
+
+      <h3>Ablauf</h3>
+      <div>
+         Online werden nicht die Wiki-Seiten selbst angezeigt sondern es wird der Teil
+         des Dokuments innerhalb des Abschnitts &lt;div id="contents"&gt; herausgetrennt und
+         in das Wiki-Seitentemplate (auch hier wieder in den Abschnitt &lt;div id="contents"&gt;, eingefügt.
+      </div>
+      <div>
+         In dem entstehenden Dokument, das aus Seitentemplate + Seiteninhalt besteht, werden
+         eventuell vorhandene Dokumentenscripte ausgewertet und durch dynamische Daten, z.B. aus der
+         Datenbank ersetzt. Es können nur Dokumentenscripte eingebettet werden, die von der 
+         Portalsoftware zur Verfügung gestellt werden. Den Scripten können ggf. Parameter übergeben werden.
+         TCL-Kommandos werden nicht ausgeführt. Die Scripte können, da sie im Kontext einer Session
+         laufen, auch bei der Erzeugung dynamischer Inhalte Zugriffsrechte überprüfen.
+      </div>
+      <div>
+      <img src="flow.render.png" alt="Ablauf rendern" height="557" width="445" />
+      </div>      
+      <div>
+         In diesem Beispiel werden folgende Annahmen gemacht, woraus sich Bestandteile der
+         Pfadnamen ableiten:
+         <ul>
+            <li>Portal-Namespace: "ws"</li>
+            <li>gewählter Skin: "style1"</li>
+            <li>Sprache: "de"</li>
+         </ul>
+      </div>
+      <div>
+         Beteiligt sind:
+         <ol>
+            <li>Eine Wiki-Seite, angelegt von einem Portalmitglied</li>
+            <li>Wiki-Templateseite, zu einem Skin gehörend</li>
+            <li>Vordefinierte Dokumentenscripte</li>
+            <li>Resultierendes Dokument wird ausgeliefert</li>
+         </ol>
+      </div>
+      <div>
+         Vom Betrachter aufgerufen (URI) wird die eigentliche Wiki-Seite, wobei der Dateiname
+         "_wiki.html" weggelassen werden darf. In diesem Beispiel also: "wiki/de/xxx/yyy".
+      </div>

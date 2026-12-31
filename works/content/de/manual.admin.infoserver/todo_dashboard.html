@@ -1,0 +1,124 @@
+<h2>Feature: To-do-Dashboard „Zu tun nach Zielen“</h2>
+
+<p>
+  Eine Bildschirmseite für einen Bürofernseher (Querformat): Die offenen To-dos stehen in Spalten nach den
+  <strong>Zielen</strong>, das sind die Tags einer Tag-Kategorie (Standard <span class="code">ziele</span>).
+  Die Daten kommen bei jedem Aufruf direkt aus der Datenbank. Die Seite lädt sich regelmäßig neu und braucht
+  am Bildschirm kein persönliches Login, sondern einen Freigabelink.
+</p>
+
+<h3>Seite einrichten</h3>
+
+<ol>
+  <li>Neue Seite anlegen, z.B. <span class="code">&lt;präfix&gt;.dashboard.todos</span>. Die audience bestimmt, wer
+      die Seite angemeldet öffnen darf.</li>
+  <li>In den Seiten-Eigenschaften die Seitenvorlage <span class="code">pt_empty</span> wählen. Der Prozessor
+      liefert die ganze HTML-Seite selbst, ohne Kopf, Navigation und Skin.</li>
+  <li>Inhalt von <span class="filename">_wiki.html</span>, nur dieser eine Aufruf:
+<pre>&#35;[TodoDashboard -kurz "ziele.finanzieren=Finanzierung &amp; Fundraising;ziele.gaerten-der-vielfalt=Gärten der Vielfalt"]#</pre>
+  </li>
+</ol>
+
+<p>
+  Zum Bearbeiten öffnet man die Seite mit <span class="code">?editor=ace</span>. Den Editor zeigt die
+  Standard-Editorvorlage, weil es für <span class="code">pt_empty</span> keine eigene gibt.
+</p>
+
+<h3>Argumente</h3>
+
+<table class="table_fine">
+  <tr><th>Argument</th><th>Bedeutung</th><th>Standard</th></tr>
+  <tr><td><span class="code">-groups &lt;id,id,…&gt;</span></td>
+      <td>Nur To-dos dieser Gruppen (Eigentümer des To-dos), soweit sie sichtbar sind (siehe unten)</td>
+      <td>alle sichtbaren Gruppen</td></tr>
+  <tr><td><span class="code">-status &lt;n,n&gt;</span></td>
+      <td>To-do-Status (<span class="code">is_symbols</span> realm <span class="code">todo</span>, symbol <span class="code">state</span>)</td>
+      <td>1,2 (neu, offen)</td></tr>
+  <tr><td><span class="code">-category &lt;name&gt;</span></td>
+      <td>Tag-Kategorie der Ziele</td><td>ziele</td></tr>
+  <tr><td><span class="code">-title &lt;text&gt;</span></td>
+      <td>Überschrift</td><td>Aktuell zu tun nach Zielen</td></tr>
+  <tr><td><span class="code">-refresh &lt;min&gt;</span></td>
+      <td>Neu laden nach Minuten</td><td>10</td></tr>
+  <tr><td><span class="code">-kurz "&lt;tag_id&gt;=&lt;Kurzname&gt;;…"</span></td>
+      <td>Kürzere Spalten- bzw. Abschnittsnamen für lange Ziel-Bezeichnungen</td><td>–</td></tr>
+</table>
+
+<h3>Welche To-dos erscheinen</h3>
+
+<ul>
+  <li><strong>Angemeldet:</strong> die To-dos der eigenen Benutzer- und PeerGroups (wie
+      <span class="code">ToDo_NachGruppen</span>).</li>
+  <li><strong>Über einen Freigabelink der Seite:</strong> die To-dos der Gruppen dessen, der den Link angelegt
+      hat. Der Link sollte also von jemandem stammen, der die gewünschten Gruppen sieht.</li>
+  <li>Persönliche To-dos (Eigentümer ist die Person selbst) erscheinen in keinem Fall.</li>
+  <li><span class="code">-groups</span> schränkt weiter ein, erweitert aber nie.</li>
+</ul>
+
+<h3>Anzeige</h3>
+
+<ol>
+  <li><strong>Spalten:</strong> Jedes Ziel mit einer durch 10 teilbaren Sortierzahl
+      (<span class="code">is_tags.sortkey</span>) ist ein Hauptziel mit eigener Spalte. Ziele mit
+      Zwischenzahlen (z.B. 15, 17, 75) sind Unterbereiche des nächstkleineren Hauptziels.</li>
+  <li><strong>Laufende Projekte:</strong> Tags, die kein Ziel sind, bilden eine eigene Spalte, gegliedert nach Tag.</li>
+  <li><strong>Ohne Tag:</strong> To-dos ohne Tags stehen in der letzten Spalte als kompakte Liste.</li>
+  <li><strong>Mehrfach-Tags:</strong> Ein To-do mit Tags in mehreren Hauptzielen erscheint in jeder dieser
+      Spalten, innerhalb einer Spalte nur einmal (beim Unterbereich mit der kleinsten Sortierzahl).</li>
+  <li><strong>Sortierung:</strong> nach Priorität (sehr kritisch, kritisch, hoch, normal, sonstige), dann nach
+      Zieldatum; ohne Datum zuletzt.</li>
+  <li><strong>Überfällig:</strong> Ein Zieldatum vor heute wird rot markiert und in der Kopfzeile gezählt.</li>
+  <li><strong>Text:</strong> URLs und E-Mail-Adressen werden entfernt, bei „ - “ (Unterpunkte) abgeschnitten,
+      höchstens drei Zeilen. Der volle Text steht im Tooltip.</li>
+  <li><strong>Platz:</strong> Ab 1100 px Breite im Querformat passt alles auf eine Seite; was nicht passt, wird je
+      Abschnitt als „+ N weitere“ zusammengefasst. Schmale Fenster scrollen normal.</li>
+</ol>
+
+<p>Helles und dunkles Farbschema folgen der Systemeinstellung (<span class="code">prefers-color-scheme</span>).</p>
+
+<h3>Bürofernseher</h3>
+
+<ol>
+  <li>Auf der Dashboard-Seite über das Seitenmenü einen Freigabelink anlegen (nur lesen; siehe
+      <a href="page_shares.html">Freigabelinks</a>).</li>
+  <li>Am Minirechner Chromium im Kiosk-Modus mit dem Freigabelink starten:
+<pre>chromium --kiosk --noerrdialogs --disable-session-crashed-bubble https://&lt;host&gt;/s/&lt;token&gt;</pre>
+  </li>
+</ol>
+
+<p>
+  Der Link setzt das Freigabe-Cookie (<span class="code">_ps</span>, gilt bis zum Schließen des Browsers) und
+  leitet auf die Seite weiter. Startet der Rechner neu, setzt der Link das Cookie wieder. Wird der Link
+  widerrufen oder läuft er ab, zeigt der Bildschirm nach dem nächsten Neuladen keine Daten mehr.
+</p>
+
+<h3>Technik</h3>
+
+<ul>
+  <li>Prozessor: <span class="filename">processors/TodoDashboard.js</span>. Er liest
+      <span class="code">is_todo</span>, <span class="code">is_tags</span> und <span class="code">is_symbols</span>
+      und setzt die Daten als JSON in die Vorlage ein.</li>
+  <li>Vorlage: <span class="filename">lib/todoDashboard.html</span> (HTML, CSS und JavaScript in einer Datei,
+      ohne externe Abhängigkeiten). Die Gruppierung macht das JavaScript der Vorlage.</li>
+  <li>Freigabelinks: <span class="filename">routes/pages.js</span> gibt den Ersteller des Links als
+      <span class="code">ctx.shareCreator</span> weiter; <span class="filename">ct/wikipage.js</span> behält im
+      Freigabemodus die Seitenvorlage <span class="code">pt_empty</span>, statt auf
+      <span class="code">pt_share_1</span> umzuschalten.</li>
+</ul>
+
+<h3>Datenformat</h3>
+
+<pre>{
+  "titel": "Aktuell zu tun nach Zielen",
+  "stand": "2026-12-29T21:33:36",
+  "refresh_minuten": 10,
+  "ziele": [ {"id": "ziele.finanzieren", "label": "Finanzierung und Fundraising", "sort": 70, "kurz": "…"} ],
+  "todos": [ {"text": "…", "verantwortlich": "…", "zieldatum": "2026-05-29", "prioritaet": "kritisch",
+              "status": "offen", "gruppe": "…", "tags": ["Bezeichnung des Tags"], "link": "…"} ]
+}</pre>
+
+<p>
+  <span class="code">todos[].tags</span> enthält die Tag-Bezeichnungen, damit die Spalte „Laufende Projekte“
+  lesbare Überschriften zeigt. <span class="code">gruppe</span>, <span class="code">status</span> und
+  <span class="code">link</span> werden derzeit nicht angezeigt.
+</p>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+
+<html lang="de">
+   <head>
+      <meta charset="UTF-8">
+      <title>#[DocTitle]#</title>
+
+      <link rel="stylesheet"    href="../../wikipage/#[ThisTemplate]#/skin/screen.css?v=20261025"      type="text/css" media="screen">
+      <link rel="stylesheet"    href="../../wikipage/#[ThisTemplate]#/skin/print.css?v=20261025"       type="text/css" media="print">
+      <link rel="icon" href="../../wikipage/#[ThisTemplate]#/skin/icon.ico"        type="image/x-icon"> 
+
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+
+#[GetProcessingInfo -format meta]#
+
+      <meta name="keywords"       content="#[Keywords]#">
+      <meta name="title"          content="#[DocTitle]#">
+      <meta name="description"    content="#[DocTitle]#">
+      <meta name="templatehints"  content="This template uses one small left column for navigation and a wide right area for the content. Responsiveness must be realized within the content payload.">
+
+      <!-- jQuery start -->
+      <script src="/public/js/jquery/jquery.js"></script> 
+      <script src="/public/js/jquery/jquery-ui.js"></script> 
+
+      <link rel="stylesheet"    href="/public/js/jquery/css/jquery-ui.css"      type="text/css" media="screen">
+
+      <!-- chosen select box -->
+      <link href="/public/js/chosen/chosen.css" rel="stylesheet" >
+      <!-- jQuery end -->
+
+      <script src="/public/js/videt/send_windowsizes.js"></script> 
+      <script src="/public/js/videt/wiki_helpers.js"></script> 
+      <script>SendWindowSizes();</script>
+      #[StyleControl]#
+   </head>
+
+   <body>
+      <div class="container">
+         <div class="column middle">
+            <div class="content">
+               #[Content]#
+            </div>
+         </div>
+
+         <div class="cleardiv"></div>
+         #[DocFooter]#
+      </div>
+      <script src="/public/js/chosen/chosen.jquery.js"></script>
+      <script>$(".chosen-select").chosen({width: "100%"});</script>
+      <script>$(".chosen-select-multi").chosen({width: "100%"});</script>
+   </body>
+</html>
+

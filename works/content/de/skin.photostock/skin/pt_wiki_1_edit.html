@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+
+<html>
+   <head>
+      <meta charset="UTF-8">
+      <title>#[Title]#</title>
+      <meta name="keywords" content="">
+#[GetProcessingInfo -format meta]#
+		#[WikiEditorHeadScripts]#
+		#[WikiEditorHeadStyles]#
+
+      #[StyleControl]#
+   </head>
+
+   <body>
+      <div class="container">
+         <div class="content">
+            #[WikiEditorBegin]##[Content]##[WikiEditorEnd]#
+         </div>
+         #[WikiEditorBodyScript]#
+         <div class="cleardiv"></div>
+      </div>
+   </body>
+</html>
+
+

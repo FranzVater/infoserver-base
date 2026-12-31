@@ -1,0 +1,60 @@
+<h2>Zugriffsberechtigung</h2>
+
+
+<p>
+   Für jedes Dokument ist in der Datenbank festgelegt, welche Gruppe welches
+   Recht hat. Das Leserecht "read" ist nicht in der Datenbank
+   enthalten sondern ist intern in jedem anderen Recht enthalten.
+   Folgende Rechte sind definiert:
+</p>
+
+
+<table class="table_fine">
+   <tr><th>Bitwert</th><th>Name</th><th>Bedeutung</th></tr>
+   <tr><td>1</td><td>Read</td><td>darf das Dokument lesen </td></tr>
+   <tr><td>2</td><td>Write</td><td>darf das Dokument verändern oder löschen</td></tr>
+   <tr><td>4</td><td>Contribute</td><td>darf beitragen, also verändern aber nicht löschen. Speziell für die Fallverfolgung oder Diskussionen</td></tr>
+   <tr><td>8</td><td>Admin</td><td>darf das Dokument verwalten</td></tr>
+   <tr><td>16</td><td>Upload</td><td>darf Dateien in ein bestehendes Dokument hochladen</td></tr>
+   <tr><td>32</td><td>Audience</td><td>darf das Dokument lesen</td></tr>
+   <tr><td>64</td><td>Publisher</td><td>ist VeröffentlicherIn</td></tr>
+   <tr><td>128</td><td>Owner</td><td>ist EigentümerIn, darf das Dokument ändern oder löschen</td></tr>
+   <tr><td>256</td><td>Observer</td><td>ist BeobachterIn, darf das Dokument lesen. Speziell für Fallverfolgung, ToDo-Listen, Diskussionen</td></tr>
+</table>
+
+<p>"Bit" ist der Bitwert, der intern für dieses Recht verwendet wird.</p>
+
+<p>
+   Bestimmten Rechten sind automatisch andere Rechte zugewiesen:
+</p>
+
+<table class="table_fine">
+   <tr><th>Bitwert</th><th>Name</th><th>Kombination aus:</th></tr>
+   <tr><td>255</td><td>Owner</td><td>Owner + Read + Upload + Write + Admin</td></tr>
+   <tr><td>81</td><td>Publisher</td><td>Publisher + Read + Upload</td></tr>
+   <tr><td>27</td><td>Admin</td><td>Admin + Read + Upload + Write</td></tr>
+</table>
+
+
+<p>
+   Der Bitwert eines Rechts kann mit <span class="code">::Accounts::GetBits {role}</span> abgefragt
+   werden wobei "role" einer der o.g. Namen ist, z.B. "Observer";
+</p>
+
+<h3>Szenarien</h3>
+
+<h4>Hat der aktuelle Benutzer ein bestimmtes Recht?</h4>
+
+<ul>
+   <li>
+      Für das aktuelle Dokument feststellen welche Gruppe welches Recht hat.
+   </li>
+   <li>Für jedes benötigte Recht feststellen, ob der aktuelle Benutzer Mitglied der Rechtegruppe ist</li>
+</ul>
+
+
+<p>
+   Diese Funktion übernimmt die Prozedur <span class="code">::Accounts::AccessPermissions {pagedir sock} </span>.
+   Sie liefert die o.g. Bitwerte für die aktuelle Kombination aus BenutzerIn und Dokument. 
+</p>
+

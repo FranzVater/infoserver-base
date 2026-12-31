@@ -1,0 +1,19 @@
+#[UserEditForm]#
+
+#[UserPage -user $(id)]#
+
+#[MyGroups -userid $(id)]#
+
+#[MyPrivileges -userid $(id)]#
+
+
+
+#[NavigationItems>NavigationDynamic
+                     -href_1 "../portal.admin.persons.edit/_wiki.html?id=$(id)"     -text_1 "Als<br />Person"         -color_1 red
+                     -href_3 "../portal.admin.users.edit/message.html?id=$(id)"     -text_3 "Nachricht<br />senden"   -color_3 red
+                     -href_4 "../portal.admin.index/_wiki.html"                     -text_4 "Portal<br />Verwaltung"  -color_4 cyan
+                     -href_5 "../portal.admin.persons/_wiki.html"                   -text_5 "Personen"                -color_5 cyan
+                     -href_6 "../portal.admin.users/_wiki.html"                     -text_6 "Benutzer"                -color_6 cyan
+]#
+   
+   

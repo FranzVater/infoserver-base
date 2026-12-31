@@ -1,0 +1,315 @@
+<h2>Volltextsuche</h2>
+
+<p>
+  Der InfoServer nutzt die Volltextsuche von <strong>PostgreSQL FTS</strong> zur Erschließung
+  aller Inhalte. Eine externe Suchmaschine oder eigenständige Suchserver-Komponente ist
+  nicht mehr erforderlich.
+</p>
+
+
+<h3>Architektur</h3>
+
+<table class="table_fine">
+  <tr><th>Komponente</th><th>Datei</th><th>Aufgabe</th></tr>
+  <tr>
+    <td>Crawler</td>
+    <td><span class="filename">infoserver-base/tools/crawler.js</span></td>
+    <td>Lässt die Seiten vom Server rendern, folgt den Links, liest verlinkte Dateien (mit OCR)
+      und DB-Inhalte, schreibt in <span class="code">is_search_index</span></td>
+  </tr>
+  <tr>
+    <td>Prozessor <span class="code">SearchWords</span></td>
+    <td><span class="filename">processors/SearchWords.js</span></td>
+    <td>Rendert das Sucheingabeformular</td>
+  </tr>
+  <tr>
+    <td>Prozessor <span class="code">SearchResults</span></td>
+    <td><span class="filename">processors/SearchResults.js</span></td>
+    <td>Führt die Suche durch, filtert nach Zugriffsrechten, zeigt Ergebnisse</td>
+  </tr>
+  <tr>
+    <td>Suche-Seite</td>
+    <td><span class="filename">works/de/portal.suche/_wiki.html</span></td>
+    <td>Seite mit Formular und Ergebnisliste</td>
+  </tr>
+  <tr>
+    <td>Crawler-Konto</td>
+    <td><span class="code">is_users.nickname = 'crawler'</span></td>
+    <td>Systemkonto ohne Login (Migration 0016), unter dem der Crawler die Seiten abruft</td>
+  </tr>
+  <tr>
+    <td>Text-Cache</td>
+    <td><span class="filename">&lt;instanz&gt;/tmp/searchcache/</span></td>
+    <td>Extrahierter Text der Dateien, damit OCR pro Datei nur einmal läuft</td>
+  </tr>
+</table>
+
+
+<h3>Datenbanktabelle is_search_index</h3>
+
+<div class="code">CREATE TABLE infoserver.is_search_index (
+    id         bigserial PRIMARY KEY,
+    url        text NOT NULL,              -- relativer URL, z.B. /coop/works/de/wikipage/...
+    doc_path   text,                       -- is_docs.path des zugehörigen Dokuments (für ACL)
+    title      text NOT NULL DEFAULT '',   -- Seitentitel (Gewicht A)
+    keywords   text NOT NULL DEFAULT '',   -- Keywords aus is_docs.keywords (Gewicht B)
+    body       text NOT NULL DEFAULT '',   -- Volltext ohne HTML-Markup (Gewicht C)
+    tsv        tsvector GENERATED ALWAYS AS (   -- automatisch gepflegt, nicht manuell setzen
+                   setweight(to_tsvector('german', coalesce(title,    '')), 'A') ||
+                   setweight(to_tsvector('german', coalesce(keywords, '')), 'B') ||
+                   setweight(to_tsvector('german', coalesce(body,     '')), 'C')
+               ) STORED,
+    file_type  text,                       -- 'html', 'pdf', 'odt', 'docx', …, 'issue', 'minute', 'comlog'
+    indexed_at timestamptz NOT NULL DEFAULT now()
+);</div>
+
+<p>
+  Die Spalte <span class="code">tsv</span> wird von PostgreSQL automatisch aktualisiert sobald
+  sich <span class="code">title</span>, <span class="code">keywords</span> oder <span class="code">body</span>
+  ändern (<em>generated column</em>). Der GIN-Index darauf macht Volltextabfragen schnell.
+</p>
+
+
+<h3>Crawler</h3>
+
+<p>
+  Der Crawler arbeitet wie das ursprüngliche Tcl-Werkzeug über die <strong>gerenderten Seiten</strong>:
+  Der Server liefert jede Seite mit allen Prozessorausgaben aus, auch für URL-Parameter wie
+  <span class="code">context=</span>. Damit landen auch Listen, Kalender und eingebundene Inhalte im Index,
+  die in der Rohdatei nur als <span class="code">#[…]#</span> stehen.
+</p>
+
+<h4>Seiten</h4>
+<ul>
+  <li><strong>Startpunkte</strong> sind die Startseiten (<span class="filename">_wiki.html</span>) aller
+    Dokumente mit <span class="code">searchable IS NOT FALSE</span>. Von dort folgt der Crawler den Links
+    innerhalb von <span class="code">/coop/works/</span> und <span class="code">/coop/public/</span>.
+    Seiten von Dokumenten mit <span class="code">searchable = false</span> werden weder indexiert noch
+    nach Links durchsucht.</li>
+  <li><strong>URL-Parameter</strong>: Erhalten bleiben nur <span class="code">context, chapter, page,
+    filter, doctype, path</span> (path = Ordner eines Cloud-Docs), auf der eigenen Gruppenseite
+    (<span class="filename">group.&lt;id&gt;</span>) auch <span class="code">groups, name, nickname</span>.
+    Alles andere (<span class="code">action, id, uuid, editor, backto</span> …) wird abgeschnitten:
+    Einige Prozessoren ändern bei einem GET mit <span class="code">action=</span> Daten
+    (z.B. Eintragen in Aufgaben, Löschen von ToDos).</li>
+  <li><strong>Ausschlüsse</strong>: die Muster aus <span class="code">is_search_exclude_patterns</span>
+    und fest im Crawler: Admin-Seiten <span class="filename">portal.admin.*</span> (außer Büchern
+    <span class="filename">*.book</span>), <span class="filename">portal.user</span>,
+    <span class="filename">site/mydata.html</span> (legen beim Rendern Benutzerseiten an),
+    Skins, Druckseiten sowie die Ansichten von Issues und Protokollen (die kommen aus der Datenbank).</li>
+  <li><strong>Indexierter Text</strong>: nur das äußerste Element mit der Klasse
+    <span class="code">content</span>, ohne Skripte, Auswahllisten, Navigation, Buttons und Sidekicks.
+    Titel ist die erste Überschrift <span class="code">&lt;h1&gt;</span>–<span class="code">&lt;h3&gt;</span>,
+    sonst der Seitentitel. Seiten mit <span class="code">&lt;meta name="robots" content="noindex"&gt;</span>
+    werden nicht indexiert, ihre Links aber verfolgt.</li>
+</ul>
+
+<h4>Zugriffsrechte beim Abruf</h4>
+<p>
+  Der Crawler ruft jede Seite als Konto <span class="code">crawler</span> ab, mit einer Session, die genau
+  die Gruppen der Leser des Dokuments enthält (<span class="code">audience</span>, wenn leer
+  <span class="code">owner</span>) und keine Privilegien. Öffentliche Dokumente
+  (<span class="code">audience = 1</span>) ruft er ohne Session ab. Der Index enthält so nur, was die
+  Leser des Dokuments selbst sehen; Inhalte für Admins oder andere Gruppen kommen nicht über einen
+  Seiten-Treffer in die Snippets. Die Sessions löscht der Crawler am Ende des Laufs.
+</p>
+
+<h4>Verlinkte Dateien</h4>
+<p>
+  Dateien, auf die eine indexierte Seite verlinkt (z.B. Cloud-Ordner, <span class="filename">files/</span>,
+  Ablagen), liest der Crawler direkt von der Platte. Dateien mit <span class="code">_</span>-Präfix
+  werden übersprungen.
+</p>
+<table class="table_fine">
+  <tr><th>Format</th><th>Verfahren</th></tr>
+  <tr><td>PDF</td><td><span class="filename">pdftotext</span>; liefert das weniger als 1000 Zeichen
+    (Scan ohne Textebene), zusätzlich OCR mit <span class="filename">tesseract -l deu</span>
+    (bis 30 Seiten, vorhandene <span class="filename">page-*.png</span> der Belege werden genutzt)</td></tr>
+  <tr><td>odt, ods, odp, odg</td><td>Text aus <span class="filename">content.xml</span></td></tr>
+  <tr><td>docx, xlsx, pptx</td><td>Text aus dem Office-Open-XML im Zip</td></tr>
+  <tr><td>txt, md, csv</td><td>direkt</td></tr>
+</table>
+<p>
+  Der extrahierte Text wird in <span class="filename">&lt;instanz&gt;/tmp/searchcache/</span> abgelegt
+  (Schlüssel: Pfad, Größe, Änderungszeit). Unveränderte Dateien werden nicht neu gelesen;
+  <span class="code">--full</span> verwirft den Cache.
+</p>
+
+<h4>Aktualisierung</h4>
+<p>
+  Jeder Lauf rendert alle Seiten neu, schreibt aber nur Einträge, deren Inhalt sich geändert hat.
+  Einträge, die der Lauf nicht mehr gefunden hat, werden gelöscht (nicht bei Abbruch über
+  <span class="code">--max</span> oder <span class="code">--dry-run</span>).
+</p>
+
+<h4>Datenbankbasierte Inhalte</h4>
+
+<p>
+  Issues, Protokolle und Comlogs besitzen je einen eigenen <span class="code">is_docs</span>-Eintrag
+  mit individuellem ACL. Protokolle und Comlogs werden erst im Browser per JavaScript aufgebaut;
+  alle drei werden deshalb direkt aus der Datenbank gelesen. Der Chunk-Inhalt aus
+  <span class="code">is_chunks</span> (verknüpft via <span class="code">is_chunk_refs</span>) und der Text
+  der Chunk-Anhänge (<span class="filename">issue_chunk.*</span>, <span class="filename">minutes_chunk.*</span>,
+  <span class="filename">comlog_chunk.*</span>) gehören zum Eintrag.
+</p>
+
+<table class="table_fine">
+  <tr><th>Typ</th><th>is_docs.path</th><th>Indexierter Inhalt</th><th>Ergebnis-URL</th></tr>
+  <tr>
+    <td>Issue</td>
+    <td><span class="code">issues/&lt;uuid&gt;</span></td>
+    <td>intro, footer_text + Chunks + Anhänge</td>
+    <td><span class="code">portal.issues/view.html?id=…</span></td>
+  </tr>
+  <tr>
+    <td>Protokoll</td>
+    <td><span class="code">minutes/&lt;uuid&gt;</span></td>
+    <td>intro, footer_text + Chunks + Anhänge</td>
+    <td><span class="code">portal.minutes/view.html?id=…</span></td>
+  </tr>
+  <tr>
+    <td>Comlog</td>
+    <td><span class="code">comlogs/&lt;uuid&gt;</span></td>
+    <td>Chunks + Anhänge (Titel: Betreff-Name)</td>
+    <td><span class="code">portal.admin.comlogs/_wiki.html?id=…</span></td>
+  </tr>
+  <tr>
+    <td>Beleg</td>
+    <td>Doc der Belegliste</td>
+    <td>Betreff, Hinweise, Lieferant, Datum, Betrag + Text von <span class="filename">document.pdf</span> (OCR bei Scans)</td>
+    <td><span class="code">&lt;document_store&gt;/files/&lt;jjjj-mm&gt;/&lt;uuid&gt;/document.pdf</span></td>
+  </tr>
+</table>
+
+<p>
+  Die Beleg-Ordner selbst sind nicht durchsuchbar (<span class="code">searchable = false</span>).
+  Belege kommen aus <span class="code">bb_documents</span> und erhalten als <span class="code">doc_path</span>
+  das Doc der Belegliste, also das Doc, dessen <span class="filename">_wiki.html</span>
+  <span class="code">&#35;[BelegListeZentral]#</span> enthält (coop.zfs: <span class="filename">zfs.verwaltung.belegerfassung</span>).
+  Ein Beleg wird damit von allen gefunden, die die Belegliste lesen dürfen.
+</p>
+
+
+<h3>Zugriffsrechte</h3>
+
+<p>
+  <span class="code">SearchResults</span> zeigt nur Treffer, auf die der Benutzer Lesezugriff hat,
+  nach denselben Regeln wie beim Öffnen einer Seite (<span class="code">checkAccess</span>):
+  Die Gruppen der Session schneiden eines der Rechtefelder des zugehörigen
+  <span class="code">is_docs</span>-Eintrags; Admin-Konten (<span class="code">AdminAccounts</span>) sehen alles.
+</p>
+
+<div class="code">$isAdmin OR EXISTS (
+    SELECT 1 FROM unnest($gids::bigint[]) AS g(gid)
+    WHERE  g.gid IN (d.audience, d.contribute, d.upload, d.owner, d.publisher, d.observer)
+)</div>
+
+<p>
+  Die Gruppen der Session werden beim Login gebildet: Gruppe 1 (öffentlich), 2 (alle Benutzer, nicht
+  für Gäste), 3 (alle Benutzer und Gäste), die eigene Benutzer-ID, direkte Gruppen
+  (<span class="code">is_ugmembers</span>) und Peer-Gruppen (<span class="code">is_pgmembers</span>).
+  Ohne Anmeldung nur Gruppe 1. Die Prüfung gilt einheitlich für Seiten, Dateien und DB-Inhalte.
+</p>
+
+
+<h3>Prozessoren</h3>
+
+<dl>
+  <dt><span class="code">&#35;[SearchWords]#</span></dt>
+  <dd>Rendert ein GET-Formular mit Eingabefeld <span class="code">?q=</span>.
+    Zeigt den aktuellen Suchbegriff vorausgefüllt.</dd>
+
+  <dt><span class="code">&#35;[SearchResults -limit &lt;n&gt;]#</span></dt>
+  <dd>Liest <span class="code">?q=</span>, führt
+    <span class="code">websearch_to_tsquery('german', …)</span> durch,
+    prüft ACL und gibt bis zu <span class="code">n</span> Treffer (Standard: 50) zurück.
+    Snippets werden mit <span class="code">&lt;mark&gt;</span> hervorgehoben,
+    Ranking per <span class="code">ts_rank_cd</span>.</dd>
+</dl>
+
+
+<h3>Suche-Seite und Template-Integration</h3>
+
+<p>
+  Die Suche-Seite liegt unter <span class="filename">works/de/portal.suche/_wiki.html</span>
+  (audience = 1, searchable = false). Alle Seitentemplates enthalten im Header ein Suchfeld:
+</p>
+
+<div class="code">&lt;form class="search-form"
+      action="#[URLBase]#/works/de/wikipage/portal.suche/_wiki.html"
+      method="get"&gt;
+  &lt;input type="text" name="q"&gt;
+&lt;/form&gt;</div>
+
+
+<h3>Crawler aufrufen</h3>
+
+<p>
+  Der Server muss laufen (der Crawler ruft die Seiten über <span class="code">127.0.0.1:3001</span> ab).
+  Voraussetzungen: <span class="filename">pdftotext</span>, <span class="filename">pdftoppm</span>
+  (poppler-utils), <span class="filename">unzip</span>, <span class="filename">tesseract-ocr</span> und
+  <span class="filename">tesseract-ocr-deu</span>.
+</p>
+
+<div class="code">cd /home/portal/infoserver-node
+sudo -u portal node --preserve-symlinks ../infoserver-base/tools/crawler.js             # normaler Lauf
+sudo -u portal node --preserve-symlinks ../infoserver-base/tools/crawler.js --full      # Dateien neu auslesen (OCR)
+sudo -u portal node --preserve-symlinks ../infoserver-base/tools/crawler.js --dry-run --verbose
+                                       # nichts schreiben, jede URL und die verworfenen Parameter zeigen</div>
+
+<h3>Systemd-Timer</h3>
+
+<p>
+  Der Crawler läuft alle 30 Minuten (xx:05 und xx:35) als Benutzer <span class="code">portal</span>.
+  Der Timer wird pro Server eingerichtet; ohne ihn bleibt der Index auf dem Stand des letzten Aufrufs.
+</p>
+
+<div class="code">sudo systemctl status infoserver-crawler.timer     # nächster Lauf
+journalctl -u infoserver-crawler -n 20              # Ergebniszeilen der letzten Läufe
+sudo systemctl start infoserver-crawler.service     # sofort einen Lauf starten</div>
+
+<p><span class="filename">/etc/systemd/system/infoserver-crawler.service</span>:</p>
+<div class="code">[Unit]
+Description=Infoserver Volltext-Crawler (is_search_index)
+After=infoserver-node.service postgresql.service
+Requires=infoserver-node.service
+
+[Service]
+Type=oneshot
+User=portal
+WorkingDirectory=/home/portal/infoserver-node
+ExecStart=/usr/bin/node --preserve-symlinks ../infoserver-base/tools/crawler.js
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=1h</div>
+
+<p><span class="filename">/etc/systemd/system/infoserver-crawler.timer</span>:</p>
+<div class="code">[Unit]
+Description=Infoserver Volltext-Crawler alle 30 Minuten
+
+[Timer]
+OnCalendar=*:05,35
+RandomizedDelaySec=60
+Persistent=true
+
+[Install]
+WantedBy=timers.target</div>
+
+<div class="code">sudo systemctl daemon-reload
+sudo systemctl enable --now infoserver-crawler.timer</div>
+
+
+<h3>Suchanfrage-Syntax</h3>
+
+<table class="table_fine">
+  <tr><th>Eingabe</th><th>Bedeutung</th></tr>
+  <tr><td><span class="code">vorstand sitzung</span></td><td>beide Wörter (UND-Verknüpfung)</td></tr>
+  <tr><td><span class="code">"vorstandssitzung april"</span></td><td>exakte Phrase</td></tr>
+  <tr><td><span class="code">vorstand OR sitzung</span></td><td>eines der Wörter</td></tr>
+  <tr><td><span class="code">vorstand -absage</span></td><td>erstes Wort ohne zweites</td></tr>
+</table>
+
+<p>
+  Deutsches Stemming ist eingebaut: „Sitzungen", „Sitzungsprotokoll" werden beim
+  Suchen nach „Sitzung" gefunden.
+</p>

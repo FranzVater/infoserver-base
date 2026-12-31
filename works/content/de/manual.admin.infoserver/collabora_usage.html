@@ -1,0 +1,251 @@
+<h2>Collabora Online: Benutzung</h2>
+
+<p>
+  Collabora Online ermöglicht das Bearbeiten von Office- und ODF-Dokumenten
+  direkt im Browser. Die Dokumente liegen im Cloud-Bereich des Portals und
+  werden ohne externe Software geöffnet.
+</p>
+
+<p>
+  Voraussetzung: Schreibrecht auf den betreffenden Dokumentordner.
+  Für die technische Einrichtung siehe
+  <a href="collabora_setup.html">Collabora Online: Installation und Konfiguration</a>.
+</p>
+
+
+<h3>Dokument öffnen</h3>
+
+<p>
+  Im Cloud-Browser (Prozessor <span class="code">CloudDocTree</span>) erscheint
+  neben jedem unterstützten Dokument ein Menü-Button (&#x22EE;).
+  Ein Klick auf das Menü zeigt den Eintrag <strong>„In Collabora öffnen"</strong>.
+</p>
+
+<p>Unterstützte Dateitypen: <span class="code">.odt</span>,
+  <span class="code">.ods</span>, <span class="code">.docx</span>,
+  <span class="code">.xlsx</span>.</p>
+
+<p>
+  Nach dem Klick öffnet sich die Editor-Seite in einem neuen Tab oder Fenster.
+  Collabora lädt die Datei direkt vom Server — keine lokale Kopie wird erstellt.
+</p>
+
+
+<h3>Editor-Oberfläche</h3>
+
+<p>
+  Die Editor-Seite besteht aus drei Bereichen:
+</p>
+
+<table class="table_fine">
+  <tr>
+    <th>Bereich</th>
+    <th>Inhalt</th>
+  </tr>
+  <tr>
+    <td>Toolbar oben</td>
+    <td>Dateiname, Schaltflächen Herunterladen / Drucken (PDF) / Speichern als,
+      Link „Zurück"</td>
+  </tr>
+  <tr>
+    <td>Linkes Panel</td>
+    <td>Bildergalerie: Bilder aus dem aktuellen Dokumentordner, Upload-Schaltfläche</td>
+  </tr>
+  <tr>
+    <td>Hauptbereich</td>
+    <td>Collabora-iframe mit vollständiger Office-Oberfläche</td>
+  </tr>
+</table>
+
+<p>
+  Das linke Panel lässt sich mit dem Bildersymbol (&#x1F5BC;) in der Toolbar
+  ein- und ausblenden.
+</p>
+
+
+<h3>Speichern</h3>
+
+<p>
+  Collabora speichert automatisch, wenn der Benutzer eine Pause beim Tippen
+  macht (Auto-Save), und endgültig beim Schließen des Editors.
+  Es ist kein manuelles Speichern nötig.
+</p>
+
+<p>
+  Nach jedem Speichern verarbeitet der Server die Datei automatisch:
+  Bilder, die über die Bildergalerie eingefügt wurden, werden in das Dokument
+  eingebettet. Das Dokument auf dem Server ist dadurch jederzeit standalone —
+  auch ohne Verbindung zum Portal lesbar.
+</p>
+
+
+<h3>Bilder einfügen</h3>
+
+<p>
+  Die Bildergalerie im linken Panel zeigt alle Bilder im aktuellen
+  Unterordner des Dokuments. Ein Klick auf ein Bild fügt es an der
+  aktuellen Cursor-Position in das Dokument ein.
+</p>
+
+<p>Neue Bilder hochladen:</p>
+<ol>
+  <li>Schaltfläche „+ Bild hochladen" am unteren Rand des Panels anklicken.</li>
+  <li>Eine oder mehrere Bilddateien auswählen.</li>
+  <li>Die Galerie aktualisiert sich automatisch nach dem Upload.</li>
+  <li>Das neue Bild per Klick in das Dokument einfügen.</li>
+</ol>
+
+<p>
+  Die Galerie zeigt ausschließlich Bilder aus dem Unterordner, in dem das
+  Dokument liegt — nicht aus dem gesamten Dokumentordner. So bleiben
+  Bilder eindeutig dem bearbeiteten Dokument zugeordnet.
+</p>
+
+<div class="info">
+  Collabora verlinkt eingefügte Bilder zunächst auf eine permanente
+  Portal-URL (<span class="code">/node/imgserve?…</span>). Nach dem nächsten
+  Speichern werden diese Links automatisch durch eingebettete Bilder ersetzt.
+  Beim Öffnen des Dokuments in Collabora werden verlinkte Bilder korrekt
+  angezeigt; erst im heruntergeladenen Dokument (vor dem nächsten Speichern)
+  könnten sie fehlen.
+</div>
+
+
+<h3>Herunterladen</h3>
+
+<p>
+  Schaltfläche <strong>„&#x2B07; Herunterladen"</strong> in der Toolbar:
+</p>
+<ol>
+  <li>Der Server speichert die aktuelle Version des Dokuments.</li>
+  <li>Der Browser lädt die Datei mit eingebetteten Bildern herunter.</li>
+</ol>
+
+<p>
+  Das heruntergeladene Dokument ist vollständig standalone:
+  Alle Bilder sind eingebettet, keine externen Referenzen.
+</p>
+
+<div class="info">
+  Zwischen dem Klick und dem Dateidownload liegt eine kurze Wartezeit
+  (~2,5 Sekunden), damit der aktuelle Stand gespeichert wird.
+  Die Schaltfläche zeigt „Speichere…" während der Wartezeit.
+</div>
+
+
+<h3>Als PDF drucken</h3>
+
+<p>
+  Schaltfläche <strong>„&#x1F5A8; Drucken"</strong> in der Toolbar:
+</p>
+<ol>
+  <li>Aktuelle Version wird gespeichert.</li>
+  <li>Collabora konvertiert das Dokument serverseitig in eine PDF-Datei.</li>
+  <li>Das PDF öffnet sich in einem neuen Browser-Tab zum Drucken oder Speichern.</li>
+</ol>
+
+<div class="info">
+  Die nativen Menüpunkte „Datei → Herunterladen" und „Datei → Drucken"
+  innerhalb der Collabora-Oberfläche sind deaktiviert. Download und Druck
+  erfolgen ausschließlich über die Portal-Toolbar oben.
+</div>
+
+
+<h3>Speichern als (Kopie anlegen)</h3>
+
+<p>
+  Über das Kontextmenü (&#x22EE;) einer Datei im Cloud-Browser steht der
+  Eintrag <strong>„Speichern als …"</strong> zur Verfügung.
+  Er legt eine Kopie der Datei unter einem neuen Namen im selben Ordner an.
+</p>
+
+<ol>
+  <li>Kontextmenü der Datei öffnen (&#x22EE;-Button).</li>
+  <li>„Speichern als …" wählen.</li>
+  <li>Im Eingabefeld den neuen Dateinamen eingeben.</li>
+  <li>Die Kopie erscheint sofort in der Dateiliste.</li>
+</ol>
+
+<p>
+  Wird kein Dateiname mit Endung eingegeben, ergänzt der Server die Endung
+  der Originaldatei automatisch. Eine bestehende Datei wird nicht überschrieben.
+</p>
+
+<div class="info">
+  „Speichern als" erzeugt eine neue, unabhängige Kopie der Datei zum
+  Zeitpunkt des Klickens. Spätere Änderungen am Original betreffen die
+  Kopie nicht und umgekehrt.
+</div>
+
+
+<h3>Tastenkürzel (innerhalb Collabora)</h3>
+
+<table class="table_fine">
+  <tr>
+    <th>Kürzel</th>
+    <th>Funktion</th>
+  </tr>
+  <tr>
+    <td><span class="code">Strg+S</span></td>
+    <td>Manuell speichern (sofort auf Server übertragen)</td>
+  </tr>
+  <tr>
+    <td><span class="code">Strg+Z</span></td>
+    <td>Rückgängig</td>
+  </tr>
+  <tr>
+    <td><span class="code">Strg+Y</span></td>
+    <td>Wiederholen</td>
+  </tr>
+  <tr>
+    <td><span class="code">Strg+F</span></td>
+    <td>Suchen</td>
+  </tr>
+</table>
+
+
+<h3>Gleichzeitiges Bearbeiten (Co-Editing)</h3>
+
+<p>
+  Mehrere Benutzer können dasselbe Dokument gleichzeitig öffnen.
+  Collabora synchronisiert alle Änderungen in Echtzeit — jeder Benutzer
+  sieht die Cursors und Markierungen der anderen.
+</p>
+
+<p>
+  So funktioniert es:
+</p>
+<ol>
+  <li>Erster Benutzer öffnet das Dokument — Collabora lädt es und startet
+    eine Editing-Session.</li>
+  <li>Zweiter Benutzer öffnet dieselbe Datei — Collabora erkennt die laufende
+    Session und verbindet sich damit.</li>
+  <li>Alle Benutzer sehen Änderungen der anderen sofort.</li>
+  <li>Beim Speichern schreibt Collabora das gemeinsame Dokument auf den Server.</li>
+</ol>
+
+<div class="info">
+  Co-Editing erfordert keine besonderen Einstellungen.
+  Es genügt, wenn mehrere Benutzer die Datei über das Cloud-Kontextmenü öffnen.
+</div>
+
+
+<h3>Hinweise und Einschränkungen</h3>
+
+<ul>
+  <li>
+    <strong>Session-Laufzeit</strong>: Ein WOPI-Token ist 2 Stunden gültig.
+    Wird das Dokument länger als 2 Stunden geöffnet ohne Interaktion,
+    erscheint beim nächsten Speichern eine Fehlermeldung „Session abgelaufen".
+    Seite neu laden und Datei erneut öffnen.
+  </li>
+  <li>
+    <strong>Makros</strong>: Makros in Office-Dateien werden aus
+    Sicherheitsgründen von Collabora nicht ausgeführt.
+  </li>
+  <li>
+    <strong>Schriftarten</strong>: Nur auf dem Server installierte Schriftarten
+    stehen zur Verfügung. Dokumente mit proprietären Schriftarten können
+    geringfügig abweichend dargestellt werden.
+  </li>
+</ul>

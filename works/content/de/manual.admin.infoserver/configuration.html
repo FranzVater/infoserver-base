@@ -1,0 +1,107 @@
+<h2>Konfiguration (Referenz)</h2>
+
+<p>
+   Die Infoserver-Instanz liest ihre Konfiguration beim Start aus mehreren Dateien.
+   Änderungen an Konfigurationsdateien erfordern einen Neustart des Servers.
+</p>
+
+<div class="info">Datei-basierte Konfigurationen werden nur beim Start des Servers gelesen!</div>
+
+
+<h3>infoserver-node/instance.conf</h3>
+
+<p>Legt fest, welche Instanz der Node.js-Server bedient:</p>
+
+<div class="code">INSTANCE_DIR=/home/portal/#[Variable -id InfoServer.Name]#</div>
+
+<p>Aus diesem Pfad leitet der Server alle weiteren Pfade ab. Die interne Bibliothek
+<span class="code">lib/config.js</span> stellt die Werte als
+<span class="code">config.instanceDir</span> und <span class="code">config.workbase</span>
+bereit. Alternativ kann <span class="code">INSTANCE_DIR</span> auch als Umgebungsvariable
+gesetzt werden.</p>
+
+
+<h3>siteadmin/config/instance</h3>
+
+<p>Instanzspezifische Parameter:</p>
+
+<dl>
+   <dt>PWSalt</dt>
+   <dd>Salt für die Passwort-Hashfunktion. Einmalig festlegen — Änderung macht alle Passwörter ungültig. Ohne gültigen PWSalt startet der Server nicht.</dd>
+   <dt>ThisDomain</dt>
+   <dd>Externer Domainname der Instanz, z.B. <span class="code">#[Variable -id InfoServer.Name]#-darmstadt.de</span></dd>
+   <dt>AdminAccounts</dt>
+   <dd>Kommagetrennte Gruppen-IDs mit vollen Owner-Rechten auf alle Dokumente</dd>
+</dl>
+
+
+<h3>siteadmin/config/server.ini</h3>
+
+<p>
+   Datenbankverbindung, Mail und weitere Einstellungen. Die Datei enthält Passwörter
+   und ist deshalb nicht in der Versionsverwaltung (<span class="code">.gitignore</span>).
+</p>
+
+<div class="code">[Database]
+host     = localhost
+port     = 5432
+database = infoserver
+user     = infoserver
+password = <em>...</em>
+
+[MailServer]
+servers  = smtp.strato.de
+ports    = 587
+username = <em>...</em>
+password = <em>...</em>
+from     = portal@<em>domain</em>
+
+[BackOffice]
+document_store = verwaltung.belege</div>
+
+<p>Node.js-Prozessoren lesen Werte aus <span class="code">server.ini</span> über
+<span class="code">config.serverIni</span> (Pfad zur Datei) oder direkt über
+<span class="code">lib/mailer.js</span> (Mail) und <span class="code">lib/db.js</span>
+(Datenbankverbindung).</p>
+
+
+<h3>siteadmin/config/docs.xml</h3>
+
+<p>Weist URL-Pfadmustern Skin und Page-Template zu. Wird beim Seitenaufbau konsultiert,
+wenn kein abweichender Wert in <span class="code">is_docs</span> oder im URL-Parameter
+angegeben ist. Priorität:</p>
+
+<ol>
+   <li>URL-Parameter</li>
+   <li>Datenbank (<span class="code">is_docs</span>)</li>
+   <li><span class="code">docs.xml</span></li>
+</ol>
+
+<div class="info">
+   Nur ändern wenn ein grundlegend neues URL-Muster oder ein neuer Dokumenttyp
+   hinzukommt. Für einzelne Dokumente den <span class="code">is_docs</span>-Eintrag verwenden.
+</div>
+
+
+<h3>Laufzeit-Konfiguration: is_config</h3>
+
+<p>
+   Konfigurationsparameter, die ohne Server-Neustart änderbar sein sollen,
+   werden in der Tabelle <span class="code">is_config</span> gespeichert
+   (<span class="code">symbol</span>, <span class="code">kind</span>,
+   <span class="code">value</span>, <span class="code">comment</span>).
+   Änderungen sind sofort wirksam.
+</p>
+
+<p>
+   Der Schlüssel setzt sich aus <span class="code">kind</span> und
+   <span class="code">symbol</span> zusammen, z.B. <span class="code">kind='bb_path'</span>
+   und <span class="code">symbol='beleg_speicher'</span> für den Ablagepfad für Belege.
+</p>
+
+<h4>Zugriff in Prozessoren</h4>
+
+<div class="code">const rows = await query(
+   `SELECT symbol, value FROM is_config WHERE kind = 'bb_path'`
+);
+const store = rows.find(r => r.symbol === 'beleg_speicher')?.value;</div>

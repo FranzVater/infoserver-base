@@ -1,0 +1,208 @@
+
+<h2>Externe Kalender einbinden (CalDAV Fetch)</h2>
+
+<p>
+  Das Tool <span class="filename">caldav_fetch.js</span> holt Kalenderdaten von externen CalDAV-Servern
+  (Nextcloud, Posteo u.a.) und schreibt sie als ICS-Dateien in das lokale Kalenderverzeichnis des Servers.
+  Von dort werden sie durch den Prozessor <span class="code">RemoteCalendar</span> auf Portalseiten angezeigt.
+</p>
+
+
+<h3>Dateien</h3>
+
+<table class="table-fine">
+  <tr>
+    <th>Datei</th>
+    <th>Zweck</th>
+  </tr>
+  <tr>
+    <td><span class="filename">infoserver-base/tools/caldav_fetch.js</span></td>
+    <td>Fetch-Script (Node.js) — manuell oder per Cron ausführen</td>
+  </tr>
+  <tr>
+    <td><span class="filename">siteadmin/config/caldav_fetch.ini</span></td>
+    <td>Instanz-Konfiguration: Kalender, URLs, Zugangsdaten</td>
+  </tr>
+  <tr>
+    <td><span class="filename">works/content/de/calendars/{name}.ics</span></td>
+    <td>Erzeugte ICS-Dateien (Laufzeit-Daten, nicht in git)</td>
+  </tr>
+  <tr>
+    <td><span class="filename">processors/RemoteCalendar.js</span></td>
+    <td>Prozessor zur Anzeige im Portal</td>
+  </tr>
+</table>
+
+
+<h3>Konfiguration</h3>
+
+<p>
+  Die Konfiguration liegt in <span class="filename">siteadmin/config/caldav_fetch.ini</span>.
+  Für jeden zu holenden Kalender gibt es einen eigenen Abschnitt <span class="code">[Calendar.Name]</span>:
+</p>
+
+<div class="code"><pre>[Calendar.mein_kalender]
+name     = mein_kalender
+url      = https://cloud.example.org/remote.php/dav/calendars/user/kalender/
+user     = meinuser
+password = meinpasswort
+enabled  = 1</pre></div>
+
+<p>
+  Der Wert von <span class="code">name</span> bestimmt den Dateinamen der erzeugten ICS-Datei:
+  <span class="filename">works/content/de/calendars/{name}.ics</span>.
+</p>
+
+<p>
+  Mit <span class="code">enabled = 0</span> kann ein Kalender vorübergehend deaktiviert werden.
+</p>
+
+<p>
+  Optional kann im Abschnitt <span class="code">[Global]</span> ein abweichendes Zielverzeichnis
+  angegeben werden:
+</p>
+
+<div class="code"><pre>[Global]
+caldir = /home/portal/#[Variable -id InfoServer.Name]#/works/content/de/calendars</pre></div>
+
+
+<h4>URL-Schema der Anbieter</h4>
+
+<table class="table-fine">
+  <tr>
+    <th>Anbieter</th>
+    <th>URL-Format</th>
+    <th>Port</th>
+  </tr>
+  <tr>
+    <td>Nextcloud</td>
+    <td><span class="code">https://{host}/remote.php/dav/calendars/{user}/{kalender}/</span></td>
+    <td>443</td>
+  </tr>
+  <tr>
+    <td>Posteo</td>
+    <td><span class="code">https://posteo.de:8443/calendars/{user@posteo.de}/{kalender}/</span></td>
+    <td>8443</td>
+  </tr>
+</table>
+
+<p>
+  Der Kalender-Name bei Nextcloud ist der interne Slug — in der Nextcloud-Kalenderansicht
+  unter „Link kopieren" zu finden. Bei Posteo lautet der Standard-Kalender meist
+  <span class="code">default</span>.
+</p>
+
+<div class="info">
+  Die Zugangsdaten werden im Klartext in der INI-Datei gespeichert.
+  <span class="filename">caldav_fetch.ini</span> ist in der Versionsverwaltung
+  ausgeschlossen (<span class="code">.gitignore</span>).
+</div>
+
+
+<h3>Manueller Aufruf</h3>
+
+<p>
+  Das Script findet die Instanz über <span class="filename">instance.conf</span> im Verzeichnis
+  <span class="filename">infoserver-node</span> und wird deshalb von dort aus gestartet:
+</p>
+
+<div class="code"><pre>cd /home/portal/infoserver-node
+sudo -u portal node --preserve-symlinks ../infoserver-base/tools/caldav_fetch.js</pre></div>
+
+<p>Mit <span class="code">--dryrun</span> werden keine Dateien geschrieben — nur Ablauf und Ergebnis geprüft:</p>
+
+<div class="code">sudo -u portal node --preserve-symlinks ../infoserver-base/tools/caldav_fetch.js --dryrun</div>
+
+
+<h3>Automatischer Aufruf (Cron)</h3>
+
+<p>
+  Um die Kalenderdaten stündlich zu aktualisieren, folgenden Crontab-Eintrag für den
+  Benutzer <span class="code">portal</span> anlegen:
+</p>
+
+<div class="code">crontab -u portal -e</div>
+
+<div class="code"><pre>15 * * * *  cd /home/portal/infoserver-node &amp;&amp; node --preserve-symlinks ../infoserver-base/tools/caldav_fetch.js \
+            >> /home/portal/#[Variable -id InfoServer.Name]#/log/caldav_fetch.log 2>&1</pre></div>
+
+<p>
+  Das Log kann mit <span class="code">tail -f /home/portal/#[Variable -id InfoServer.Name]#/log/caldav_fetch.log</span>
+  verfolgt werden.
+</p>
+
+
+<h3>Einbindung in eine Portalseite</h3>
+
+<p>
+  Der Prozessor <span class="code">RemoteCalendar</span> liest die ICS-Datei und zeigt
+  die bevorstehenden Termine als Liste an:
+</p>
+
+<div class="code">#[RemoteCalendar -id mein_kalender]#</div>
+
+<h4>Parameter</h4>
+
+<table class="table-fine">
+  <tr>
+    <th>Parameter</th>
+    <th>Standard</th>
+    <th>Bedeutung</th>
+  </tr>
+  <tr>
+    <td><span class="code">-id</span></td>
+    <td>—</td>
+    <td>Name des Kalenders (= Dateiname ohne .ics), <strong>Pflichtfeld</strong></td>
+  </tr>
+  <tr>
+    <td><span class="code">-days</span></td>
+    <td>90</td>
+    <td>Wie viele Tage in die Zukunft angezeigt werden</td>
+  </tr>
+  <tr>
+    <td><span class="code">-max</span></td>
+    <td>50</td>
+    <td>Maximale Anzahl angezeigter Termine</td>
+  </tr>
+  <tr>
+    <td><span class="code">-past</span></td>
+    <td>0</td>
+    <td>Auf <span class="code">1</span> setzen um auch vergangene Termine anzuzeigen</td>
+  </tr>
+</table>
+
+
+<h3>Fehlersuche</h3>
+
+<table class="table-fine">
+  <tr>
+    <th>Problem</th>
+    <th>Ursache / Lösung</th>
+  </tr>
+  <tr>
+    <td>HTTP 401</td>
+    <td>Benutzername oder Passwort falsch. Zugangsdaten in der INI-Datei prüfen.</td>
+  </tr>
+  <tr>
+    <td>HTTP 404</td>
+    <td>Kalender-URL falsch. URL direkt im Browser oder mit <span class="code">curl -u user:pass URL</span> prüfen.</td>
+  </tr>
+  <tr>
+    <td>HTTP 403</td>
+    <td>Benutzer hat keine Leserechte auf den Kalender.</td>
+  </tr>
+  <tr>
+    <td>0 VEVENTs found</td>
+    <td>
+      Der Zeitbereich-Filter schließt alle Ereignisse aus, oder der Kalender ist leer.
+      Das Script holt Ereignisse von vor einem Jahr bis in zwei Jahre.
+    </td>
+  </tr>
+  <tr>
+    <td>„Kalender nicht gefunden"</td>
+    <td>
+      ICS-Datei wurde noch nicht erzeugt. Einmal manuell
+      <span class="code">caldav_fetch.js</span> ausführen.
+    </td>
+  </tr>
+</table>

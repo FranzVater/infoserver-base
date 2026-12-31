@@ -1,0 +1,83 @@
+<h2>Modul: Mitglieder (infoserver-mod-members)</h2>
+
+<p>
+  Die Mitgliederverwaltung einer Genossenschaft: Mitglieder mit Status, Mitgliedsnummer, Anteilen und den
+  Daten zu Antrag, Aufnahme, Kündigung und Austritt; Listen der Mitglieder (auch als E-Mail-Liste für ein
+  Mail-Programm) und ein Formular je Mitglied. Ein Mitglied ist eine Person aus
+  <span class="code">is_persons</span> mit einem Eintrag in <span class="code">members</span>.
+</p>
+
+<h3>Modul infoserver-mod-members</h3>
+
+<p>
+  Die Mitgliederverwaltung ist ein Modul (<a href="mod_concept.html">Modul-Konzept</a>). Eine Instanz bekommt sie über
+  einen Eintrag in ihrer <span class="filename">modules.json</span>; <span class="filename">deploy.sh</span> ruft dann
+  das <span class="filename">install.sh</span> des Moduls auf.
+</p>
+
+<pre>{
+  "name": "infoserver-mod-members",
+  "repo": "https://github.com/FranzVater/infoserver-mod-members.git",
+  "version": "main",
+  "params": { "group-id": "2005000" }
+}</pre>
+
+<table class="list">
+  <tr><th>Parameter</th><th>Bedeutung</th></tr>
+  <tr><td><span class="code">group-id</span></td><td>Gruppe, die die Mitglieder verwaltet: owner, publisher, contribute
+      und audience der Seiten, <span class="code">read</span> der Abfrage. Standard 2005000 (Portal-Admins).</td></tr>
+</table>
+
+<p>Von Hand, aus dem Modulverzeichnis:</p>
+<pre>./install.sh --instance /home/portal/&lt;instanz&gt; [--group-id 2005000] [--no-restart]</pre>
+
+<p><span class="filename">install.sh</span>:</p>
+<ol>
+  <li>verlinkt <span class="code">MitgliederListe</span>, <span class="code">MembersEditForm</span> und
+      <span class="code">MaxMemberNumber</span> nach infoserver-base,</li>
+  <li>legt die Tabellen <span class="code">members</span> und <span class="code">memberstatus</span> an, wenn sie fehlen
+      (<span class="filename">schema/install.sql</span>), und trägt die Prozessoren und die Status-Werte ein
+      (<span class="filename">schema/seed.sql</span>),</li>
+  <li>trägt die beiden Seiten in <span class="code">is_docs</span> und die Abfrage <span class="code">Mitglieder</span>
+      in <span class="code">is_queries</span> ein (<span class="filename">schema/instance.sql.tpl</span>),</li>
+  <li>kopiert die Seiten <span class="filename">portal.admin.members</span> und
+      <span class="filename">portal.admin.members.edit</span> in die Instanz,</li>
+  <li>startet den Server neu (nicht mit <span class="code">--no-restart</span>).</li>
+</ol>
+<p>Vorhandene Tabellen, Einträge und Seiten bleiben unverändert; <span class="filename">install.sh</span> darf deshalb
+   bei jedem Deploy laufen. <span class="code">--uninstall</span> entfernt nur die Symlinks;
+   <span class="filename">schema/uninstall.sql</span> löscht auch die Mitgliedsdaten.</p>
+
+<h3>Prozessoren</h3>
+
+<table class="list">
+  <tr><th>Prozessor</th><th>Aufgabe</th></tr>
+  <tr><td><span class="code">MitgliederListe</span></td><td>Liste über die Abfrage <span class="code">-query</span>
+      (Standard <span class="code">Mitglieder</span>), gefiltert nach <span class="code">-status</span> (kommagetrennt,
+      Standard <span class="code">Aktiv,Beantragt,Gekuendigt</span>). Spalten mit <span class="code">-colN</span> /
+      <span class="code">-colnameN</span>, <span class="code">-sort</span>, <span class="code">-linesperpage</span>,
+      <span class="code">-tabletitle</span>; <span class="code">-output email</span> gibt nur die Adressen der ersten
+      Spalte aus.</td></tr>
+  <tr><td><span class="code">MembersEditForm</span></td><td>Formular für ein Mitglied (<span class="code">?id=&lt;pid&gt;</span>):
+      anlegen, ändern, löschen.</td></tr>
+  <tr><td><span class="code">MaxMemberNumber</span></td><td>Höchste vergebene Mitgliedsnummer (Hilfe beim Anlegen).</td></tr>
+</table>
+
+<h3>Rechte</h3>
+
+<ul>
+  <li>Alle drei Prozessoren zeigen nur etwas mit dem Privileg <span class="code">group_admin</span>; sie zeigen
+      Personendaten aller Mitglieder.</li>
+  <li>Die Seiten sieht nur die Gruppe <span class="code">group-id</span>.</li>
+</ul>
+
+<h3>Tabellen</h3>
+
+<table class="list">
+  <tr><th>Tabelle</th><th>Inhalt</th></tr>
+  <tr><td><span class="code">members</span></td><td>Je Mitglied: <span class="code">pid</span> (Person), Status,
+      Mitgliedsnummer, Antrag, Aufnahme (Datum, Gremium), Eintritt, Kündigung, Austritt, Anteile (Pflicht-, WBZ-,
+      weitere, gekündigte, mit Beträgen), Anrede für Briefe, investierend, Notiz.</td></tr>
+  <tr><td><span class="code">memberstatus</span></td><td>Status-Werte: 1 Aktiv, 2 Beantragt, 3 Gekuendigt, 4 Ehemalig,
+      5 Verstorben, 6 Ausgeschlossen.</td></tr>
+</table>

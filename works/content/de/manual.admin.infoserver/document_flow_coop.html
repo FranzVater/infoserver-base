@@ -1,0 +1,156 @@
+<h2>Ablauf eines Seitenaufrufs</h2>
+
+<p>
+  Dieser Abschnitt beschreibt, wie eine Anfrage vom Browser bis zur fertigen
+  HTML-Antwort verarbeitet wird.
+</p>
+
+
+<h3>Überblick</h3>
+
+<p>
+  Alle Anfragen laufen über Apache (Port 443, HTTPS) als Reverse-Proxy zu
+  Fastify (Node.js, Port 3001). Fastify registriert feste Routen in
+  <span class="filename">server.js</span>; die wichtigsten:
+</p>
+
+<table border="0" cellspacing="0" cellpadding="4" style="border-collapse:collapse;margin-bottom:1em">
+  <tr style="background:#f0f0f0">
+    <th style="text-align:left;padding:4px 12px 4px 4px;border-bottom:2px solid #ccc">Route</th>
+    <th style="text-align:left;padding:4px 4px 4px 4px;border-bottom:2px solid #ccc">Funktion</th>
+  </tr>
+  <tr><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">/coop/works/:lang/wikipage/:docdir/:docfile</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Normale Wiki-Seite (GET + POST)</td></tr>
+  <tr><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">/coop/public/:lang/pages/:docdir/:docfile</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Öffentliche/Login-Seiten</td></tr>
+  <tr><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">/node/login</span>, <span class="code">/node/logout</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Anmeldung / Abmeldung</td></tr>
+  <tr><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">/ajax/v1.0/*</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">JSON-API (Protokolle, Issues, Threads, Comlogs, Belege)</td></tr>
+  <tr><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">/node/files/*</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Datei-Upload, -Umbenennung, -Löschung</td></tr>
+  <tr><td style="padding:3px 12px 3px 4px"><span class="code">/node/ical/events</span></td><td style="padding:3px 4px 3px 4px">iCal-Export</td></tr>
+</table>
+
+
+<h3>Ablauf: Wiki-Seite</h3>
+
+<p>
+  Für eine Anfrage an
+  <span class="code">/coop/works/de/wikipage/&lt;docdir&gt;/&lt;docfile&gt;</span>:
+</p>
+
+<ol>
+  <li>
+    <strong>Session lesen</strong>: <span class="code">handleRequest()</span> liest
+    den Cookie <span class="code">SID</span> via <span class="code">parseSidCookie()</span>
+    und lädt die Session aus der Datenbank (<span class="code">is_sessions</span>)
+    via <span class="code">readSession()</span>.
+    Bei gültiger Session wird der Browser-Cookie sofort erneuert (Rolling Window —
+    verhindert, dass der Cookie abläuft solange die DB-Session noch aktiv ist).
+  </li>
+  <li>
+    <strong>Context aufbauen</strong>: <span class="code">buildCtx()</span>
+    erzeugt das <span class="code">ctx</span>-Objekt mit allen Parametern der Anfrage:
+    <span class="code">lang</span>, <span class="code">docdir</span>,
+    <span class="code">docfile</span>, <span class="code">params</span> (URL + Body),
+    <span class="code">session</span>, <span class="code">sid</span>,
+    <span class="code">url</span>, <span class="code">suffix</span>.
+  </li>
+  <li>
+    <strong>Initialisierung</strong>: <span class="code">wikipage.init(ctx)</span>
+    (<span class="filename">ct/wikipage.js</span>):
+    <ul>
+      <li>Liest den <span class="code">is_docs</span>-Eintrag für
+        <span class="code">works/de/&lt;docdir&gt;</span> (Titel, Skin,
+        Page-Template, Audience)</li>
+      <li>Bestimmt Skin und Page-Template (Priorität: URL-Parameter → is_docs →
+        docs.xml → Defaults)</li>
+      <li>Lädt Kontext-Datei (<span class="filename">context.&lt;name&gt;</span>)
+        falls vorhanden</li>
+      <li>Prüft Zugriffsrechte via <span class="code">checkAccess()</span>:
+        vergleicht <span class="code">is_docs.audience</span> mit
+        <span class="code">ctx.session.privileges</span></li>
+      <li>Gibt <span class="code">'nosession'</span>,
+        <span class="code">'nopermission'</span> oder
+        <span class="code">'ok'</span> zurück</li>
+    </ul>
+  </li>
+  <li>
+    <strong>Zugriffscheck</strong>: Bei <span class="code">'nosession'</span>
+    → Redirect zur Login-Seite; bei <span class="code">'nopermission'</span>
+    → Redirect zur Fehlerseite.
+  </li>
+  <li>
+    <strong>Seitenaufbau</strong>: <span class="code">wikipage.create(ctx)</span>:
+    <ol>
+      <li>Liest die HTML-Datei aus dem Dateisystem
+        (<span class="filename">works/de/&lt;docdir&gt;/&lt;docfile&gt;</span>)</li>
+      <li>Ruft <span class="code">expandCommands(content, ctx)</span> auf:
+        verarbeitet alle <span class="code">#[ProzessorName args]#</span>-Tags
+        im Inhalt — lädt Prozessoren dynamisch aus
+        <span class="filename">processors/</span> und ruft ihre
+        <span class="code">expand()</span>-Funktion auf</li>
+      <li>Setzt das Ergebnis als <span class="code">ctx.fragments.Content</span></li>
+      <li>Liest das Page-Template (z.B.
+        <span class="filename">skin.site/skin/pt_wiki_1.html</span>)</li>
+      <li>Ruft <span class="code">expandCommands(pageTemplate, ctx)</span> auf
+        — bettet Content und weitere Fragmente ins Template ein</li>
+    </ol>
+  </li>
+  <li>
+    <strong>Antwort</strong>: Fertige HTML-Seite wird mit
+    <span class="code">Content-Type: text/html; charset=utf-8</span> gesendet.
+  </li>
+</ol>
+
+
+<h3>Prozessoren</h3>
+
+<p>
+  Prozessoren sind JavaScript-Module in
+  <span class="filename">infoserver-base/processors/</span>
+  (sowie per Symlink eingebundene Modul-Prozessoren).
+  Sie werden über <span class="code">#&#91;ProzessorName -param wert]#</span>-Platzhalter
+  in HTML-Dateien oder Page-Templates aufgerufen.
+</p>
+
+<p>
+  <span class="code">expandCommands()</span> in
+  <span class="filename">lib/expand.js</span> parst diese Platzhalter, importiert den
+  Prozessor dynamisch (<span class="code">import()</span>) und ruft seine
+  <span class="code">expand(args, ctx)</span>-Funktion auf. Das Ergebnis
+  ersetzt den Platzhalter.
+</p>
+
+
+<h3>Editor-Modus</h3>
+
+<p>
+  Wenn der URL-Parameter <span class="code">editor=rich</span> oder
+  <span class="code">editor=source</span> gesetzt ist und die Session
+  Schreibrecht hat (<span class="code">permissions &amp; 6</span>),
+  wird statt des normalen Page-Templates das Editor-Template
+  (<span class="code">pt_wiki_1_edit.html</span>) geladen.
+  Beim Speichern (POST mit <span class="code">editorInput</span>) schreibt
+  der Server die Datei und leitet zurück in den Editor.
+</p>
+
+
+<h3>Crawler-Bypass</h3>
+
+<p>
+  Der URL-Parameter <span class="code">noauth=&lt;token&gt;</span> ermöglicht
+  lesenden Zugriff ohne Session — für den PDF-Export, der die Seite intern abruft.
+  Der Token wird bei jedem Serverstart neu erzeugt (<span class="code">config.noauthToken</span>)
+  und nach <span class="filename">tmp/noauth</span> der Instanz geschrieben.
+  Der Volltext-Crawler nutzt ihn nicht, er ruft die Seiten mit eigenen Sessions des Kontos
+  <span class="code">crawler</span> ab.
+</p>
+
+
+<h3>AJAX-Routen</h3>
+
+<p>
+  Routen unter <span class="code">/ajax/v1.0/*</span> liefern JSON und folgen
+  REST-Konventionen (GET/PUT/POST/PATCH/DELETE). Jede Route prüft zunächst
+  Session und Basisrecht über <span class="code">ajaxGate()</span> gegen einen
+  <span class="code">is_docs</span>-Eintrag (z.B.
+  <span class="code">data/minutes</span>). Die eigentliche Logik liegt in
+  <span class="filename">lib/ajax/&lt;resource&gt;.js</span>.
+</p>

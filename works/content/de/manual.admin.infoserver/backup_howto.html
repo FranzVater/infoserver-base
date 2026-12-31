@@ -1,0 +1,93 @@
+<h2>Server Backup</h2>
+
+<p>In neueren Verträgen (KVM) bietet Strato keinen automatischen Backup mehr an.
+Eine Backup-Lösung muss also komplett selbst realisiert werden.
+Eine Neuinstallation (Restore) erfordert immer eine externe Sicherung.
+</p>
+
+<h3>Szenarien</h3>
+
+<h4>"Zerstörung" des Servers durch einen Fehler oder Hackerangriff</h4>
+
+<p>
+   Wenn der Server nicht mehr über den SSH-Zugang erreicht werden kann er nur noch neu aufgesetzt werden.
+</p>
+
+
+<h4>Verlust von Daten</h4>
+
+<p>
+   Wenn der Server noch erreichbar ist, aber einzelne Dateien oder Datenbanken zerstört wurden kann man
+   nur eine eigene Sicherung einspielen.
+   Alle Änderungen nach dem letzten Backup sind verloren.
+</p>
+
+
+<h3>Konzept: Täglicher externer Backup</h3>
+
+<p>
+   Der eigene externe Backup rettet die einzelnen Dateien und Daten gezielt.
+</p>
+
+<p>
+   Dabei werden auch Änderungen zwischen 2 Backups gesichert. Eine einzelne Datei kann mit unterschiedlichem Inhalt
+   mehrfach gesichert sein weil ihr jeweiliger Zustand zum Zeitpunkt eines Backups erfasst wird.
+</p>
+
+<h4>Realisierung</h4>
+
+<p>
+   Ein externer Rechner greift zeitgesteuert über SSH auf den Server zu und führt dort Kommandos, z.B. zum Export
+   der Datenbanken aus.
+</p>
+<p>
+   Danach lädt er über <span class="code">rsync</span> alle relevanten Ordner und Dateien herunter und sichert so den
+   aktuellen Datenbestand des Servers. Es wird immer der aktuelle Stand gesichert (current).
+</p>
+
+<p>
+   Nach dem Herunterladen wird der Inhalt jeder Datei mit ihrem Inhalt zum letzten Backupzeitpunkt verglichen. Geänderte Dateien und
+   Dateien, die seit dem letzten Backup gelöscht wurden werden in einem "Backstep"-Ordner gesichert.
+</p>
+
+<p>
+   Der "Backstep"-Ordner enthält auch Informationen darüber, wie aus dem aktuellen Stand ein älterer Stand erzeugt werden kann.
+</p>
+
+<p>
+   Im Extremfall ändert sich eine Datei täglich. Diese Datei wird dann in jedem "Backstep"-Ordner in der jeweils aktuellen
+   Fassung gespeichert.
+</p>
+
+<h5>Vorteile des Konzepts</h5>
+
+
+<ul>
+   <li>Die Daten werden heruntergeladen und sind dort nicht mehr vom Zustand des Servers abhängig.</li>
+   <li>Daten können logisch gesichert werden, nicht als "rohes" Abbild. Speziell bei Datenbankinhalten kann das entscheidend sein.</li>
+   <li>Geänderte Dateien werden in (fast) allen ihren Ständen gesichert.</li>
+   <li>Aus den "Backsteps" kann in Grenzen eine Änderungshistorie einer jeden Datei abgeleitet werden</li>
+   <li>
+      Jede einzelne Datei kann jederzeit auf einen beliebigen Zustand zurückgesetzt werden, vorausgesetzt dieser Zustand
+      wurde zu einem Backupzeitpunkt erfasst.
+   </li>
+   <li>Der Verlust einer einzelnen Datei erfordert nicht das Einspielen eines kompletten alten Server-Zustands.</li>
+   <li>
+      Die Sicherung über <span class="code">rsync</span> ist sehr effizient und stört den regulären Serverbetrieb kaum.
+      Die Weiterverarbeitung der gesicherten Daten erfolgt bereits auf dem externen Backup-System.
+   </li>
+</ul>
+
+<h5>Restore</h5>
+
+<p>
+   In der Regel wird es nicht notwendig sein, einen sehr alten Stand des Servers wieder herzustellen. Falls doch geht man
+   vom letzten Stand ("current") aus und wendet, beginnend mit dem letzten, nacheinander alle "Backsteps" an, bis man
+   den gewünschten Zustand erreicht hat.
+</p>
+
+<h5>Level 2 Backup</h5>
+
+<p>
+   Der Datenbestand des Backup-Systems kann wiederum auf externen Datenträgern gesichert werden.
+</p>

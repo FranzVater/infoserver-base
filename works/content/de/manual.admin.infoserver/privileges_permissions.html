@@ -1,0 +1,97 @@
+      <h2>Privilegien und Zugriffsrechte</h2>
+
+      <h3>Rechte im Portal</h3>
+      <div>Bestimmte Personen erhalten Rechte für zentrale Bestandteile des Portals</div>
+      <ul>
+         <li>Anlegen und Verwaltung von Gruppen (GroupAdmin)</li>
+         <li>Aufnahme und Verwaltung von Portal-Mitgliedern (PortalMemberAdmin)</li>
+      </ul>
+
+
+      <h3>Rechte in Gruppen</h3>
+      <div>Jede Person, die Mitglied einer Gruppe ist bekommt von dieser Rechte (Privilegien) verliehen.
+      Die Gruppe vergibt (vorerst) nur Administratorrechte. </div>
+      <div>Zugehörige Frage: Was darf die Person innerhalb der Gruppe?</div>
+      <ul>
+         <li>Administration von Gruppenmitgliedern (GroupMemberAdmin)</li>
+         <li>Administration von Peergroups (PeergroupAdmin)</li>
+         <li>Administration von wiki-Seiten (WikiAdmin)</li>
+         <li>Administration von tracking-Seiten (IssueAdmin)</li>
+         <li>Administration von forum-Seiten (ForumAdmin)</li>
+         <li>Anlegen neuer Bereiche (AreaCreate)</li>
+         <li>Administration von Bereichen (AreaAdmin)</li>
+      </ul>            
+
+      <h3>Rechte in Peergroups</h3>
+      <div>Zugriffsrechte werden für Areas vergeben, vorerst nicht für Peergroups.</div>
+      <div>Zugehörige Frage: Welche Person, Gruppe oder Gruppenmitglied darf was innerhalb dieser Peergroup?</div>
+      <ul>
+         <li>Administration dieser Peergroup</li>
+      </ul>            
+      
+      <h3>Rechte in Areas</h3>
+      <div>Beim Anlegen eines Bereichs wird vom anlegenden Area-Admin festgelegt, welche Gruppen und/oder Personen welche Rechte in dem Bereich haben sollen.
+      Z.B. kann festgelegt werden, dass die agX schreiben darf, der vorstand aber nur lesen.
+      Rechte können an Personen, Gruppen und Gruppenmitglieder vergeben werden.
+      </div>
+      <div>Zugehörige Frage: Welche Person, Gruppe oder Gruppenmitglied darf was innerhalb dieses Bereichs und seiner Dokumente?</div>
+      <ul>
+         <li>Administration dieses Bereichs</li>
+         <li>Administration von wiki-Seiten</li>
+         <li>Administration von tracking-Seiten</li>
+         <li>Administration von forum-Seiten</li>
+         <li>Administration von wiki-Bereichen</li>
+         <li>Administration von tracking-Bereichen</li>
+         <li>Administration von forum-Bereichen</li>
+         <li>Schreiben von wiki-Seiten</li>
+         <li>Schreiben von tracking-Seiten</li>
+         <li>Schreiben von forum-Seiten</li>
+      </ul>            
+
+      <h3>Rechte in Dokumenten</h3>
+      <div>Jedem Dokument wird mitgegeben, welche <span class="underlined">Peergroups</span> welche Rechte bezüglich des Dokuments erhalten.
+      Die Rechte können mit glob-Pattern an bestimmte Einzeldateien gebunden werden. Default ist "*".
+      Zugriff auf die unterschiedlichen Aspekte (wiki, issue, forum) kann über diese Patterns ebenfalls geregelt werden.
+      </div>
+      <ul>
+         <li>Die Rechte werden in der Form: {pattern;accesscode;peergroup} definiert.</li>
+         <li>mit einem "*"-Zeichen vor dem Namen der Peergroup werden die Einzelmitglieder der Peergroup gemeint</li>
+         <li>Wenn (peergroup==group &amp;&amp; kein "*"-Zeichen vor der peergroup steht), gelten die Rechte der Person innerhalb der Gruppe</li>
+         <li>Wenn (peergroup==group &amp;&amp; ein "*"-Zeichen vor der peergroup steht), gelten die Rechte für alle Mitglieder der Peergroup</li>      
+      </ul>
+
+      <div>Rechte sind:</div>
+      <ul>
+         <li>administration (löschen)</li>
+         <li>beitragen (schreiben+upload)</li>
+         <li>lesen</li>
+      </ul>            
+
+   <h3>Zusammenfassung von Rechten</h3>
+   <ul>
+      Rechte in Gruppen
+   </ul>
+  
+  <h3>Auswertung der Rechte</h3>
+  <h4>Welche Dokumente darf der User sehen?</h4>
+  <ol>
+     <li>Welchen peergroups gehört er an? 
+        <ol>
+           <li><span class="code">lappend myPeergroups $userID</span></li>
+           <li>Liste aller Gruppen, in denen userID Mitglied ist: <span class="code">lappend myPeergroups $groupID</span></li>
+           <li>In allen Peergroups nach userID und einer der o.g. Groups suchen. Bei Treffer: <span class="code">lappend myPeergroups $peergroupID</span></li>
+        </ol>
+     </li>   
+
+     <li>In welchen areas hat eine seiner peergroups Leserecht? 
+        <ol>
+           <li>Alle aras scannen: jeweils Access-Datei auswerten: Ist eine der peergroups mit Leserechten vetreten? : <span class="code">lappend myAreas $area</span></li>
+        </ol>
+     </li>   
+
+     <li>Alle Dokumente in $myAreas nach Typ scannen und entsprechende Listen zur Weiterverarbeitung (myWiki, myIssues, usw)</li>   
+
+  </ol>
+  
+  
+  

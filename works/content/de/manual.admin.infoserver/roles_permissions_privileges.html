@@ -1,0 +1,285 @@
+<h2>Rollen, Permissions und Privileges</h2>
+
+<p>
+  Das Zugriffskontrollsystem des InfoServers verwendet drei klar getrennte Konzepte:
+  <em>Privileges</em>, <em>Rollen</em> und <em>Permissions</em>.
+</p>
+
+<table border="0" cellspacing="0" cellpadding="4" style="border-collapse:collapse;margin-bottom:1em">
+  <tr style="background:#f0f0f0">
+    <th style="text-align:left;padding:4px 12px 4px 4px;border-bottom:2px solid #ccc">Konzept</th>
+    <th style="text-align:left;padding:4px 12px 4px 4px;border-bottom:2px solid #ccc">Darstellung</th>
+    <th style="text-align:left;padding:4px 12px 4px 4px;border-bottom:2px solid #ccc">Bezugsebene</th>
+    <th style="text-align:left;padding:4px 4px 4px 4px;border-bottom:2px solid #ccc">Beispiel</th>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><strong>Privilege</strong></td>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd">Symbolischer Name (String)</td>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd">Benutzer / Session — systemweit</td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd"><span class="code">content_admin</span>, <span class="code">group_admin</span></td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><strong>Rolle</strong></td>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd">Spalte in <span class="code">is_docs</span> mit einer Gruppen-ID</td>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd">Dokument — pro Request berechnet</td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd"><span class="code">audience</span>, <span class="code">publisher</span>, <span class="code">owner</span></td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px"><strong>Permission</strong></td>
+    <td style="padding:3px 12px 3px 4px">Ganzzahliger Bitmask</td>
+    <td style="padding:3px 12px 3px 4px">Ergebnis von <span class="code">checkAccess()</span></td>
+    <td style="padding:3px 4px 3px 4px"><span class="code">ctx.permissions &amp; 2</span> → Schreibrecht</td>
+  </tr>
+</table>
+
+
+<h3>Privileges</h3>
+
+<p>
+  Privileges sind globale Rechte, die einem Benutzer oder einer Gruppe zugewiesen werden
+  und unabhängig vom aufgerufenen Dokument gelten.
+  Sie werden als <span class="code">text[]</span> in
+  <span class="code">is_users.privileges</span> und
+  <span class="code">is_usergroups.privileges</span> gespeichert.
+</p>
+
+<p>
+  Beim Login aggregiert <span class="code">createSession()</span> die Privileges des
+  Benutzers und aller seiner Gruppen und speichert sie als Leerzeichen-getrennten
+  String in <span class="code">is_sessions.privileges</span>. In der Session stehen
+  sie als Array bereit:
+</p>
+
+<div class="code">ctx.session.privileges  // z.B. ['content_admin', 'group_admin']
+</div>
+
+<p>Prüfung im Prozessor-Code:</p>
+
+<div class="code">if (ctx.session?.privileges?.includes('content_admin')) {
+    // globale Admin-Aktion erlaubt
+}
+</div>
+
+<p>
+  Volle Rechte auf alle Dokumente gibt kein Privileg, sondern die Mitgliedschaft in einer der
+  <span class="code">ADMIN_GROUPS</span> (<span class="code">adminAccounts</span> in der Konfiguration,
+  Vorgabe 2005000 portal.admins). Welche Privilegien es gibt und welcher Code sie prüft, steht in der
+  <a href="funktionsuebersicht.html">Funktionsübersicht</a>. Ein Privileg, das kein Code prüft,
+  wirkt nicht; neue Privilegien deshalb erst zusammen mit ihrer Prüfung anlegen.
+</p>
+
+<p>Wichtige Privileges:</p>
+
+<ul>
+  <li><span class="code">content_admin</span> — Globaler Inhaltsverwalter</li>
+  <li><span class="code">group_admin</span> — Benutzer, Personen, Benutzergruppen und PeerGroups anlegen
+      und bearbeiten, dabei auch Privilegien vergeben (jedes, auch <span class="code">content_admin</span>)</li>
+  <li><span class="code">may_remove_persons</span> — Personen löschen (zusammen mit <span class="code">group_admin</span>;
+      löscht auch Login und Gruppenmitgliedschaften)</li>
+  <li><span class="code">admin_person_filters</span> — Filter-Presets der Personenauswahl anlegen und löschen
+      (siehe „Feature: Personenauswahl nach Tags“)</li>
+</ul>
+
+
+<h3>Rollen und is_docs</h3>
+
+<p>
+  In <span class="code">is_docs</span> ist pro Dokument für jede Rolle eine Gruppen-ID
+  eingetragen. Ein Benutzer hat eine Rolle an einem Dokument, wenn er Mitglied der
+  entsprechenden Gruppe ist.
+</p>
+
+<table border="0" cellspacing="0" cellpadding="4" style="border-collapse:collapse;margin-bottom:1em">
+  <tr style="background:#f0f0f0">
+    <th style="text-align:left;padding:4px 12px 4px 4px;border-bottom:2px solid #ccc">Spalte in is_docs</th>
+    <th style="text-align:left;padding:4px 4px 4px 4px;border-bottom:2px solid #ccc">Bedeutung</th>
+  </tr>
+  <tr><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">audience</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Darf lesen (Gruppe-ID kann eine echte Gruppe oder eine <a href="#pseudogruppen">Pseudo-Gruppe</a> <span class="code">1</span>/<span class="code">2</span>/<span class="code">3</span> sein)</td></tr>
+  <tr><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">publisher</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Darf lesen und schreiben (Hauptverantwortliche)</td></tr>
+  <tr><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">contribute</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Darf lesen und beitragen (eingeschränktes Schreiben)</td></tr>
+  <tr><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">upload</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Darf lesen und Dateien hochladen</td></tr>
+  <tr><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">owner</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Vollzugriff inkl. Verwaltung</td></tr>
+  <tr><td style="padding:3px 12px 3px 4px"><span class="code">observer</span></td><td style="padding:3px 4px 3px 4px">Darf lesen (mit Observer-Kennzeichnung)</td></tr>
+</table>
+
+
+<h3 id="pseudogruppen">Pseudo-Gruppen (1, 2, 3) und Gast-Konten</h3>
+
+<p>
+  Neben echten Gruppen aus <span class="code">is_usergroups</span>/<span class="code">is_peergroups</span>
+  gibt es drei reservierte Pseudo-Gruppen-IDs ohne eigenen Datenbank-Eintrag. Sie werden
+  in <span class="code">fetchGroups()</span> (<span class="filename">lib/session.js</span>)
+  bei jedem Login automatisch berechnet und landen in <span class="code">ctx.session.groups</span>:
+</p>
+
+<table border="0" cellspacing="0" cellpadding="4" style="border-collapse:collapse;margin-bottom:1em">
+  <tr style="background:#f0f0f0">
+    <th style="text-align:left;padding:4px 12px 4px 4px;border-bottom:2px solid #ccc">ID</th>
+    <th style="text-align:left;padding:4px 12px 4px 4px;border-bottom:2px solid #ccc">Bedeutung</th>
+    <th style="text-align:left;padding:4px 4px 4px 4px;border-bottom:2px solid #ccc">Wer bekommt sie?</th>
+  </tr>
+  <tr><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">1</span></td><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd">Public (ohne Login)</td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">alle, auch ohne Session</td></tr>
+  <tr><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">2</span></td><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd">Alle Benutzer</td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">jeder eingeloggte Benutzer, <strong>außer</strong> Gäste</td></tr>
+  <tr><td style="padding:3px 12px 3px 4px"><span class="code">3</span></td><td style="padding:3px 12px 3px 4px">Alle Benutzer und Gäste</td><td style="padding:3px 4px 3px 4px">jeder eingeloggte Benutzer, <strong>inklusive</strong> Gäste</td></tr>
+</table>
+
+<p>
+  Ob jemand ein Gast ist, steht in <span class="code">is_users.is_guest</span>
+  (Checkbox „Ist Gast" im Benutzer-Admin-Formular, <span class="filename">UserEditForm.js</span>).
+  Gäste bekommen beim Login nur die Pseudo-Gruppen <span class="code">1</span> und
+  <span class="code">3</span>, reguläre Benutzer zusätzlich <span class="code">2</span>:
+</p>
+
+<div class="code">// lib/session.js
+async function fetchGroups(userid, isGuest = false) {
+   const base = isGuest ? [1n, 3n, BigInt(userid)] : [1n, 2n, 3n, BigInt(userid)];
+   // ... + echte Usergruppen- und Peergruppen-Mitgliedschaften
+}
+</div>
+
+<div class="info">
+  Gäste können ganz normal Mitglied einer echten Gruppe sein
+  (<span class="code">is_ugmembers</span>) und sehen dann automatisch alle Dokumente
+  dieser Gruppe — dafür ist keine der Pseudo-Gruppen nötig, das ergibt sich direkt aus
+  der Mitgliedschaft. Die Pseudo-Gruppen <span class="code">2</span>/<span class="code">3</span>
+  betreffen nur Inhalte, die <em>nicht</em> an eine bestimmte Gruppe gebunden sind,
+  sondern „für alle Mitglieder" gedacht sind.
+</div>
+
+<p>Faustregel beim Setzen von <span class="code">audience</span>/<span class="code">contribute</span>/… auf einer Seite:</p>
+
+<ul>
+  <li><strong>1 – Public:</strong> auch für nicht angemeldete Besucher sichtbar.</li>
+  <li><strong>2 – Alle Benutzer:</strong> für alle „richtigen" Mitglieder, aber nicht für Gäste
+      (Standard für internes, nicht-öffentliches Material).</li>
+  <li><strong>3 – Alle Benutzer und Gäste:</strong> bewusst auch für Gäste freigeben.</li>
+  <li><strong>konkrete Gruppen-ID:</strong> nur für Mitglieder dieser einen Gruppe
+      (funktioniert unabhängig vom Gast-Status).</li>
+</ul>
+
+<p>
+  Da vor Einführung des Gast-Konzepts jede Seite mit <span class="code">audience = 2</span>
+  „alle eingeloggten Benutzer" bedeutete, verhalten sich diese Seiten nach der Umstellung
+  automatisch wie gewünscht (ohne Gäste) — eine Migration bestehender Inhalte ist nicht nötig.
+</p>
+
+
+<h3>Permissions — Bitmask</h3>
+
+<p>
+  <span class="code">checkAccess(docPath, session)</span> in
+  <span class="filename">lib/session.js</span> berechnet aus den Rollen des Benutzers
+  am Dokument einen Permissions-Bitmask:
+</p>
+
+<table border="0" cellspacing="0" cellpadding="4" style="border-collapse:collapse;margin-bottom:1em">
+  <tr style="background:#f0f0f0">
+    <th style="text-align:left;padding:4px 8px 4px 4px;border-bottom:2px solid #ccc">Bit</th>
+    <th style="text-align:left;padding:4px 8px 4px 4px;border-bottom:2px solid #ccc">Wert</th>
+    <th style="text-align:left;padding:4px 4px 4px 4px;border-bottom:2px solid #ccc">Bedeutung</th>
+  </tr>
+  <tr><td style="padding:3px 8px 3px 4px;border-bottom:1px solid #ddd">0</td><td style="padding:3px 8px 3px 4px;border-bottom:1px solid #ddd"><span class="code">1</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Lesen (audience)</td></tr>
+  <tr><td style="padding:3px 8px 3px 4px;border-bottom:1px solid #ddd">1</td><td style="padding:3px 8px 3px 4px;border-bottom:1px solid #ddd"><span class="code">2</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Schreiben (publisher)</td></tr>
+  <tr><td style="padding:3px 8px 3px 4px;border-bottom:1px solid #ddd">2</td><td style="padding:3px 8px 3px 4px;border-bottom:1px solid #ddd"><span class="code">4</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Beitragen (contribute)</td></tr>
+  <tr><td style="padding:3px 8px 3px 4px;border-bottom:1px solid #ddd">3</td><td style="padding:3px 8px 3px 4px;border-bottom:1px solid #ddd"><span class="code">8</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Hochladen und Dateiaktionen (upload; auch publisher und owner)</td></tr>
+  <tr><td style="padding:3px 8px 3px 4px;border-bottom:1px solid #ddd">4</td><td style="padding:3px 8px 3px 4px;border-bottom:1px solid #ddd"><span class="code">16</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Administrieren (owner-Flag)</td></tr>
+  <tr><td style="padding:3px 8px 3px 4px">5</td><td style="padding:3px 8px 3px 4px"><span class="code">32</span></td><td style="padding:3px 4px 3px 4px">Beobachten (observer)</td></tr>
+</table>
+
+<p>Kombination der Bits je Rolle (aus <span class="code">PERM_BITS</span> in <span class="filename">lib/session.js</span>):</p>
+
+<table border="0" cellspacing="0" cellpadding="4" style="border-collapse:collapse;margin-bottom:1em">
+  <tr style="background:#f0f0f0">
+    <th style="text-align:left;padding:4px 12px 4px 4px;border-bottom:2px solid #ccc">Rolle</th>
+    <th style="text-align:left;padding:4px 4px 4px 4px;border-bottom:2px solid #ccc">Bitmask (dezimal)</th>
+  </tr>
+  <tr><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">audience</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">1</td></tr>
+  <tr><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">contribute</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">5 (4+1)</td></tr>
+  <tr><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">upload</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">9 (8+1)</td></tr>
+  <tr><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">publisher</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">11 (2+1+8)</td></tr>
+  <tr><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">owner</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">31 (16+1+8+2+4)</td></tr>
+  <tr><td style="padding:3px 12px 3px 4px"><span class="code">observer</span></td><td style="padding:3px 4px 3px 4px">33 (32+1)</td></tr>
+</table>
+
+<p>
+  Ist der Benutzer in mehreren Rollen-Gruppen des gleichen Dokuments Mitglied,
+  werden die Bitmasks per bitweisem ODER kombiniert.
+  Admin-Gruppen (<span class="code">config.adminAccounts</span>) erhalten
+  immer den vollen Owner-Bitmask (27).
+</p>
+
+
+<h3>Rückgabewerte von checkAccess()</h3>
+
+<table border="0" cellspacing="0" cellpadding="4" style="border-collapse:collapse;margin-bottom:1em">
+  <tr style="background:#f0f0f0">
+    <th style="text-align:left;padding:4px 12px 4px 4px;border-bottom:2px solid #ccc">Rückgabe</th>
+    <th style="text-align:left;padding:4px 4px 4px 4px;border-bottom:2px solid #ccc">Bedeutung</th>
+  </tr>
+  <tr><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">'nosession'</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Keine gültige Session, Dokument nicht öffentlich → Redirect zur Login-Seite</td></tr>
+  <tr><td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">'nopermission'</span></td><td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Eingeloggt, aber Benutzer ist in keiner Rollen-Gruppe des Dokuments</td></tr>
+  <tr><td style="padding:3px 12px 3px 4px"><span class="code">number &gt; 0</span></td><td style="padding:3px 4px 3px 4px">Bitmask der akkumulierten Permissions → Zugriff erlaubt</td></tr>
+</table>
+
+
+<h3>Typische Prüfungen im Code</h3>
+
+<div class="code">// Aus wikipage.js / checkAccess():
+const access = await checkAccess(docPath, ctx.session);
+if (access === 'nosession')    return 'nosession';
+if (access === 'nopermission') return 'nopermission';
+ctx.permissions = access;
+
+// Im Prozessor:
+if (ctx.permissions & 6)  { /* Schreibrecht (publisher oder contribute) */ }
+if (ctx.permissions & 8)  { /* Upload-Recht */ }
+if (ctx.permissions & 16) { /* Owner/Admin-Recht */ }
+
+// Dateiaktionen in routes/files.js (lib/fileAccess.js):
+const acc = await writeAccess(req, lang, docdir, 8);
+if (!acc.ok) return denyRedirect(reply, lang, acc);
+if (pageFileDenied(acc, filePath)) return reply.status(403).send('Forbidden');
+</div>
+
+<p>
+  Dateien direkt im Doc-Ordner zeigt der Server als Seite an, mitsamt Prozessor-Aufrufen
+  (<span class="code">/coop/works/&lt;lang&gt;/wikipage/&lt;docdir&gt;/&lt;datei&gt;</span>). Hochladen, Anlegen, Schreiben,
+  Kopieren und Umbenennen einer solchen Datei verlangt deshalb Schreibrecht (Bit 2 oder 4) wie der Editor;
+  das Upload-Recht (8) allein reicht nur für Unterordner (<span class="code">pageFileDenied</span>).
+</p>
+
+<p>
+  Prozessor-Argumente stammen aus dem Seiteninhalt; den kann jeder mit Schreibrecht auf der Seite setzen,
+  auch über einen schreibenden Freigabelink (Bits 13, ohne Anmeldung). Ein Prozessor, der Daten über die Seite
+  hinaus zeigt, prüft deshalb selbst ein Privileg der Session und baut aus Argumenten kein SQL:
+  Spalten nur aus einer festen Liste, Werte nur als Parameter (Beispiel: die Admin-Tabellen mit
+  <span class="filename">lib/adminTable.js</span>, Privileg <span class="code">group_admin</span>).
+</p>
+
+
+<h3>Session-Struktur</h3>
+
+<p>
+  Das Session-Objekt (<span class="code">ctx.session</span>) enthält nach
+  dem Lesen aus <span class="code">is_sessions</span>:
+</p>
+
+<div class="code">ctx.session = {
+  sid:        '&lt;32-hex-chars&gt;',
+  userid:     '&lt;string&gt;',
+  fullname:   'Max Mustermann',
+  nickname:   'max',
+  email1:     'max@example.com',
+  groups:     ['1', '2', '3', '&lt;userid&gt;', '&lt;ugid&gt;', '&lt;pgid&gt;', ...],
+  privileges: ['content_admin'],
+  expiresAt:  &lt;unix-timestamp&gt;,
+}
+</div>
+
+<p>
+  <span class="code">groups</span> enthält immer mindestens die <a href="#pseudogruppen">Pseudo-Gruppen</a>
+  <span class="code">1</span> (alle) und <span class="code">3</span> (alle eingeloggten
+  Benutzer inkl. Gäste) sowie die eigene User-ID; <span class="code">2</span> (alle
+  Benutzer außer Gäste) kommt nur bei Nicht-Gästen dazu — plus alle echten Usergruppen-
+  und Peergruppenrollen.
+</p>

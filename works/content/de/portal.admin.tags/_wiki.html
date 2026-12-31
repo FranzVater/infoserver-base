@@ -1,0 +1,24 @@
+<h2>Tag-Katalog</h2>
+
+<div class="column middle">
+   <div class="content">
+
+      <div class="info">
+         Tags werden Dokumenten, Personen, Benutzern und Gruppen zugewiesen.
+         Die Tag-ID ist unveränderlich — bitte sorgfältig wählen.
+      </div>
+
+      #[TagsAdminTable -editlink "edit.html"]#
+
+      <div class="navtile_row">
+         #[NavTile -href "edit.html"          -text "Neuer\nTag"       -color green]#
+         #[NavTile -href "categories.html"    -text "Kategorien\nverwalten" -color cyan]#
+      </div>
+
+   </div>
+</div>
+
+#[NavigationItems>NavigationDynamic
+   -href_1 "../portal.admin.index/_wiki.html"   -text_1 "Portal<br />Verwaltung"  -color_1 cyan
+   -href_2 "../portal.admin.tags/_wiki.html"    -text_2 "Tags"                    -color_2 cyan
+]#

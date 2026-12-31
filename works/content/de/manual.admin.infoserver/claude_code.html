@@ -1,0 +1,309 @@
+<h2>Claude Code — KI-gestützte Entwicklungsassistenz</h2>
+
+<div class="info">Claude Code kann sehr hilfreich bei der Anpassung und Weiterentwicklung
+    des Portals sein, er ist aber nicht notwendig dafür!
+</div>
+
+<p>
+   Claude Code ist ein KI-Assistent von Anthropic, der direkt in der Kommandozeile läuft und
+   Zugriff auf das Dateisystem und die Shell des Servers hat. Er kann Code lesen, schreiben und
+   ausführen, Fehlermeldungen analysieren, Konfigurationsdateien anpassen und komplexe
+   Entwicklungsaufgaben schrittweise abarbeiten.
+</p>
+
+<p>
+   Claude Code wird auf dem Server als <span class="code">root</span> betrieben und kennt
+   durch die <span class="filename">CLAUDE.md</span>-Dateien im Projekt den Aufbau und die
+   Besonderheiten des Infoservers.
+</p>
+
+
+<h3>Installation</h3>
+
+<p>
+   Claude Code wird über den offiziellen Installer von Anthropic als eigenständige Binary
+   installiert:
+</p>
+
+<div class="code">curl -fsSL https://claude.ai/install.sh | bash</div>
+
+<p>
+   Der Installer legt die Binary unter
+   <span class="filename">~/.local/bin/claude</span> ab und richtet automatische Updates ein.
+   Ältere Versionen werden unter
+   <span class="filename">~/.local/share/claude/versions/</span> aufbewahrt.
+</p>
+
+<p>
+   Damit <span class="code">claude</span> ohne vollständigen Pfad aufrufbar ist, muss
+   <span class="filename">~/.local/bin</span> im <span class="code">PATH</span> stehen.
+   In <span class="filename">~/.bashrc</span> eintragen:
+</p>
+
+<div class="code">export PATH="$HOME/.local/bin:$PATH"</div>
+
+<p>Die geändere Konfiguration einlesen:</p>
+<div class="code">source ~/.bashrc</div>
+
+<p>Version prüfen:</p>
+
+<div class="code">claude --version</div>
+
+
+<h3>Authentifizierung</h3>
+
+<p>
+   Claude Code benötigt einen Anthropic-Account. Beim ersten Start wird die Anmeldung
+   gestartet:
+</p>
+
+<div class="code">claude</div>
+
+<p>
+   Claude Code öffnet einen Browser-Link zur Authentifizierung. Da auf einem Server kein
+   Browser verfügbar ist, wird der Link in der Konsole ausgegeben — er kann auf einem
+   lokalen Rechner geöffnet werden. Nach erfolgreicher Anmeldung wird ein Token gespeichert,
+   der wiederverwendet wird.
+</p>
+
+<div class="info">
+   Alternativ kann ein API-Key aus der Anthropic Console direkt als Umgebungsvariable
+   gesetzt werden:
+   <div class="code">export ANTHROPIC_API_KEY=sk-ant-...</div>
+   Dieser Weg eignet sich, wenn keine interaktive Anmeldung möglich ist.
+</div>
+
+<p>
+   Die Anmeldedaten werden in <span class="filename">~/.claude/</span> gespeichert und
+   gelten für alle Projekte des Benutzers.
+</p>
+
+
+<h3>Verwendung</h3>
+
+<p>Claude Code im gewünschten Projektverzeichnis starten:</p>
+
+<div class="code">cd /home/portal/#[Variable -id InfoServer.Name]#
+claude</div>
+
+<p>
+   Claude Code öffnet eine interaktive Sitzung. Aufgaben werden in natürlicher Sprache
+   beschrieben, auch auf Deutsch:
+</p>
+
+<div class="code">&gt; Schreibe einen Prozessor der die letzten 10 Einträge aus is_docs anzeigt
+&gt; Analysiere warum der WebDAV-Ordner 502 zurückgibt
+&gt; Commit die aktuellen Änderungen in infoserver-base</div>
+
+<p>
+   Claude Code liest relevante Dateien, führt Shell-Befehle aus und zeigt vor jedem
+   potenziell gefährlichen Schritt eine Bestätigung an.
+</p>
+
+<p>
+   Einzelne Befehle können auch direkt ausgeführt werden (nicht-interaktiv):
+</p>
+
+<div class="code">claude -p "Zeige alle is_docs-Einträge ohne UUID"</div>
+
+
+<h3>CLAUDE.md — Projektkontext</h3>
+
+<p>
+   Claude Code liest beim Start automatisch alle
+   <span class="filename">CLAUDE.md</span>-Dateien im Projektverzeichnis und seinen
+   Elternverzeichnissen. Diese Dateien enthalten projektspezifische Dokumentation, die
+   Claude Code bei jeder Sitzung automatisch kennt:
+</p>
+
+<ul>
+   <li><span class="filename">/home/portal/CLAUDE.md</span> — Übersicht beider Instanzen</li>
+   <li><span class="filename">/home/portal/#[Variable -id InfoServer.Name]#/CLAUDE.md</span> — Details zur #[Variable -id InfoServer.Name]#-Instanz</li>
+</ul>
+
+<p>Darin dokumentiert sind u.a.:</p>
+<ul>
+   <li>Verzeichnisstruktur und Zweck der Ordner</li>
+   <li>Tech-Stack, Ports und Datenbankzugriff</li>
+   <li>Bekannte Probleme und Fallstricke</li>
+   <li>Prozessor-Ladevorgang und Template-System</li>
+</ul>
+
+<p>
+   Die <span class="filename">CLAUDE.md</span>-Dateien sollten aktuell gehalten werden,
+   damit Claude Code bei neuen Sitzungen ohne langen Anlauf arbeitsfähig ist.
+</p>
+
+
+<h3>Automatisches Gedächtnis</h3>
+
+<p>
+   Über einzelne Sitzungen hinaus speichert Claude Code projektspezifische Erkenntnisse
+   automatisch in <span class="filename">~/.claude/projects/</span>. Darin werden z.B.
+   Feedback aus früheren Korrekturen, laufende Feature-Zustände und Entscheidungen
+   festgehalten.
+</p>
+
+<p>
+   Der Gedächtnisindex liegt z.B. unter:
+</p>
+
+<div class="code">~/.claude/projects/-home-portal-&lt;instanz&gt;/memory/MEMORY.md</div>
+
+<p>
+   Claude Code aktualisiert dieses Gedächtnis selbstständig. Explizites Speichern ist
+   möglich mit:
+</p>
+
+<div class="code">&gt; Merke dir: Prozessor X darf nicht ohne Transaktion aufgerufen werden</div>
+
+
+<h3>Konfiguration</h3>
+
+<p>
+   Globale Einstellungen liegen in
+   <span class="filename">~/.claude/settings.json</span>:
+</p>
+
+<div class="code">{
+  "enabledPlugins": {
+    "frontend-design@claude-plugins-official": true
+  }
+}</div>
+
+<p>
+   Dort können u.a. Plugins aktiviert und Standardverhalten angepasst werden.
+   Die Konfiguration gilt für alle Projekte des Benutzers.
+</p>
+
+
+<h3>Berechtigungen und Sicherheit</h3>
+
+<p>
+   Claude Code läuft auf diesem Server als <span class="code">root</span>. Das ermöglicht
+   den direkten Zugriff auf alle Projektdateien, Apache-Konfiguration und systemd-Units.
+   Daraus folgt:
+</p>
+
+<ul>
+   <li>
+      Destruktive Operationen (Dateien löschen, Konfigurationen überschreiben, Git-Reset)
+      fragt Claude Code vor der Ausführung explizit an.
+   </li>
+   <li>
+      Passwörter und Secrets aus <span class="filename">server.ini</span> oder
+      <span class="filename">siteadmin/config/instance</span> werden nicht an Anthropic
+      übertragen — Claude Code sendet nur den Inhalt von Dateien, die es selbst liest.
+      Sensible Dateien daher nur bei Bedarf öffnen lassen.
+   </li>
+   <li>
+      Der Sitzungsverlauf liegt lokal in
+      <span class="filename">~/.claude/history.jsonl</span> und wird nicht automatisch
+      gelöscht.
+   </li>
+</ul>
+
+
+<h3>Updates</h3>
+
+<p>
+   Claude Code aktualisiert sich beim Start automatisch, sofern eine neue Version verfügbar
+   ist. Die jeweils aktive Version ist in
+   <span class="filename">~/.local/share/claude/versions/</span> abgelegt. Ein manuelles
+   Update erzwingt:
+</p>
+
+<div class="code">claude update</div>
+
+<h3>Claude Session offen halten</h3>
+
+<p>Mit dem Program <span class="filename">tmux</span> kann man eine Claude-Sitzung auch zwischen 2 Logins offen halten.</p>
+
+<p>Falls <span class="filename">tmux</span> nicht installiert ist:</p>
+<div class="code">sudo apt-get update
+sudo apt-get install tmux</div> 
+
+<p>Dann kann <span class="filename">tmux</span> aufgerufen werden. In diesem Fenster kann man einfach weiterarbeiten.
+Wenn man die SSH-Verbindung beendet und später wieder aufbaut betritt man die Sitzung mit <span class="filename">tmux a</span>.</p>
+
+<p>In einer tmux-Sitzung kann man natürlich nicht nur mit Claude kommunizieren.</p>
+
+
+<h3>Wissenstransfer für Claude</h3>
+
+<p>Wie oben beschrieben speichert Claude sein Wissen über das Projekt in mehreren Dateien.</p>
+
+<p>Man kann diese Informationen von einem Server auf einen anderen übertragen indem man folgende Dateien und Ordner kopiert:</p>
+
+<div class="code">/home/portal/CLAUDE.md
+/home/portal/#[Variable -id InfoServer.Name]#/CLAUDE.md
+/home/portal/#[Variable -id InfoServer.Name]#/.claude</div>
+
+<p>und ggf. weitere CLAUDE.md Dateien in anderen verwendeten Zweigen.</p>
+
+<h2>Server-Übergabe an eine andere Person</h2>
+
+
+<p>Die Verwendung von Claude-Code ist an einen kostenpflichtigen Plan gebunden. Es kann also sein, dass eine Person ihre Credentials auf dem 
+Server deaktivieren möchte, z.B. weil sie an dem Projekt nicht länger beteiligt ist.</p>
+<p>
+   Wird der Server an eine andere Person übergeben (z.B. Wechsel des Administrators),
+   darf diese Person nicht automatisch mit dem Claude-Abo des bisherigen Administrators
+   weiterarbeiten können. Die Authentifizierung von Claude Code ist personengebunden und
+   nicht an den Server, sondern an das gespeicherte Anmeldedaten-Token gekoppelt.
+</p>
+
+<div class="info">
+   Ein Claude Pro/Max-Abo ist an den persönlichen Anthropic-Account gebunden, nicht an
+   die Maschine. Solange das Anmelde-Token des bisherigen Kontos auf dem Server liegt,
+   laufen alle Claude-Code-Sitzungen — auch von einer anderen Person gestartet — über
+   dieses Abo und damit auf Kosten des bisherigen Inhabers.
+</div>
+
+<p>
+   Vor der Übergabe muss der bisherige Administrator daher die eigene Anmeldung entfernen:
+</p>
+
+<div class="code">claude /logout</div>
+
+<p>
+   Falls <span class="code">/logout</span> nicht verfügbar ist oder zusätzlich sichergestellt
+   werden soll, dass keine Reste verbleiben, das Anmeldeverzeichnis manuell löschen:
+</p>
+
+<div class="code">rm -rf ~/.claude/.credentials.json</div>
+
+<p>
+   Das automatische Gedächtnis (<span class="filename">~/.claude/projects/</span>, siehe
+   oben) und globale Einstellungen (<span class="filename">~/.claude/settings.json</span>)
+   sind vom Anmeldedaten-Token unabhängig und können — sofern gewünscht — für die neue
+   Person erhalten bleiben, da sie keine Abo- oder Kontoinformationen enthalten.
+</p>
+
+<p>Checkliste für die Übergabe:</p>
+
+<ul>
+   <li>
+      Bisheriger Administrator führt <span class="code">claude /logout</span> aus (oder
+      löscht <span class="filename">~/.claude/.credentials.json</span>), damit das eigene
+      Konto nicht weiterverwendet wird.
+   </li>
+   <li>
+      Falls ein API-Key als Umgebungsvariable gesetzt wurde
+      (<span class="code">ANTHROPIC_API_KEY</span>), diesen aus
+      <span class="filename">~/.bashrc</span> bzw. der Systemumgebung entfernen.
+   </li>
+   <li>
+      Neue Person meldet sich beim nächsten Start von <span class="code">claude</span> mit
+      dem eigenen Anthropic-Account an (siehe Abschnitt „Authentifizierung“ oben) — dabei
+      entsteht ein neues, eigenes Token unter <span class="filename">~/.claude/</span>.
+   </li>
+   <li>
+      Läuft Claude Code unter einem gemeinsamen Systembenutzer (z.B.
+      <span class="code">root</span>), gilt dies pro Benutzer-Home-Verzeichnis. Sollen
+      mehrere Personen unabhängig voneinander mit eigenem Abo arbeiten, empfiehlt sich
+      je ein eigener Linux-Benutzer mit eigenem <span class="filename">~/.claude/</span>.
+   </li>
+</ul>
+
+

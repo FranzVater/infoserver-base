@@ -1,0 +1,429 @@
+<h2>Modul: Kommunikationsprotokolle (Comlogs)</h2>
+
+<p>
+	Das Comlog-Modul ermöglicht die strukturierte Dokumentation von Kommunikation
+	mit Personen, Organisationen und Gruppen. Es ist als Single-Page-Application (SPA)
+	realisiert und folgt technisch demselben Muster wie die Module
+	<em>Protokolle</em> (Minutes) und <em>Issues</em>.
+</p>
+
+
+<h3>Konzept</h3>
+
+<p>
+	Ein <strong>Comlog</strong> ist ein Container, der die Kommunikation mit
+	einem bestimmten <em>Subjekt</em> dokumentiert. Subjekte können sein:
+</p>
+
+<table class="table_fine">
+	<tr><th>Typ</th><th>Quelle</th><th>Beispiel</th></tr>
+	<tr><td><span class="code">person</span></td>    <td><span class="code">is_persons</span></td>    <td>einzelnes Mitglied</td></tr>
+	<tr><td><span class="code">ou</span></td>         <td><span class="code">is_ou</span></td>          <td>Organisation, Abteilung</td></tr>
+	<tr><td><span class="code">usergroup</span></td>  <td><span class="code">is_usergroups</span></td>  <td>Benutzergruppe</td></tr>
+	<tr><td><span class="code">peergroup</span></td>  <td><span class="code">is_peergroups</span></td>  <td>Interessengruppe</td></tr>
+</table>
+
+<p>
+	Das Comlog enthält eine geordnete Kette von <strong>Kontakteinträgen</strong>
+	(Chunks), die jeweils einen einzelnen Kontakt beschreiben — z.B. ein
+	Telefonat, eine E-Mail oder ein persönliches Gespräch. Jeder Kontakteintrag
+	kann Freitext, Aufgaben (Todos) und Termine enthalten.
+</p>
+
+<p>
+	Die Zugriffskontrolle erfolgt über das Berechtigungssystem des Infoservers
+	(<span class="code">is_docs</span>) auf zwei Ebenen: einem globalen Gate
+	und je einem Eintrag pro Comlog.
+</p>
+
+
+<h3>Datenbankschema</h3>
+
+<table class="table_fine">
+	<tr>
+		<th>Tabelle</th>
+		<th>Inhalt</th>
+	</tr>
+	<tr>
+		<td><span class="code">is_comlogs</span></td>
+		<td>Comlog-Header: <span class="code">id (uuid), subject_type, subject_id, created_by, created_at, updated_at</span></td>
+	</tr>
+	<tr>
+		<td><span class="code">is_chunks</span></td>
+		<td>Kontakteinträge: <span class="code">id, title, text, tags[], searchterms[], data (JSONB)</span>.
+			Das JSONB-Feld enthält <span class="code">contact_type</span> und <span class="code">created_by</span>.</td>
+	</tr>
+	<tr>
+		<td><span class="code">is_chunk_refs</span></td>
+		<td>Verknüpfung Comlog → Chunks:
+			<span class="code">container_type='comlogs', container_id, chunk_id, sort_order</span></td>
+	</tr>
+	<tr>
+		<td><span class="code">is_todo</span></td>
+		<td>Aufgaben eines Chunks: <span class="code">uuid, chunk_id, text, responsible (PID), duedate</span></td>
+	</tr>
+	<tr>
+		<td><span class="code">is_appointments</span></td>
+		<td>Termine eines Chunks: <span class="code">id, chunk_id, title, relation, appt_dt</span></td>
+	</tr>
+	<tr>
+		<td><span class="code">is_symbols</span></td>
+		<td>Kontaktarten: <span class="code">realm='comlog', symbol='contact_type',
+			numvalue (gespeicherter Wert), position (Reihenfolge), text (Anzeigename)</span></td>
+	</tr>
+	<tr>
+		<td><span class="code">is_docs</span></td>
+		<td>Zugriffsrechte: <span class="code">path='data/comlogs'</span> (globaler Gate)
+			und <span class="code">path='comlogs/{id}'</span> (je Comlog)</td>
+	</tr>
+</table>
+
+<p>
+	Die Tabelle <span class="code">is_comlogs</span> anlegen:
+</p>
+<div class="code">CREATE TABLE is_comlogs (
+   id           TEXT        PRIMARY KEY DEFAULT gen_random_uuid()::text,
+   subject_type VARCHAR(20) NOT NULL
+                CHECK (subject_type IN ('person','ou','usergroup','peergroup')),
+   subject_id   BIGINT      NOT NULL,
+   created_by   BIGINT,
+   created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+   updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX ON is_comlogs (subject_type, subject_id);
+CREATE INDEX ON is_comlogs (updated_at DESC);</div>
+
+
+<h3>Berechtigungen einrichten</h3>
+
+<p>
+	Das Modul verwendet zwei <span class="code">is_docs</span>-Ebenen:
+</p>
+
+<table class="table_fine">
+	<tr>
+		<th>path</th>
+		<th>Zweck</th>
+	</tr>
+	<tr>
+		<td><span class="code">data/comlogs</span></td>
+		<td>Globaler Gate: steuert, wer die AJAX-Schnittstelle benutzen darf und ob
+			die Seite schreibend (<span class="code">WRITABLE=1</span>) oder nur lesend erscheint.
+			Wird vor jedem AJAX-Aufruf geprüft.</td>
+	</tr>
+	<tr>
+		<td><span class="code">comlogs/{id}</span></td>
+		<td>Pro-Comlog-Berechtigung: wird beim Anlegen eines Comlogs automatisch erzeugt.
+			<span class="code">audience</span> = Lesegruppe,
+			<span class="code">contribute</span> = Schreibgruppe.</td>
+	</tr>
+</table>
+
+<p>
+	Den globalen Gate-Eintrag anlegen (Gruppen-ID anpassen):
+</p>
+<div class="code">INSERT INTO is_docs (path, doctype, audience, contribute, publisher, owner, uuid)
+VALUES ('data/comlogs', 'ajax', 2, 2, 4005, 3000136, gen_random_uuid()::text)
+ON CONFLICT DO NOTHING;</div>
+
+<div class="info">
+	<span class="code">audience=2</span> bedeutet: alle angemeldeten Benutzer dürfen
+	die Schnittstelle lesen. Für eine eingeschränkte Gruppe die entsprechende
+	Gruppen-ID (Bereich 2005000–2999999) einsetzen.
+</div>
+
+
+<h3>Kontaktarten konfigurieren</h3>
+
+<p>
+	Die verfügbaren Kontaktarten werden in der Tabelle
+	<span class="code">is_symbols</span> gepflegt.
+	Voreingestellt sind:
+</p>
+
+<table class="table_fine">
+	<tr>
+		<th>numvalue</th>
+		<th>text</th>
+	</tr>
+	<tr><td>1</td><td>Telefon</td></tr>
+	<tr><td>2</td><td>E-Mail</td></tr>
+	<tr><td>3</td><td>Signal</td></tr>
+	<tr><td>4</td><td>Brief</td></tr>
+	<tr><td>5</td><td>persönlich</td></tr>
+	<tr><td>6</td><td>sonstige</td></tr>
+</table>
+
+<p>
+	Kontaktarten hinzufügen oder anpassen:
+</p>
+<div class="code">-- Neue Kontaktart eintragen
+INSERT INTO is_symbols (id, realm, symbol, numvalue, position, text)
+VALUES (100, 'comlog', 'contact_type', 7, 7, 'Videokonferenz');
+
+-- Bestehende Kontaktart umbenennen
+UPDATE is_symbols SET text = 'Telefon / Videocall'
+WHERE realm = 'comlog' AND symbol = 'contact_type' AND numvalue = 1;</div>
+
+<p>
+	Die Reihenfolge in der Auswahlliste bestimmt <span class="code">position</span>.
+	<span class="code">numvalue</span> wird im Comlog gespeichert und darf sich nicht ändern,
+	sonst verlieren bestehende Einträge ihre Kontaktart.
+</p>
+
+<p>
+	Die ID muss manuell vergeben werden. Den aktuellen Maximalwert ermitteln:
+</p>
+<div class="code">SELECT MAX(id) FROM is_symbols;</div>
+
+
+<h3>Bestandteile</h3>
+
+<h4>AJAX-Handler</h4>
+
+<p>
+	<span class="filename">infoserver-base/siteadmin/ajax/comlogs.tcl</span>
+</p>
+
+<p>
+	Stellt die REST-Schnittstelle bereit. Die URL-Muster:
+</p>
+
+<table class="table_fine">
+	<tr>
+		<th>Methode</th>
+		<th>URL</th>
+		<th>Funktion</th>
+	</tr>
+	<tr>
+		<td><span class="code">GET</span></td>
+		<td><span class="code">/ajax/v1.0/comlogs/comlogs</span></td>
+		<td>Liste aller zugänglichen Comlogs. Filter: <span class="code">subject_type</span>,
+			<span class="code">subject_id</span>, <span class="code">group</span></td>
+	</tr>
+	<tr>
+		<td><span class="code">GET</span></td>
+		<td><span class="code">/ajax/v1.0/comlogs/comlogs/{id}</span></td>
+		<td>Vollständiges Comlog mit allen Kontakteinträgen, Todos und Terminen</td>
+	</tr>
+	<tr>
+		<td><span class="code">PUT</span></td>
+		<td><span class="code">/ajax/v1.0/comlogs/comlogs/{id}</span></td>
+		<td>Comlog anlegen oder aktualisieren (vollständiges JSON-Objekt). Kontakteinträge, die nicht
+			mehr enthalten sind, werden samt Todos, Terminen und Dateien gelöscht, sofern kein anderer
+			Container (z.B. Protokoll) sie verwendet.</td>
+	</tr>
+	<tr>
+		<td><span class="code">PATCH</span></td>
+		<td><span class="code">/ajax/v1.0/comlogs/comlogs/{todo-uuid}</span></td>
+		<td>Einzelnes Todo aktualisieren (Status, Fälligkeit, Priorität)</td>
+	</tr>
+	<tr>
+		<td><span class="code">DELETE</span></td>
+		<td><span class="code">/ajax/v1.0/comlogs/comlogs/{id}</span></td>
+		<td>Comlog löschen. Mit <span class="code">?chunks=1</span> werden auch die
+			Kontakteinträge gelöscht.</td>
+	</tr>
+</table>
+
+<p>
+	Beim PUT wird der <span class="code">is_docs</span>-Eintrag für das Comlog
+	(<span class="code">comlogs/{id}</span>) automatisch angelegt oder aktualisiert.
+</p>
+
+<h4>Prozessor ComlogSelectLists</h4>
+
+<p>
+	<span class="filename">infoserver-base/siteadmin/processors/ComlogSelectLists.tcl</span>
+</p>
+
+<p>
+	Wird im Page-Template eingebettet: <span class="code">&#35;[ComlogSelectLists]#</span>.
+	Schreibt beim Seitenaufruf einen JavaScript-Block mit folgenden Variablen:
+</p>
+
+<table class="table_fine">
+	<tr>
+		<th>Variable</th>
+		<th>Inhalt</th>
+	</tr>
+	<tr>
+		<td><span class="code">DOC</span></td>
+		<td>Immer <span class="code">"comlogs"</span> — Ressourcenname der AJAX-Schnittstelle</td>
+	</tr>
+	<tr>
+		<td><span class="code">WRITABLE</span></td>
+		<td><span class="code">1</span> wenn der Benutzer Schreibrecht auf
+			<span class="code">data/comlogs</span> hat, sonst <span class="code">0</span></td>
+	</tr>
+	<tr>
+		<td><span class="code">LISTS.persons</span></td>
+		<td>Alle Personen aus <span class="code">is_persons</span></td>
+	</tr>
+	<tr>
+		<td><span class="code">LISTS.ous</span></td>
+		<td>Alle Organisationseinheiten aus <span class="code">is_ou</span></td>
+	</tr>
+	<tr>
+		<td><span class="code">LISTS.usergroups</span></td>
+		<td>Alle Benutzergruppen aus <span class="code">is_usergroups</span></td>
+	</tr>
+	<tr>
+		<td><span class="code">LISTS.peergroups</span></td>
+		<td>Alle Peergroups aus <span class="code">is_peergroups</span></td>
+	</tr>
+	<tr>
+		<td><span class="code">LISTS.contactTypes</span></td>
+		<td>Kontaktarten aus <span class="code">is_symbols</span>
+			(realm='comlog', symbol='contact_type'), sortiert nach position</td>
+	</tr>
+	<tr>
+		<td><span class="code">LISTS.todoStates / LISTS.todoPriorities</span></td>
+		<td>Todo-Zustände und Prioritäten aus <span class="code">is_symbols</span></td>
+	</tr>
+</table>
+
+<h4>Prozessor ComlogLink</h4>
+
+<p>
+	<span class="filename">infoserver-base/siteadmin/processors/ComlogLink.tcl</span>
+</p>
+
+<p>
+	Rendert auf jeder beliebigen Portalseite einen Link oder Button
+	„Kommunikation". Der Prozessor prüft serverseitig, ob bereits ein Comlog
+	für das angegebene Subjekt existiert:
+</p>
+
+<ul>
+	<li><strong>Comlog vorhanden:</strong> direkter Link zur Comlog-Ansicht,
+		mit Badge (Anzahl Kontakteinträge)</li>
+	<li><strong>Kein Comlog, Benutzer hat Schreibrecht:</strong> Button; beim
+		Klick wird das Comlog per AJAX angelegt und die Ansicht geöffnet</li>
+	<li><strong>Kein Zugriff auf <span class="code">data/comlogs</span>:</strong>
+		kein Output</li>
+</ul>
+
+<p>
+	Optionen:
+</p>
+
+<table class="table_fine">
+	<tr>
+		<th>Option</th>
+		<th>Beschreibung</th>
+		<th>Default</th>
+	</tr>
+	<tr>
+		<td><span class="code">-subjecttype</span></td>
+		<td><span class="code">person</span>, <span class="code">ou</span>,
+			<span class="code">usergroup</span> oder <span class="code">peergroup</span> (Pflicht)</td>
+		<td>—</td>
+	</tr>
+	<tr>
+		<td><span class="code">-subjectid</span></td>
+		<td>Numerische ID des Kommunikationspartners (Pflicht)</td>
+		<td>—</td>
+	</tr>
+	<tr>
+		<td><span class="code">-group</span></td>
+		<td>Gruppen-ID für Zugriffsrechte (<span class="code">audience/contribute/publisher</span>)
+			eines neu angelegten Comlogs</td>
+		<td>leer (Fallback auf OwnerAccount)</td>
+	</tr>
+	<tr>
+		<td><span class="code">-label</span></td>
+		<td>Alternativer Beschriftungstext</td>
+		<td>Kommunikation</td>
+	</tr>
+	<tr>
+		<td><span class="code">-target</span></td>
+		<td>URL des Comlog-Page-Templates</td>
+		<td><span class="filename">portal.admin.comlogs/_wiki.html</span></td>
+	</tr>
+</table>
+
+<p>
+	Einbettungsbeispiele auf verschiedenen Seiten:
+</p>
+<div class="code">&#35;[ComlogLink -subjecttype person    -subjectid $(id)]&#35;
+&#35;[ComlogLink -subjecttype ou         -subjectid $(ouid)]&#35;
+&#35;[ComlogLink -subjecttype usergroup  -subjectid $(ugid) -group $(ugid)]&#35;
+&#35;[ComlogLink -subjecttype peergroup  -subjectid $(pgid)]&#35;</div>
+
+<div class="info">
+	CSS und JavaScript werden nur einmal pro Seite eingebettet, auch wenn
+	<span class="code">ComlogLink</span> mehrfach auf derselben Seite aufgerufen wird
+	(z.B. bei einer Liste von Personen).
+</div>
+
+<h4>Page-Template</h4>
+
+<p>
+	<span class="filename">&lt;instanz&gt;/works/content/de/skin.site/skin/pt_comlogs.html</span>
+</p>
+
+<p>
+	Enthält das vollständige JavaScript der SPA (Sidebar, Timeline, Chunk-Editor,
+	Todo-Panel, Modals). Das Template bindet den Prozessor
+	<span class="code">ComlogSelectLists</span> ein und stellt damit alle
+	Auswahllisten für den Browser bereit.
+</p>
+
+<h4>Works-Seite</h4>
+
+<p>
+	<span class="filename">&lt;instanz&gt;/works/content/de/portal.admin.comlogs/_wiki.html</span>
+</p>
+
+<p>
+	HTML-Gerüst der SPA: Sidebar mit Comlog-Liste, Hauptbereich,
+	Modal für Anlegen/Bearbeiten. Das Page-Template wird über den
+	<span class="code">is_docs</span>-Eintrag zugewiesen:
+</p>
+<div class="code">SELECT path, pagetemplate, skin FROM is_docs
+WHERE path = 'works/de/portal.admin.comlogs';</div>
+
+
+<h3>Eine Comlog-Seite einrichten</h3>
+
+<p>
+	Für eine neue, vom <span class="filename">portal.admin.comlogs</span>
+	unabhängige Comlog-Ansicht (z.B. gruppenspezifisch):
+</p>
+
+<ol>
+	<li>
+		Verzeichnis anlegen: <span class="filename">works/content/de/meine.comlogs/</span>
+	</li>
+	<li>
+		<span class="filename">_wiki.html</span> aus
+		<span class="filename">portal.admin.comlogs/_wiki.html</span> kopieren.
+	</li>
+	<li>
+		<span class="code">is_docs</span>-Eintrag anlegen:
+		<div class="code">INSERT INTO is_docs
+   (path, doctype, audience, contribute, publisher, owner, uuid, pagetemplate, skin)
+VALUES
+   ('works/de/meine.comlogs', 'info',
+    &lt;leser-gid&gt;, &lt;schreiber-gid&gt;, &lt;publisher-gid&gt;, &lt;owner-gid&gt;,
+    gen_random_uuid()::text, 'pt_comlogs', 'skin.site');</div>
+	</li>
+</ol>
+
+
+<h3>Optionale Dokumente für einzelne Comlogs</h3>
+
+<p>
+	Zu jedem Comlog kann optional ein Infoserver-Dokument existieren, das
+	zum Comlog gehörige Freitexte, Dateien oder andere Inhalte enthält.
+	Der Name des Dokuments folgt dem Schema:
+</p>
+<div class="code">works/content/de/comlog.{uuid}/</div>
+
+<p>
+	Das Dokument wird nicht automatisch angelegt. Es muss bei Bedarf manuell
+	erstellt und mit einem geeigneten <span class="code">is_docs</span>-Eintrag
+	versehen werden. Die UUID des Comlogs steht nach dem Anlegen in der Tabelle
+	<span class="code">is_comlogs</span> zur Verfügung.
+</p>

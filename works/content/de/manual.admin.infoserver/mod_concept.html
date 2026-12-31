@@ -1,0 +1,129 @@
+<h2>Module (infoserver-mod-*)</h2>
+
+<p>
+  Module sind optionale Erweiterungspakete für den InfoServer. Sie liegen als
+  eigenständige Git-Repositories neben den Kern-Repositories und folgen der
+  Namenskonvention <span class="code">infoserver-mod-&lt;name&gt;</span>.
+</p>
+
+<p>
+  Im Gegensatz zu den eingebauten Features (Protokolle, Threads usw.) werden
+  Module separat installiert und sind unabhängig versioniert. Ein Modul kann
+  auf mehreren InfoServer-Instanzen eingesetzt werden.
+</p>
+
+
+<h3>Aufbau eines Moduls</h3>
+
+<table border="0" cellspacing="0" cellpadding="4" style="border-collapse:collapse;margin-bottom:1em">
+  <tr style="background:#f0f0f0">
+    <th style="text-align:left;padding:4px 12px 4px 4px;border-bottom:2px solid #ccc">Pfad</th>
+    <th style="text-align:left;padding:4px 4px 4px 4px;border-bottom:2px solid #ccc">Inhalt</th>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">module.json</span></td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Metadaten: Name, Version, Prozessoren, Tabellen, AJAX-Dateien</td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">install.sh</span></td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Installations-Script: Symlinks, Schema, Works-Seiten</td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">processors/</span></td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Prozessor-Dateien (.js) — werden per Symlink in infoserver-base/processors/ eingebunden</td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">lib/</span></td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Hilfsbibliotheken und AJAX-Handler — werden per Symlink in infoserver-base/lib/ eingebunden</td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">schema/install.sql</span></td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Datenbankschema (Struktur der Modultabellen, erzeugt mit <span class="code">schema/dump_schema.sh</span>); legt die Tabellen nur an, wenn sie noch fehlen</td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">schema/seed.sql</span></td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Grunddaten des Moduls: Prozessoren mit ihren Privilegien, Privilegien, Tags (erzeugt mit <span class="filename">infoserver-base/schema/dump_seed.py</span>, wiederholbar)</td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">schema/migrations/</span></td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Spätere Schemaänderungen; <span class="filename">infoserver-base/schema/migrate.sh</span> wendet sie für jedes Modul aus <span class="filename">modules.json</span> an</td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">schema/instance.sql.tpl</span></td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Instanzspezifische DB-Einträge (is_docs, is_config) mit Platzhaltern</td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">schema/uninstall.sql</span></td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Bereinigung (nur für Entwicklungs-/Testumgebungen)</td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px"><span class="code">works/templates/</span></td>
+    <td style="padding:3px 4px 3px 4px">HTML-Vorlagen für Works-Seiten — werden beim Install in die Instanz kopiert</td>
+  </tr>
+</table>
+
+
+<h3>Wie die Integration funktioniert</h3>
+
+<p>
+  Module werden nicht in <code>infoserver-base</code> oder <code>infoserver-node</code>
+  kopiert, sondern über <strong>Symlinks</strong> eingebunden:
+</p>
+
+<ul>
+  <li>
+    Prozessoren: <span class="filename">infoserver-base/processors/MeinProzessor.js</span>
+    → Symlink auf <span class="filename">infoserver-mod-name/processors/MeinProzessor.js</span>
+  </li>
+  <li>
+    AJAX-Handler: <span class="filename">infoserver-base/lib/ajax/handler.js</span>
+    → Symlink auf <span class="filename">infoserver-mod-name/lib/ajax/handler.js</span>
+  </li>
+</ul>
+
+<p>
+  Damit das funktioniert, muss der Node.js-Server mit dem Flag
+  <span class="code">--preserve-symlinks</span> gestartet sein (ist in der
+  systemd-Service-Datei eingestellt).
+</p>
+
+
+<h3>Installation eines Moduls</h3>
+
+<p>
+  Jedes Modul bringt ein <span class="filename">install.sh</span> mit, das
+  den gesamten Installations-Ablauf übernimmt:
+</p>
+
+<ol>
+  <li>Prozessor-Symlinks in <span class="filename">infoserver-base/processors/</span> anlegen</li>
+  <li>AJAX-Symlinks in <span class="filename">infoserver-base/lib/ajax/</span> anlegen</li>
+  <li>Datenbankschema und Grunddaten einspielen (<span class="filename">schema/install.sql</span>, <span class="filename">schema/seed.sql</span>)</li>
+  <li>Instanzspezifische DB-Einträge setzen (<span class="filename">schema/instance.sql.tpl</span>)</li>
+  <li>Works-Seiten aus den Vorlagen in die Instanz kopieren</li>
+  <li>Page-Templates in den Skin kopieren</li>
+  <li>Dateisystem-Verzeichnisse anlegen</li>
+  <li>InfoServer-Dienst neu starten</li>
+</ol>
+
+<div class="code">cd /home/#[Variable -id InfoServer.User]#/infoserver-mod-&lt;name&gt;
+
+./install.sh \
+  --instance  /home/#[Variable -id InfoServer.User]#/#[Variable -id InfoServer.Name]# \
+  --prefix    &lt;instanz-präfix&gt; \
+  --domain    coop \
+  --group-id  &lt;gruppen-id&gt;
+</div>
+
+<p>Details zu den Parametern und weiteren Optionen sind in den Kommentaren von
+  <span class="filename">install.sh</span> des jeweiligen Moduls beschrieben.</p>
+
+
+<h3>Deinstallation</h3>
+
+<p>
+  <span class="code">./install.sh --uninstall</span> entfernt die Symlinks.
+  Datenbankdaten und Works-Seiten bleiben dabei erhalten. Für eine vollständige
+  Bereinigung der Datenbank kann <span class="filename">schema/uninstall.sql</span>
+  manuell ausgeführt werden.
+</p>

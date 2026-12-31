@@ -1,0 +1,97 @@
+<h2>TCL MQTT Logger Setup</h2>
+
+<h3>Konzept</h3>
+
+<p>
+Die Messwerte werden von den SensorNodes zunächst an einen MQTT-Broker gesendet. Diese Daten können direkt durch MQTT-Clients gelesen und ausgewertet werden, wozu allerdings ein direkter Zugang zum MQTT-Broker notwendig ist. Dieser Zugang muss dann auch verwaltet werden, was einen gewissen Aufwand bedeutet.
+Als Alternative wird in unserer Konstellation die Erzeugung von Logdateien gewählt. Dazu wird der TCL-MQTT-Logger auf dem Portalserver installiert. Dieser Logger abonniert die gewünschten „items“ beim MQTT-Broker und überträgt die Messwerte in eine eigene SQLite-Datenbank.
+</p>
+
+<h3>Software</h3>
+
+<p>Die Logger-Software besteht aus nur einem Tcl-Script <span class="filename">mqttlogger.tcl</span>.</p>
+
+<h3>Beispiel-Installation auf einem Portalserver</h3>
+
+<p>Es wird ein Benutzer „logger“ eingerichtet:</p>
+
+<div class="code">adduser logger --gecos "" --disabled-login --ingroup portal
+cd /home/logger/
+cp --recursive /home/portal/.ssh/ .
+chown --recursive logger:portal .ssh/
+nano /etc/ssh/sshd_config (AllowUsers … logger)
+systemctl restart ssh</div>
+
+<p>Die SSH-Zugangsdaten werden hier der Einfachheit halber vom Portal-Benutzer übernommen.</p>
+
+<p>Das Home-Verzeichnis des Loggers ist danach über ssh erreichbar.</p>
+
+<p>Das Programmpaket <span class="filename">Tcl_MQTT_Logger</span> wird in den Ordner <span class="filename">/home/logger</span> kopiert und
+der automatische Start als Service angelegt:
+</p>
+
+<div class="code">nano /etc/systemd/system/mqttlogger.service</div>
+
+<div class="code">[Unit]
+Description=MQTTLogger
+After=network.target
+[Service]
+Type=forking
+User=logger
+Group=portal
+ExecStart=/home/logger/Tcl_MQTT_Logger/control/start_logger.sh &
+ExecStop=/home/logger/Tcl_MQTT_Logger/control/stop_logger.sh
+[Install]
+WantedBy=multi-user.target</div>
+
+<p>Start/Stop-Scripte in  Tcl_MQTT_Logger/control ausführbar machen:</p>
+
+<div class="code">chmod a+x /home/logger/Tcl_MQTT_Logger/control/*</div>
+
+<p>Alle Dateien dem Benutzer „logger“ zuordnen:</p>
+<div class="code">chown --recursive logger:portal /home/logger</div>
+
+<p>Service aktivieren:</p>
+<div class="code">systemctl enable mqttlogger</div>
+
+<p>und starten:</p>
+
+<div class="code">systemctl start mqttlogger</div>
+
+<p>Die Logdateien werden in Form von SQLite3-Datenbanken im Ordner logs abgelegt.
+Die Konfiguration des Loggers inklusive der aufzuzeichnenden Nachrichten liegt in der Datei 
+<span class="filename">/home/logger/Tcl_MQTT_Logger/config/logger.ini</span>.</p>
+
+<h3>Konfiguration</h3>
+
+<p>In einer Datei <span class="filename">config/logger.ini</span> werden alle relevanten Einstellungen, insbesondere die Zugangsdaten zum MQTT-Broker und die Beschreibung der MQTT-Items konfiguriert.</p>
+
+<h3>Logdateien</h3>
+
+<p>Für den Logfile-Viewer werden Logdateien in einem bestimmten XML-Format benötigt. Diese werden durch das Script 
+<span class="filename">/home/logger/Tcl_MQTT_Logger/export_db_to_logfile.tcl</span> erzeugt. </p>
+
+<p>Damit die Logs später vom Portal verarbeitet werden können, muss eine "Seite" angelegt werden, z.B.: 
+	<span class="filename">homeautomation.logs</span>.</p>
+
+<p>Im Dateisystem ist das dann<br> <span class="filename">#[Variable -id InfoServer.BasePath]#/works/content/de/homeautomation.logs</span>.</p>
+<p>In diesem Ordner werden noch 2 Unterordner "hourly" und "daily" angelegt.</p>
+
+
+
+<p>export_db_to_logfile.tcl erzeugt regelmäßig die gewünschten Dateien aus der SQLite-DB.
+Aufgerufen wird es zyklisch als cron-job, hier ein Beispiel aus /etc/crontab:</p>
+
+
+<div class="code">0,15,30,45 * * * * portal tclsh /home/logger/Tcl_MQTT_Logger/export_db_to_logfile.tcl --duration 24hours --exportdir 
+#[Variable -id InfoServer.BasePath]#/works/content/de/homeautomation.logs/hourly --logdir /home/logger/Tcl_MQTT_Logger/logs --outname "log_home__letzte_24_Stunden.log"</div>
+
+<div class="code">0 2 * * * portal tclsh /home/logger/Tcl_MQTT_Logger/export_db_to_logfile.tcl --duration 2days --exportdir 
+#[Variable -id InfoServer.BasePath]#/works/content/de/homeautomation.logs/daily --logdir /home/logger/Tcl_MQTT_Logger/logs</div>
+
+<p>Mit dem ersten Eintrag wird alle 15 Minuten ein aktuelles Log über die letzten 24 Stunden erzeugt. Mit dem zweiten Eintrag wird jede Nacht um 2 Uhr ein Log über die jeweils letzten 2 Tage erzeugt. 
+Die Logdateien werden direkt in einen Ordner des Portals geschrieben, von wo aus sie dann herunter geladen werden können.</p>
+
+
+
+<div class="warning">Im Script <span class="filename">mqttlogger.tcl</span> sind zur Zeit ServerName und Zugangsdaten des Brokers fest codiert!</div>

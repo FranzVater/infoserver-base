@@ -1,0 +1,457 @@
+<h2>Modul: Protokolle (Minutes)</h2>
+
+<p>
+	Das Protokoll-Modul ermöglicht die Erfassung, Verwaltung und Anzeige von Sitzungsprotokollen
+	und anderen protokollartigen Dokumenten direkt im Portal. Es ist als Single-Page-Application
+	(SPA) realisiert: Die Oberfläche läuft vollständig im Browser, der Server stellt nur eine
+	AJAX-Schnittstelle bereit.
+</p>
+
+
+<h3>Konzept</h3>
+
+<p>
+	Ein <strong>Protokoll</strong> (<span class="code">is_minutes</span>) besteht aus Metadaten
+	(Titel, Datum, Teilnehmer, Einleitung, Fußzeile) und einer geordneten Liste von
+	<strong>Tagesordnungspunkten</strong> (Chunks). Jeder Chunk ist eine eigenständige,
+	kontextunabhängige Informationseinheit (<span class="code">is_chunks</span>).
+	Die Verknüpfung zwischen Protokoll und seinen Chunks erfolgt über die generische
+	Join-Tabelle <span class="code">is_chunk_refs</span>.
+</p>
+
+<p>
+	Ein Chunk enthält:
+</p>
+<ul>
+	<li>Titel und Freitext (HTML, erzeugt vom TinyMCE-Editor)</li>
+	<li>Tags und Suchbegriffe</li>
+	<li>Zugeordnete Personen, Gruppen, Organisationen, Themen (als Relation-Paare)</li>
+	<li>Todo-Einträge (<span class="code">is_todo</span>): Aufgabe, Verantwortlicher, Fälligkeitsdatum</li>
+	<li>Termin-Einträge (<span class="code">is_appointments</span>): Titel, Art, Zeitpunkt</li>
+</ul>
+
+<p>
+	Der Zugriff wird über das Berechtigungssystem des Infoservers (<span class="code">is_docs</span>)
+	gesteuert. Es gibt zwei Ebenen: einen globalen Zugangspunkt (<span class="code">data/minutes</span>)
+	und je einen Eintrag pro Protokoll (<span class="code">minutes/{id}</span>), der beim Anlegen
+	automatisch erzeugt wird.
+</p>
+
+<p>
+	Protokolle können nach <strong>Gruppen</strong> (<span class="code">group</span>) und
+	<strong>Arten</strong> (<span class="code">kind</span>) unterschieden werden.
+	Eine Seite zeigt immer nur Protokolle einer bestimmten Kombination aus Gruppe und Art.
+</p>
+
+
+<h3>Datenbankschema</h3>
+
+<table class="table_fine">
+	<tr>
+		<th>Tabelle</th>
+		<th>Inhalt</th>
+	</tr>
+	<tr>
+		<td><span class="code">is_minutes</span></td>
+		<td>Protokoll-Metadaten: <span class="code">id, title, meeting_date, participants, intro, footer_title, footer_text, kind</span></td>
+	</tr>
+	<tr>
+		<td><span class="code">is_chunks</span></td>
+		<td>Tagesordnungspunkte: <span class="code">id, title, text, tags[], searchterms[], data (JSONB)</span></td>
+	</tr>
+	<tr>
+		<td><span class="code">is_chunk_refs</span></td>
+		<td>Verknüpfung Protokoll → Chunks: <span class="code">container_type='minutes', container_id, chunk_id, sort_order</span></td>
+	</tr>
+	<tr>
+		<td><span class="code">is_todo</span></td>
+		<td>Aufgaben eines Chunks: <span class="code">uuid, chunk_id, text, responsible (PID), due_date</span></td>
+	</tr>
+	<tr>
+		<td><span class="code">is_appointments</span></td>
+		<td>Termine eines Chunks: <span class="code">id, chunk_id, title, relation (Art), appt_dt</span></td>
+	</tr>
+	<tr>
+		<td><span class="code">is_docs</span></td>
+		<td>Zugriffsrechte: <span class="code">path='data/minutes'</span> (globaler Gate) und <span class="code">path='minutes/{id}'</span> (je Protokoll)</td>
+	</tr>
+</table>
+
+<p>
+	Die Tabellen gehören zum Basisschema <span class="filename">infoserver-base/schema/base.sql</span>.
+</p>
+
+<p>
+	Die Migrations-Skripte für spätere Schemaversionen liegen in:
+</p>
+<div class="code">infoserver-base/devel/minutes_migration_v2.sql
+infoserver-base/devel/minutes_migration_v3.sql</div>
+
+
+<h3>Berechtigungen einrichten</h3>
+
+<p>
+	Das Modul verwendet zwei <span class="code">is_docs</span>-Einträge:
+</p>
+
+<table class="table_fine">
+	<tr>
+		<th>path</th>
+		<th>Zweck</th>
+	</tr>
+	<tr>
+		<td><span class="code">data/minutes</span></td>
+		<td>Globaler Gate: steuert, wer die AJAX-Schnittstelle überhaupt benutzen darf.
+			Wird vor jedem AJAX-Aufruf geprüft. Außerdem bestimmt der <span class="code">contribute</span>-Wert,
+			ob die Seite schreibend (<span class="code">WRITABLE=1</span>) oder nur lesend angezeigt wird.</td>
+	</tr>
+	<tr>
+		<td><span class="code">minutes/{id}</span></td>
+		<td>Pro-Protokoll-Berechtigung: wird beim Anlegen eines Protokolls automatisch erzeugt.
+			<span class="code">audience</span> = Gruppe, die das Protokoll lesen darf;
+			<span class="code">contribute</span> = Gruppe, die es bearbeiten darf.</td>
+	</tr>
+</table>
+
+<p>
+	Den globalen Gate-Eintrag manuell anlegen (Gruppen-ID an die Installation anpassen):
+</p>
+<div class="code">INSERT INTO is_docs (path, doctype, audience, contribute, upload, owner, publisher, observer)
+VALUES ('data/minutes', 'ajax', 2005303, 2005303, 0, 2005000, 0, 0)
+ON CONFLICT (path) DO NOTHING;</div>
+
+<div class="info">
+	Die ID-Range 2005000–2999999 ist für Benutzergruppen reserviert.
+	<span class="code">2005303</span> ist beispielhaft und muss durch die tatsächliche
+	Gruppen-ID der gewünschten Gruppe ersetzt werden.
+</div>
+
+
+<h3>Eine Protokollseite einrichten</h3>
+
+<h4>Schritt 1 — Infoserver-Dokument anlegen</h4>
+
+<p>
+	Ein neues Verzeichnis in <span class="filename">works/content/de/</span> anlegen,
+	z.B. <span class="filename">meine.protokolle</span>.
+	Darin eine Datei <span class="filename">_wiki.html</span> mit dem Seiteninhalt.
+	Als Vorlage dient:
+</p>
+<div class="code">works/content/de/portal.minutes/_wiki.html</div>
+
+<p>
+	Die Datei enthält den HTML-Rahmen der SPA (Sidebar, Hauptbereich, Modal)
+	und ein kleines Init-Skript, das die vom <span class="code">MinutesSelectLists</span>-Prozessor
+	gesetzten JavaScript-Variablen auswertet.
+</p>
+
+<h4>Schritt 2 — Page-Template wählen</h4>
+
+<p>
+	Das Protokoll-Modul benötigt ein spezielles Page-Template, das das gesamte
+	JavaScript der SPA enthält. Es gibt zwei Varianten:
+</p>
+
+<table class="table_fine">
+	<tr>
+		<th>Datei</th>
+		<th>Verwendung</th>
+	</tr>
+	<tr>
+		<td><span class="filename">works/content/de/skin.site/skin/pt_minutes.html</span></td>
+		<td>Instanz-spezifisch (#[Variable -id InfoServer.Name]#). Für Anpassungen an das Design der Instanz.</td>
+	</tr>
+	<tr>
+		<td><span class="filename">works/content/de/skin.minutes/skin/pt_minutes.html</span></td>
+		<td>Allgemeine Basis-Variante (infoserver-base). Ohne instanz-spezifische Erweiterungen.</td>
+	</tr>
+</table>
+
+<p>
+	Das Page-Template wird entweder in der Datenbank (<span class="code">is_docs</span>-Feld
+	<span class="code">pagetemplate</span>) oder im URL-Parameter
+	<span class="code">pagetemplate=pt_minutes.html</span> angegeben.
+</p>
+
+<h4>Schritt 3 — MinutesSelectLists-Prozessor im Page-Template</h4>
+
+<p>
+	Das Page-Template enthält den Platzhalter:
+</p>
+<div class="code">#[MinutesSelectLists]#</div>
+
+<p>
+	Der Prozessor <span class="code">MinutesSelectLists</span> schreibt beim Seitenaufruf
+	einen JavaScript-Block mit folgenden Variablen:
+</p>
+
+<table class="table_fine">
+	<tr>
+		<th>Variable</th>
+		<th>Inhalt</th>
+	</tr>
+	<tr>
+		<td><span class="code">DOC</span></td>
+		<td>Immer <span class="code">"minutes"</span> — Ressourcenname der AJAX-Schnittstelle</td>
+	</tr>
+	<tr>
+		<td><span class="code">KIND</span></td>
+		<td>Protokoll-Art (z.B. <span class="code">"sitzung"</span> oder <span class="code">"aktion"</span>)</td>
+	</tr>
+	<tr>
+		<td><span class="code">GROUP</span></td>
+		<td>Gruppen-ID (numerisch als String), filtert die Protokoll-Liste</td>
+	</tr>
+	<tr>
+		<td><span class="code">GROUPNAME</span></td>
+		<td>Nickname der Gruppe aus <span class="code">is_usergroups</span></td>
+	</tr>
+	<tr>
+		<td><span class="code">WRITABLE</span></td>
+		<td><span class="code">1</span> wenn der aktuelle Benutzer Schreibrechte hat, sonst <span class="code">0</span></td>
+	</tr>
+	<tr>
+		<td><span class="code">LISTS</span></td>
+		<td>Auswahllisten für Personen, Gruppen, Relationstypen, Terminarten (für Chosen-Selects im Editor)</td>
+	</tr>
+</table>
+
+<p>
+	Der Prozessor liest <span class="code">group</span> und <span class="code">kind</span>
+	aus dem URL-Parameter, wenn sie nicht als Prozessor-Argument übergeben werden:
+</p>
+<div class="code">#[MinutesSelectLists -group 2005303 -kind sitzung]#</div>
+
+<h4>Schritt 4 — URL-Parameter beim Seitenaufruf</h4>
+
+<p>
+	Alternativ können <span class="code">group</span> und <span class="code">kind</span>
+	im URL übergeben werden:
+</p>
+<div class="code">/coop/works/de/wikipage/meine.protokolle/_wiki.html?group=2005303&amp;kind=sitzung</div>
+
+<p>
+	Wird <span class="code">kind</span> weggelassen, gilt der Standard <span class="code">sitzung</span>.
+	Mit <span class="code">kind=*</span> werden alle Arten angezeigt.
+</p>
+
+
+<h3>Protokoll-Arten (kind)</h3>
+
+<p>
+	Das Feld <span class="code">kind</span> in <span class="code">is_minutes</span> klassifiziert
+	das Protokoll. Es ist ein freier Text; die SPA kennt folgende Labels:
+</p>
+
+<table class="table_fine">
+	<tr>
+		<th>kind</th>
+		<th>Sidebar-Beschriftung</th>
+	</tr>
+	<tr>
+		<td><span class="code">sitzung</span></td>
+		<td>Sitzungsprotokolle</td>
+	</tr>
+	<tr>
+		<td><span class="code">aktion</span></td>
+		<td>Aktionsprotokolle</td>
+	</tr>
+	<tr>
+		<td><i>(andere)</i></td>
+		<td>Protokolle (Fallback)</td>
+	</tr>
+</table>
+
+<p>
+	Neue Arten können durch Erweiterung des <span class="code">kindLabels</span>-Objekts
+	in <span class="filename">_wiki.html</span> ergänzt werden:
+</p>
+<div class="code">var kindLabels = {
+  'sitzung': 'Sitzungsprotokolle',
+  'aktion':  'Aktionsprotokolle',
+  'bericht': 'Berichte'
+};</div>
+
+
+<h3>Auswahllisten konfigurieren</h3>
+
+<p>
+	Der Prozessor <span class="code">MinutesSelectLists</span> befüllt die Auswahllisten
+	automatisch aus der Datenbank. Die Inhalte sind:
+</p>
+
+<table class="table_fine">
+	<tr>
+		<th>Liste</th>
+		<th>Quelle</th>
+		<th>Format</th>
+	</tr>
+	<tr>
+		<td><span class="code">LISTS.persons</span></td>
+		<td><span class="code">is_persons</span> JOIN <span class="code">is_ugmembers</span>
+			(Mitglieder der übergebenen Gruppe)</td>
+		<td><span class="code">{symbol: pid, name: displayname}</span></td>
+	</tr>
+	<tr>
+		<td><span class="code">LISTS.groups</span></td>
+		<td><span class="code">is_usergroups</span> (alle, außer Tags)</td>
+		<td><span class="code">{symbol: nickname, name: nickname}</span></td>
+	</tr>
+	<tr>
+		<td><span class="code">LISTS.personRels</span></td>
+		<td>Fest im Prozessor kodiert</td>
+		<td>zuständig, informieren, weitergeben, Autor, Entscheider</td>
+	</tr>
+	<tr>
+		<td><span class="code">LISTS.groupRels</span></td>
+		<td>Fest im Prozessor kodiert</td>
+		<td>zuständig, informieren, weitergeben, Teilnehmer</td>
+	</tr>
+	<tr>
+		<td><span class="code">LISTS.apptTypes</span></td>
+		<td>Fest im Prozessor kodiert</td>
+		<td>Erledigen bis, Anrufen, Meeting, Deadline, Wiedervorlage, Präsentation</td>
+	</tr>
+</table>
+
+<p>
+	Die fest kodierten Listen werden im Prozessor
+	<span class="filename">infoserver-base/processors/MinutesSelectLists.js</span>
+	geändert (Arrays <span class="code">personRelsList</span>, <span class="code">groupRelsList</span> usw.).
+</p>
+
+
+<h3>Darstellung anpassen</h3>
+
+<h4>Editor-Formate (TinyMCE)</h4>
+
+<p>
+	Der Freitext-Editor verwendet TinyMCE 7. Toolbar, Absatzformate und Zeichenformate
+	werden in der Funktion <span class="code">tinyConfig()</span> im Page-Template konfiguriert:
+</p>
+
+<table class="table_fine">
+	<tr>
+		<th>Option</th>
+		<th>Wirkung</th>
+	</tr>
+	<tr>
+		<td><span class="code">block_formats</span></td>
+		<td>Absatzformate im Dropdown „Blocks" (h1–h3, p, pre …)</td>
+	</tr>
+	<tr>
+		<td><span class="code">style_formats</span></td>
+		<td>Zeichenformate im Dropdown „Styles" (inline-Elemente, span-Klassen)</td>
+	</tr>
+	<tr>
+		<td><span class="code">plugins</span></td>
+		<td>Aktivierte TinyMCE-Plugins (z.B. <span class="code">lists link table</span>)</td>
+	</tr>
+	<tr>
+		<td><span class="code">toolbar</span></td>
+		<td>Sichtbare Buttons in der Toolbar</td>
+	</tr>
+</table>
+
+<p>
+	Eigene CSS-Klassen für <span class="code">style_formats</span> werden in
+	<span class="filename">works/content/de/skin.site/skin/minutes.css</span>
+	unter dem Kommentar <span class="code">/* TinyMCE Zeichenformate */</span> definiert.
+	Damit sie auch im Editor sichtbar sind, muss die Datei in <span class="code">content_css</span>
+	eingetragen sein:
+</p>
+<div class="code">content_css: ['/public/js/tinymce/skins/content/default/content.min.css',
+              '/coop/works/de/wikipage/skin.site/skin/minutes.css']</div>
+
+<h4>Druckansicht</h4>
+
+<p>
+	Die Druckansicht ist eine eigenständige HTML-Datei:
+</p>
+<div class="code">works/content/de/portal.minutes/print.html</div>
+
+<p>
+	Sie enthält ihren eigenen <span class="code">&lt;style&gt;</span>-Block.
+	Relevante CSS-Klassen für die Inhaltsdarstellung:
+</p>
+
+<table class="table_fine">
+	<tr>
+		<th>Klasse</th>
+		<th>Bereich</th>
+	</tr>
+	<tr>
+		<td><span class="code">.md-out</span></td>
+		<td>Fließtext (h1–h3, p, ul/ol/li, code, pre, strong, em)</td>
+	</tr>
+	<tr>
+		<td><span class="code">.p-intro</span></td>
+		<td>Einleitungstext des Protokolls</td>
+	</tr>
+	<tr>
+		<td><span class="code">.p-chunk-head</span></td>
+		<td>Kopfzeile eines Tagesordnungspunkts</td>
+	</tr>
+	<tr>
+		<td><span class="code">.p-todo-*</span></td>
+		<td>Todo-Einträge (task, who, due)</td>
+	</tr>
+	<tr>
+		<td><span class="code">.p-appt-*</span></td>
+		<td>Termineinträge (title, type, dt)</td>
+	</tr>
+	<tr>
+		<td><span class="code">@media print</span></td>
+		<td>Druckspezifische Überschreibungen (Farben auf Schwarz/Weiß, Toolbar ausblenden)</td>
+	</tr>
+</table>
+
+<div class="info">
+	TinyMCE erzeugt manchmal <span class="code">&lt;li&gt;&lt;p&gt;Text&lt;/p&gt;&lt;/li&gt;</span>.
+	Die Regel <span class="code">.md-out li &gt; p { margin-bottom: 0; }</span>
+	verhindert, dass dadurch zusätzliche Abstände entstehen.
+</div>
+
+
+<h3>AJAX-Schnittstelle</h3>
+
+<p>
+	Die SPA kommuniziert mit dem Server über den zentralen AJAX-Handler
+	(<span class="filename">infoserver-base/lib/ajax/minutes.js</span>).
+	Die URL-Muster:
+</p>
+
+<table class="table_fine">
+	<tr>
+		<th>Methode</th>
+		<th>URL</th>
+		<th>Funktion</th>
+	</tr>
+	<tr>
+		<td><span class="code">GET</span></td>
+		<td><span class="code">/ajax/v1.0/minutes/minutes?group=…&amp;kind=…</span></td>
+		<td>Protokoll-Liste (gefiltert nach Gruppe, Art, Datum)</td>
+	</tr>
+	<tr>
+		<td><span class="code">GET</span></td>
+		<td><span class="code">/ajax/v1.0/minutes/minutes/{id}</span></td>
+		<td>Vollständiges Protokoll mit allen Chunks</td>
+	</tr>
+	<tr>
+		<td><span class="code">PUT</span></td>
+		<td><span class="code">/ajax/v1.0/minutes/minutes/{id}</span></td>
+		<td>Protokoll anlegen oder aktualisieren (vollständiges JSON-Objekt)</td>
+	</tr>
+	<tr>
+		<td><span class="code">DELETE</span></td>
+		<td><span class="code">/ajax/v1.0/minutes/minutes/{id}</span></td>
+		<td>Protokoll löschen (inkl. Chunks, Todos, Termine, is_docs-Eintrag)</td>
+	</tr>
+</table>
+
+<p>
+	Beim PUT wird der <span class="code">is_docs</span>-Eintrag für das Protokoll
+	(<span class="code">minutes/{id}</span>) automatisch angelegt oder aktualisiert —
+	mit <span class="code">audience</span>, <span class="code">contribute</span> und
+	<span class="code">owner</span> aus dem gespeicherten JSON-Objekt.
+</p>

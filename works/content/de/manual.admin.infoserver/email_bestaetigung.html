@@ -1,0 +1,104 @@
+<h2>E-Mail-Bestätigung für öffentliche Formulare</h2>
+
+<p>
+   Bei öffentlichen, nicht angemeldeten Formularen ist die angegebene E-Mail-Adresse die
+   einzige Möglichkeit, die Echtheit einer Einreichung zu prüfen. Ein Eintrag zählt daher
+   erst als gültig, nachdem die Adresse per Klick auf einen individuellen Bestätigungslink
+   nachgewiesen wurde — analog zum „Double-Opt-in" bei Newslettern.
+</p>
+
+<div class="info">
+   Beispielimplementierung: <span class="filename">processors/LinuxChecklist.js</span>
+   mit der Tabelle <span class="code">is_linux_checklist</span>. Ergänzt das
+   <a href="ratelimit.html">Rate-Limiting</a>, ersetzt es aber nicht — beide Maßnahmen
+   greifen unabhängig voneinander.
+</div>
+
+
+
+<h3>Datenbankschema</h3>
+
+<p>
+   Zwei zusätzliche Spalten reichen aus, um den Bestätigungsstatus eines Eintrags
+   abzubilden:
+</p>
+
+<div class="code">confirm_token character varying(64) NOT NULL,
+confirmed_at  timestamp with time zone,   -- NULL = noch nicht bestätigt</div>
+
+<p>
+   Auf <span class="code">confirm_token</span> gehört ein eindeutiger Index, damit der
+   Bestätigungslink per einfachem <span class="code">SELECT ... WHERE confirm_token = $1</span>
+   aufgelöst werden kann:
+</p>
+
+<div class="code">CREATE UNIQUE INDEX &lt;tabelle&gt;_confirm_token_idx ON infoserver.&lt;tabelle&gt; (confirm_token);</div>
+
+
+
+<h3>Ablauf</h3>
+
+<ol>
+   <li>Formular wird abgeschickt (<span class="code">action=submit</span>), Prozessor
+       validiert die Pflichtfelder (mind. eine plausible E-Mail-Adresse, Regex wie in
+       <span class="filename">PasswordForgotten.js</span>: <span class="code">/^[^@]+@[^@]+$/</span>).</li>
+   <li>Ein zufälliger Token wird erzeugt und zusammen mit den Formulardaten gespeichert,
+       <span class="code">confirmed_at</span> bleibt <span class="code">NULL</span>:
+       <div class="code">import { randomBytes } from 'node:crypto';
+const confirmToken = randomBytes(24).toString('hex');   // 48 Hex-Zeichen, nicht erratbar</div>
+   </li>
+   <li>Der Bestätigungslink wird aus der Instanz-Domain (<span class="code">config.thisDomain</span>,
+       aus <span class="filename">siteadmin/config/instance</span>) und der eigenen
+       Doc-URL zusammengesetzt und per Mail-Template verschickt (siehe
+       <a href="sending_mails.html">Mails versenden</a> für das
+       <span class="code">$formdata(...)</span>-Platzhalter-Format):
+       <div class="code">const confirmUrl = `https://${config.thisDomain}${ctx.url.split('?')[0]}?token=${confirmToken}`;</div>
+   </li>
+   <li>Klick auf den Link ruft dieselbe Seite mit <span class="code">?token=...</span> auf
+       (GET, kein Login nötig). Der Prozessor unterscheidet drei Fälle:
+       <ul>
+          <li>Token nicht gefunden → „Dieser Bestätigungslink ist ungültig."</li>
+          <li><span class="code">confirmed_at</span> bereits gesetzt → „Diese Anfrage wurde
+              bereits bestätigt."</li>
+          <li>sonst → <span class="code">UPDATE ... SET confirmed_at = now()</span>,
+              „Vielen Dank, Ihre Angaben wurden bestätigt!"</li>
+       </ul>
+   </li>
+</ol>
+
+<div class="code">if (token) {
+   const row = await queryOne('SELECT id, confirmed_at FROM &lt;tabelle&gt; WHERE confirm_token = $1', [token]);
+   if (!row)            return '&lt;p&gt;Dieser Bestätigungslink ist ungültig.&lt;/p&gt;';
+   if (row.confirmed_at) return '&lt;p&gt;Diese Anfrage wurde bereits bestätigt. Vielen Dank!&lt;/p&gt;';
+   await query('UPDATE &lt;tabelle&gt; SET confirmed_at = now() WHERE id = $1', [row.id]);
+   return '&lt;p&gt;Vielen Dank, Ihre Angaben wurden bestätigt!&lt;/p&gt;';
+}</div>
+
+
+
+<h3>Auswertung</h3>
+
+<p>
+   Bei Abfragen zählen ausschließlich bestätigte Einträge:
+</p>
+
+<div class="code">SELECT * FROM &lt;tabelle&gt; WHERE confirmed_at IS NOT NULL;</div>
+
+<p>
+   Unbestätigte Zeilen können — je nach Anwendungsfall — dauerhaft stehen bleiben
+   (Standard, kein zusätzlicher Aufräum-Mechanismus nötig) oder per
+   <span class="code">cron</span>/Zeitstempel-Vergleich regelmäßig gelöscht werden,
+   falls das Formular stark frequentiert ist.
+</p>
+
+
+
+<h3>Sicherheitsaspekt</h3>
+
+<p>
+   Der Token wird mit <span class="code">crypto.randomBytes(24)</span> erzeugt (192 Bit
+   Zufall, hex-codiert 48 Zeichen) — praktisch nicht erratbar. Der Bestätigungs-Endpunkt
+   selbst braucht deshalb kein eigenes Rate-Limit; ein Angreifer müsste den korrekten
+   Token bereits kennen.
+</p>
+

@@ -1,0 +1,31 @@
+<h2>PDF Export vorbereiten</h2>
+
+
+
+<h3>Abhängigkeiten</h3>
+
+
+<p>Wenn Funktionen zur Erzeugung von PDFs verwendet werden sollen, ist die Installatation des Pakets 
+<span class="filename">wkhtmltox</span> notwendig.</p>
+
+<p>Die standardmäßig installierte Version ist nicht geeignet und muss ggf. deinstalliert werden.</p>
+<p>Die aktuelle "patchedQt"-Version des Pakets ist weiterhin abhängig von einem Paket "libjpeg-turbo8",
+das ebenfalls unter Ubuntu 24.04 standardmäßig nicht zur Verfügung steht.</p>
+
+<p>https://www.libjpeg-turbo.org/</p>
+
+<div class="code">cd /root/installServer
+wget https://github.com/wkhtmltopdf/packaging/releases/download/0.12.6.1-2/wkhtmltox_0.12.6.1-2.jammy_amd64.deb
+
+apt install ./libjpeg-turbo8_2.1.2-0ubuntu1_amd64.deb
+apt install ./wkhtmltox_0.12.6.1-2.jammy_amd64.deb
+</div>
+
+<div class="info">Neuere Versionen von wkhtmltox benötigen den Aufrufparameter <span class="code">--enable-local-file-access</span>
+damit sie die temporären Dateien des InfoServers lesen können.</div>
+
+
+
+
+
+   

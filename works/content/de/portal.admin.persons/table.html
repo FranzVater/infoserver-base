@@ -1,0 +1,21 @@
+<h3>PortalDB - "persons"</h3>
+
+
+<button id="PersonTable_LoadButton">Neu Laden</button>
+<button id="PersonTable_SaveButton">Speichern</button>
+
+
+<div id="PersonTable" style="width:90%;"></div>
+
+#[handsonTable -id PersonTable -data portal.admin.persons/table 
+         -title "Personen"
+         -columnheaders "pid,Name,Vorname,Mittelname,Titel,Anzeige Name,Postfach,Geburtstag,Tel.,Mobil1,Fax1,eMail1,WWW,Anmerkung,Straße,PLZ,Stadt,Land,Tel2,Mobil2,eMail2,Geschlecht,guid"
+         -columns "pid,name,firstname,middlename,title,displayname,postbox,birthdate,phone1,mobile1,fax1,email1,www,note,street,zipcode,city,country,phone2,mobile2,email2,sex,guid"
+
+]#
+
+
+<!--
+         -columns "{pid: {key:true, list:false}, name: {title:'Name'}, firstname: {title:'Vorname'}, middlename: {title:'Mittelname'}, title: {title:'Titel'}, displayname: {title:'Anzeigename'}, postbox: {title:'Postfach'}, birthdate: {title:'Geburtstag'}, phone1: {title:'Tel.'}, mobile1: {title:'Mobil1'}, fax1: {title:'Fax1'}, email1: {title:'eMail1'}, www: {title:'WWW'}, note: {title:'Anmerkung'}, street: {title:'Straße'}, zipcode: {title:'PLZ'}, city: {title:'Stadt'}, country: {title:'Land'}, phone2: {title:'Tel2'}, mobile2: {title:'Mobil2'}, email2: {title:'eMail2'}, sex: {title:'Geschlecht'}, guid: {title:'guid'}}"
+-->
+

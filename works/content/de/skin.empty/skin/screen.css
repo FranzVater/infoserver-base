@@ -1,0 +1,10 @@
+/* Basis-Schriftgröße — alle rem-Werte skalieren hiervon.
+ * clamp(min, preferred, max) skaliert mit der Viewport-Breite (vw):
+ *   ≤ 600px (Handy) → 14px | 1000px (Desktop) → 16px | ≥ 1400px → 18px */
+:root {
+   --base-font-size: clamp(14px, 0.5vw + 11px, 18px);
+}
+
+html {
+   font-size: var(--base-font-size);
+}

@@ -1,0 +1,34 @@
+
+<h2>Seiten: Redirection</h2>
+
+<h2>Contenttemplate</h2>
+
+<p>
+	Jeder \#\[  \]\# -Befehl erzeugt ein Inhaltsfragment (inset). Dabei kann es zu Fehler-Returns kommen,
+	entweder durch Programmfehler im Processor oder durch expliziten Returncode des Processors.
+</p>
+
+<p>
+	Definiert ist der Returncode 100. Ein Prozessor signalisiert mit <span class="code">return -code 100 -options [dict ...]</span>,
+	dass er keinen normalen Text zurückliefert sondern eine spezielle Aktion, z.B. eine Fehlermeldung oder ein Seitenwechsel
+	anfordert.
+</p>
+
+<p>
+	<span class="code">-options</span> ist ein Dict mit variablen Inhalten:
+</p>
+
+<dl>
+	<dt>httpcode 302</dt>
+	<dd>Es wird zur Seite mit der URL <span class="code">url</span> gewechselt</dd>
+	<dt>Wenn nur <span class="code">htmltext</span> angegeben ist</dt>
+	<dd>Der Text wird angezeigt. Er muss ein komplettes HTML-Fragment enthalten, ggf. mit Styleangaben usw.</dd>
+	<dt><span class="code">htmltext</span> angegeben und <span class="code">show = onlythis</span></dt>
+	<dd>Wenn die Option <span class="code">goback = 1</span> angegeben ist wird unter dem Text ein Button angezeigt, 
+	    der einen Wechsel auf die vorige Seite veranlasst.</dd>
+</dl>
+
+<p>
+	
+</p>
+

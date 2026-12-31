@@ -1,0 +1,95 @@
+<h2>Versionierung der Inhalte (works) mit Git</h2>
+
+<p>
+  Der Ordner einer Instanz (z.&nbsp;B. <span class="filename">coop.zfs</span>) ist ein Git-Repository.
+  Unter <span class="filename">works/content/de/</span> liegen alle Docs (Seiten). Die meisten davon sind
+  <strong>Inhalte</strong>, die sich laufend ändern (Termine, Verwaltungsseiten, Präsentationen,
+  Protokolle). Sie werden deshalb <strong>nicht</strong> standardmäßig versioniert; dafür sorgt das
+  tagesaktuelle Backup von <span class="filename">works</span>. Versioniert werden nur Docs, bei denen eine
+  Historie und die Verteilung auf andere Instanzen über Git sinnvoll sind.
+</p>
+
+<h3>Regel</h3>
+
+<p>
+  In der <span class="filename">.gitignore</span> der Instanz steht
+  <span class="code">works/content/de/*</span>: Neue Docs werden von Git ignoriert und tauchen in
+  <span class="code">git status</span> nicht auf. Ausgenommen (immer sichtbar, auch neue Dateien darin) sind:
+</p>
+
+<table class="table_fine">
+  <tr><th>Muster</th><th>Inhalt</th></tr>
+  <tr><td><span class="code">skin.*</span></td><td>Skins (Branding, Seiten-Templates)</td></tr>
+  <tr><td><span class="code">site</span>, <span class="code">site.*</span></td><td>Seitenrahmen, Mail- und PDF-Vorlagen</td></tr>
+  <tr><td><span class="code">template.*</span></td><td>Vorlagen für neue Seiten</td></tr>
+  <tr><td><span class="code">*.book</span></td><td>Bücher (<span class="filename">_toc.txt</span>, Cover)</td></tr>
+  <tr><td><span class="code">manual.admin.*</span>, <span class="code">devel.*</span></td><td>Administrations- und Entwicklerhandbücher</td></tr>
+  <tr><td><span class="code">portal.admin.*</span>, <span class="code">bund.admin.*</span>, <span class="code">zfs.admin.*</span></td><td>Verwaltungsseiten (Gruppen, Rechte, Tabellen)</td></tr>
+</table>
+
+<p>
+  Außerdem bleiben die <strong>Symlinks auf die Base</strong> (geteilte Docs aus
+  <span class="filename">infoserver-base</span>) im Repository, weil sie festlegen, welche Base-Docs in der
+  Instanz aktiv sind. Ebenfalls versioniert ist <span class="filename">works/public/</span> (JS-Bibliotheken,
+  Schriften). Dauerhaft ausgeschlossen bleiben außerdem Laufzeitdaten wie <span class="code">user.*</span>,
+  <span class="code">group.*</span>, <span class="code">cloud.*</span>, <span class="code">issue.*</span> oder
+  <span class="code">comlog.*</span> (siehe <span class="filename">.gitignore</span>).
+</p>
+
+<h3>Ein einzelnes Doc in die Versionierung aufnehmen</h3>
+
+<p>
+  Ignorierte Docs nimmt man mit <span class="code">-f</span> auf. Ein normales
+  <span class="code">git add</span> lehnt Git bei ignorierten Pfaden ab.
+</p>
+
+<div class="code"><pre>cd /home/portal/coop.zfs
+git add -f works/content/de/mein.doc
+git commit -m "Doc mein.doc aufgenommen"
+git push</pre></div>
+
+<p>
+  Ab dann ist das Doc versioniert. Spätere Änderungen daran erscheinen in
+  <span class="code">git status</span> und werden mit einem normalen <span class="code">git add</span>
+  übernommen, <span class="code">-f</span> ist nur beim ersten Mal nötig. Neue Dateien in einem Doc, das
+  nicht zu den Ausnahmen oben gehört, brauchen dagegen wieder <span class="code">-f</span>.
+</p>
+
+<h3>Ein Doc aus der Versionierung nehmen</h3>
+
+<p>Die Dateien bleiben dabei auf der Platte, nur der Git-Index wird bereinigt:</p>
+
+<div class="code"><pre>git rm -r --cached works/content/de/mein.doc
+git commit -m "Doc mein.doc nicht mehr versioniert"
+git push</pre></div>
+
+<p>
+  Die bisherige Historie bleibt im Repository erhalten. Auf anderen Rechnern, die das Repository per
+  <span class="code">git pull</span> aktualisieren, werden die Dateien dieses Docs dabei <strong>gelöscht</strong>,
+  wenn sie dort versioniert waren. Vorher dort sichern oder das Doc zuerst von Hand kopieren.
+</p>
+
+<h3>Neue Seiten und Bücher</h3>
+
+<ul>
+  <li>Mit „Neue Seite anlegen" erzeugte Docs sind zunächst nicht versioniert. Das Verzeichnis liegt nur im
+      Dateisystem und im Backup.</li>
+  <li>Neue Bücher (Verzeichnisname endet auf <span class="code">.book</span>) und Skins werden dagegen von
+      Git erkannt und müssen mit <span class="code">git add</span> aufgenommen werden.</li>
+  <li>Eine neue Seite, die auf mehreren Instanzen gebraucht wird, gehört in
+      <span class="filename">infoserver-base</span>. In der Instanz liegt dann ein Symlink (siehe
+      <span class="filename">CLAUDE.md</span>, „Neue Base-Seiten"), der versioniert wird.</li>
+</ul>
+
+<h3>Prüfen, was versioniert ist</h3>
+
+<div class="code"><pre>git ls-files works/content/de | cut -d/ -f4 | sort -u     # versionierte Docs
+git check-ignore -v works/content/de/mein.doc/_wiki.html   # welche Regel greift</pre></div>
+
+<h3>Wiederherstellen</h3>
+
+<p>
+  Für nicht versionierte Docs gibt es keine Git-Historie. Wiederherstellung erfolgt aus dem
+  tagesaktuellen Backup von <span class="filename">works</span>. Für versionierte Docs genügt
+  <span class="code">git checkout &lt;commit&gt; -- works/content/de/mein.doc</span>.
+</p>

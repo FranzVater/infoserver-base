@@ -1,0 +1,374 @@
+<h2>Belegerfassung</h2>
+
+<p>
+	Der Prozessor <span class="filename">processors/BelegErfassung.js</span> stellt
+	ein Formular zur Erfassung und Verwaltung von Belegen (Rechnungen, Bürgscheine etc.) bereit.
+	Die Daten werden in der Datenbanktabelle <span class="code">bb_documents</span> gespeichert.
+</p>
+
+
+<h3>Seitenaufruf</h3>
+
+<p>
+	Die Seite <span class="code">verwaltung.belegerfassung/erfassung.html</span> enthält
+	zwei Prozessoraufrufe:
+</p>
+
+<ul>
+	<li><span class="code">BelegErfassung</span> — das Metadaten-Formular</li>
+	<li><span class="code">BelegScans documentkind "rechnung"</span> — der PDF-Upload und die Scan-Anzeige</li>
+</ul>
+
+<p>
+	Beide Prozessoren arbeiten zusammen und teilen sich den Session-Zustand sowie die UUID des aktuellen Belegs.
+</p>
+
+
+<h3>Ablauf</h3>
+
+<p>
+	Ein neuer Beleg wird immer in zwei Schritten erfasst:
+</p>
+
+<ol>
+	<li>Zuerst wird über <span class="code">BelegScans</span> eine PDF-Datei in den Ordner
+		<span class="filename">works/content/de/verwaltung.beleg_upload</span> hochgeladen.</li>
+	<li>Danach werden über <span class="code">BelegErfassung</span> die Metadaten eingegeben und gespeichert.
+		Beim Speichern wird die PDF-Datei in die endgültige Belegablage verschoben:
+		<span class="filename">bb_path_beleg_speicher/files/YYYY-MM/UUID/</span></li>
+</ol>
+
+<div class="info">
+	Das Hochladen und Konvertieren des PDFs kann bis zu einer Minute dauern,
+	da das Dokument seitenweise in PNG-Bilder umgewandelt wird (<span class="code">pdftoppm</span>).
+</div>
+
+
+<h3>Hilfsfunktionen</h3>
+
+<table class="table_fine">
+	<tr>
+		<th>Funktion</th>
+		<th>Aufgabe</th>
+	</tr>
+	<tr>
+		<td><span class="code">ToForm {key val}</span></td>
+		<td>Konvertiert DB-Wert → HTML-Formularwert (z.B. <span class="code">1.5</span> → <span class="code">1,50</span>, <span class="code">1</span> → <span class="code">true</span>)</td>
+	</tr>
+	<tr>
+		<td><span class="code">FromForm {key val}</span></td>
+		<td>Konvertiert Formularwert → DB-Format (umgekehrt)</td>
+	</tr>
+	<tr>
+		<td><span class="code">FromDB {key val}</span></td>
+		<td>Konvertiert DB-Wert → formatierten Anzeigewert</td>
+	</tr>
+</table>
+
+<p>
+	Behandelte Sonderfälle: Dezimalkomma/Dezimalpunkt, leere Datumsfelder
+	(<span class="code">0000-00-00</span>), Checkboxen (Bool), HTML-Sonderzeichen.
+</p>
+
+
+<h3>Ablauf der Hauptprozedur</h3>
+
+<p>
+	Die Prozedur <span class="code">BelegErfassung {sock args}</span> ist in 5 Phasen gegliedert:
+</p>
+
+<h4>Phase 1 — Initialisierung</h4>
+<ul>
+	<li>Liest alle URL/POST-Parameter aus <span class="code">ctx.params</span> (über <span class="code">FromForm</span> normalisiert)</li>
+	<li>Definiert die vollständige Liste der DB-Spalten (<span class="code">clist</span>) für <span class="code">bb_documents</span></li>
+	<li>Ermittelt Benutzerrechte aus der Session (<span class="code">Privileges</span>)</li>
+</ul>
+
+<h4>Phase 2 — Datenvorbeschaffung</h4>
+<p>Abhängig von der Action (siehe Abschnitt Actions).</p>
+
+<h4>Phase 3 — Validierung und DB-Operationen</h4>
+<ul>
+	<li>Pflichtfelder: <span class="code">costcenter</span>, <span class="code">kind</span>, <span class="code">ouid</span>,
+		<span class="code">subject_kind</span>, <span class="code">amount</span>, <span class="code">subject</span>,
+		<span class="code">date</span>, <span class="code">prepaid</span>, <span class="code">released_date</span>,
+		<span class="code">released_by</span>, <span class="code">paymethod</span></li>
+	<li>Logik-Prüfungen: Vorausbezahler fehlt bei <span class="code">prepaid=true</span>, Betrag = 0,
+		Skontodatum liegt nach Zieldatum, Datumsfelder in der Zukunft</li>
+	<li>Alle DB-Operationen laufen als Transaktion (PostgreSQL <span class="code">BEGIN/COMMIT</span>)</li>
+	<li>Berechnet <span class="code">amount_discounted</span> und <span class="code">amount_notdiscounted</span> automatisch</li>
+</ul>
+
+<h4>Phase 4 — Auswahllisten</h4>
+<p>Folgende Listen werden per SQL aus der Datenbank geladen:</p>
+
+<table class="table_fine">
+	<tr>
+		<th>Tabelle</th>
+		<th>Verwendung im Formular</th>
+	</tr>
+	<tr><td><span class="code">is_ou</span></td><td>Lieferanten</td></tr>
+	<tr><td><span class="code">bb_costcenters</span></td><td>Kostenstellen / Projekte</td></tr>
+	<tr><td><span class="code">bb_documentkinds</span></td><td>Belegarten</td></tr>
+	<tr><td><span class="code">bb_subjectkinds</span></td><td>Leistungsarten</td></tr>
+	<tr><td><span class="code">bb_contracts</span></td><td>Verträge</td></tr>
+	<tr><td><span class="code">bb_crafts</span></td><td>Gewerke</td></tr>
+	<tr><td><span class="code">is_usergroups</span></td><td>Teams (Arbeitsgruppen)</td></tr>
+	<tr><td><span class="code">is_persons</span></td><td>Benutzer (Freigabe, Zahlung)</td></tr>
+</table>
+
+<h4>Phase 5 — Formular-Rendering</h4>
+<ul>
+	<li>Konfigurationsliste <span class="code">lines(1)</span>: jede Zeile enthält Feldname, Pflicht-Flag, editierbar-Flag, Typ, Label und Optionsliste</li>
+	<li>Sichtbarkeit der Felder abhängig von Benutzerrolle, Bezahl-/Buchungsstatus und Belegart (Bürgschein vs. Rechnung)</li>
+	<li>Rendert das HTML-Formular via <span class="code">MakeForm</span></li>
+	<li>Speichert Zustand in der Session für den nächsten Request</li>
+</ul>
+
+
+<h3>Actions</h3>
+
+<table class="table_fine">
+	<tr>
+		<th>Action</th>
+		<th>Beschreibung</th>
+	</tr>
+	<tr>
+		<td><span class="code">newBeleg</span></td>
+		<td>Startet ein leeres Formular, generiert eine neue UUID. Zeigt zunächst nur die Upload-Aufforderung — noch kein vollständiges Formular.</td>
+	</tr>
+	<tr>
+		<td><span class="code">afterUploadBeleg</span></td>
+		<td>Wird nach dem PDF-Upload aufgerufen. Konvertiert PDF → PNG-Seiten via <span class="code">pdftoppm</span>.
+			Leitet weiter zu <span class="code">createBeleg</span> (neuer Beleg) oder <span class="code">editBeleg</span> (bestehender Beleg).</td>
+	</tr>
+	<tr>
+		<td><span class="code">createBeleg</span></td>
+		<td>Erfasst einen neuen Beleg: INSERT in <span class="code">bb_documents</span>,
+			Audit-Eintrag in <span class="code">bb_journal</span>,
+			verschiebt PDF von Temp-Ordner → Belegablage (<span class="code">files/YYYY-MM/UUID/</span>).
+			Nach Erfolg: wechselt zu <span class="code">updateBeleg</span>.</td>
+	</tr>
+	<tr>
+		<td><span class="code">editBeleg</span></td>
+		<td>Lädt einen bestehenden Beleg aus der Datenbank und befüllt das Formular. Reine Anzeige — schreibt nichts.
+			Beim Absenden wechselt zu <span class="code">updateBeleg</span>.</td>
+	</tr>
+	<tr>
+		<td><span class="code">updateBeleg</span></td>
+		<td>Speichert Änderungen: erkennt welche Felder sich geändert haben, führt ein gezieltes UPDATE durch,
+			schreibt Änderungsdetails in <span class="code">bb_journal</span> (<span class="code">key: 'alt' → 'neu'</span>).</td>
+	</tr>
+	<tr>
+		<td><span class="code">deleteBeleg</span></td>
+		<td>Zeigt einen JavaScript-Bestätigungsdialog. Schreibt noch nichts in die Datenbank.</td>
+	</tr>
+	<tr>
+		<td><span class="code">deleteConfirmedBeleg</span></td>
+		<td>Führt das Löschen durch: DB-Eintrag und Dateien werden gelöscht, Audit-Eintrag in <span class="code">bb_journal</span>,
+			HTTP-Redirect zur <span class="code">backto</span>-URL.</td>
+	</tr>
+	<tr>
+		<td><span class="code">closeBeleg</span></td>
+		<td>Wird intern auf <span class="code">newBeleg</span> umgeleitet. Leert den Session-Speicher für diesen Beleg.</td>
+	</tr>
+	<tr>
+		<td><i>(unbekannte Action)</i></td>
+		<td>Wird als <span class="code">notforus</span> behandelt: stellt den letzten Zustand aus der Session wieder her.
+			Falls nichts gespeichert: Rückfall auf <span class="code">newBeleg</span>.</td>
+	</tr>
+</table>
+
+
+<h3>Action-Übergänge</h3>
+
+<div class="code">newBeleg
+   └─► (PDF hochladen via BelegScans)
+         └─► afterUploadBeleg
+               ├─► createBeleg  ──(Erfolg)──► updateBeleg ──► updateBeleg ...
+               └─► editBeleg    ──(Absenden)─► updateBeleg
+
+editBeleg / updateBeleg
+   └─► deleteBeleg ──► deleteConfirmedBeleg ──► (Redirect zu backto)</div>
+
+
+<h3>Berechtigungen</h3>
+
+<table class="table_fine">
+	<tr>
+		<th>Privileg</th>
+		<th>Auswirkung</th>
+	</tr>
+	<tr>
+		<td><span class="code">beleg_erfassung</span></td>
+		<td>Belege anlegen; ändern und löschen, solange sie weder bezahlt (auch Teilzahlung) noch gebucht sind</td>
+	</tr>
+	<tr>
+		<td><span class="code">beleg_edit</span></td>
+		<td>Auch bezahlte oder gebuchte Belege ändern und löschen, Belege als gebucht markieren,
+			Zahlungsfelder setzen; Pflicht-Privileg für <span class="code">BelegMultiEdit</span></td>
+	</tr>
+	<tr>
+		<td><span class="code">may_pay</span></td>
+		<td>Sieht und bearbeitet die Zahlungsfelder (<span class="code">date_settled</span>, <span class="code">date_paid</span>), markiert Belege als bezahlt</td>
+	</tr>
+	<tr>
+		<td>Recht auf <span class="code">data/belege</span></td>
+		<td>Belegliste (<span class="code">BelegListeZentral</span>) und Belege-API lesen</td>
+	</tr>
+</table>
+
+<p>
+	Die Regeln stehen an einer Stelle in <span class="filename">lib/ajax/belege.js</span>
+	(<span class="code">mayCreateBeleg</span>, <span class="code">mayChangeBeleg</span>) und gelten für die
+	Belege-API und die Processors gleichermaßen.
+</p>
+
+
+<h2>BelegScans</h2>
+
+<p>
+	Der Prozessor <span class="filename">processors/BelegScans.js</span> ist für
+	den PDF-Upload und die Anzeige der Beleg-Seiten als Bildvorschau zuständig.
+	Er wird auf derselben Seite wie <span class="code">BelegErfassung</span> eingebunden und
+	arbeitet mit dessen Session-Zustand zusammen.
+</p>
+
+
+<h3>Parameter</h3>
+
+<table class="table_fine">
+	<tr>
+		<th>Parameter</th>
+		<th>Bedeutung</th>
+	</tr>
+	<tr>
+		<td><span class="code">action</span></td>
+		<td>Steuert den Anzeigemodus (siehe Actions)</td>
+	</tr>
+	<tr>
+		<td><span class="code">documentkind</span></td>
+		<td>Art des Dokuments (z.B. <span class="code">rechnung</span>); steuert den Upload-Hinweistext</td>
+	</tr>
+	<tr>
+		<td><span class="code">uuid</span></td>
+		<td>UUID des aktuellen Belegs; wird von <span class="code">BelegErfassung</span> gesetzt</td>
+	</tr>
+	<tr>
+		<td><span class="code">costcenter</span></td>
+		<td>Kostenstelle; wird nach dem Upload an die Rücksprung-URL weitergegeben</td>
+	</tr>
+</table>
+
+
+<h3>Dateiablage</h3>
+
+<p>
+	Uploads landen zunächst immer im temporären Ordner:
+</p>
+<div class="code">works/content/de/verwaltung.beleg_upload/files/{UUID}/document.pdf</div>
+
+<p>
+	Nach der Metadaten-Erfassung durch <span class="code">BelegErfassung</span> (Action <span class="code">createBeleg</span>)
+	wird die Datei in die endgültige Belegablage verschoben:
+</p>
+<div class="code">bb_path_beleg_speicher/files/YYYY-MM/{UUID}/document.pdf</div>
+
+<p>
+	Für die Bildvorschau wird das PDF seitenweise in PNG-Dateien konvertiert
+	(<span class="code">pdftoppm -png -scale-to 2400</span>). Die PNG-Dateien liegen im selben
+	Ordner wie das PDF und werden nach dem Schema <span class="code">page-NNN.png</span> benannt.
+</p>
+
+<div class="info">
+	Falls die PNG-Dateien beim Aufruf von <span class="code">editBeleg</span> noch nicht vorhanden sind,
+	werden sie on-the-fly erzeugt.
+</div>
+
+
+<h3>Actions</h3>
+
+<table class="table_fine">
+	<tr>
+		<th>Action</th>
+		<th>Beschreibung</th>
+	</tr>
+	<tr>
+		<td><span class="code">newBeleg</span></td>
+		<td>Zeigt das Upload-Formular. Legt den temporären Ordner (<span class="code">files/{UUID}</span>) an.
+			Das Upload-Formular sendet die Datei an den <span class="code">/filebrowser</span>-Handler.
+			Nach erfolgreichem Upload wird mit <span class="code">action=afterUploadBeleg</span> zur Seite zurückgekehrt.</td>
+	</tr>
+	<tr>
+		<td><span class="code">editBeleg</span></td>
+		<td>Lädt den gespeicherten Dokumentpfad aus <span class="code">bb_documents</span> und zeigt
+			die PNG-Seiten aus der endgültigen Belegablage als Bildergalerie (<span class="code">&lt;ul id="picture-viewer"&gt;</span>).</td>
+	</tr>
+	<tr>
+		<td><span class="code">createBeleg</span></td>
+		<td>Zeigt die PNG-Seiten aus dem temporären Upload-Ordner als Bildergalerie.
+			Der Beleg ist noch nicht endgültig gespeichert.</td>
+	</tr>
+	<tr>
+		<td><span class="code">updateBeleg</span></td>
+		<td>Wie <span class="code">createBeleg</span>: zeigt weiterhin die temporären Bilder,
+			solange der Beleg noch nicht in die Zielablage verschoben wurde.</td>
+	</tr>
+	<tr>
+		<td><i>(unbekannte Action)</i></td>
+		<td>Wird als <span class="code">notforus</span> behandelt — gibt nichts aus.</td>
+	</tr>
+</table>
+
+
+<h3>Upload-Mechanismus</h3>
+
+<p>
+	Das Upload-Formular sendet die Datei nicht direkt an den Belegerfassungs-Prozessor,
+	sondern an den zentralen <span class="code">/filebrowser</span>-Handler mit folgenden Parametern:
+</p>
+
+<table class="table_fine">
+	<tr>
+		<th>Parameter</th>
+		<th>Wert</th>
+	</tr>
+	<tr>
+		<td><span class="code">command</span></td>
+		<td><span class="code">fileupload</span></td>
+	</tr>
+	<tr>
+		<td><span class="code">dir</span></td>
+		<td>Virtueller Pfad des Upload-Ordners: <span class="code">/coop/works/de/verwaltung.beleg_upload</span></td>
+	</tr>
+	<tr>
+		<td><span class="code">subdir</span></td>
+		<td>UUID des Belegs (eindeutiger Unterordner)</td>
+	</tr>
+	<tr>
+		<td><span class="code">newname</span></td>
+		<td><span class="code">document.pdf</span> (fixer Dateiname)</td>
+	</tr>
+	<tr>
+		<td><span class="code">_back_uuid</span></td>
+		<td>UUID — wird nach dem Upload zurück an die Seite übergeben</td>
+	</tr>
+	<tr>
+		<td><span class="code">_back_action</span></td>
+		<td><span class="code">afterUploadBeleg</span> — triggert die Weiterverarbeitung</td>
+	</tr>
+	<tr>
+		<td><span class="code">_back_costcenter</span></td>
+		<td>Kostenstelle — wird nach dem Upload zurück übergeben</td>
+	</tr>
+</table>
+
+
+<h3>Zoom-Funktion</h3>
+
+<p>
+	Bei den Actions <span class="code">editBeleg</span>, <span class="code">createBeleg</span> und
+	<span class="code">updateBeleg</span> wird per JavaScript ein Klick-Handler auf das Element
+	<span class="code">columnscan</span> gesetzt. Ein Klick wechselt zwischen halber und voller Breite
+	der Scan-Spalte (Toggle-Zoom).
+</p>

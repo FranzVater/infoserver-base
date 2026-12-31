@@ -1,0 +1,502 @@
+<h2>Collabora Online: Installation und Konfiguration</h2>
+
+<p>
+  Collabora Online ist ein browserbasierter Office-Editor (auf Basis von LibreOffice),
+  der über das WOPI-Protokoll in das Portal eingebunden ist. Benutzer können
+  ODF- und Office-Dokumente direkt im Browser öffnen, bearbeiten und speichern,
+  ohne lokale Office-Software.
+</p>
+
+<p>
+  Dieses Kapitel beschreibt die einmalige Server-Installation und Konfiguration.
+  Für die Benutzung aus Sicht der Redakteure siehe
+  <a href="collabora_usage.html">Collabora Online: Benutzung</a>.
+</p>
+
+
+<h3>Unterstützte Dateitypen</h3>
+
+<table class="table_fine">
+  <tr>
+    <th>Dateiendung</th>
+    <th>Format</th>
+  </tr>
+  <tr>
+    <td><span class="code">.odt</span></td>
+    <td>OpenDocument Text (Writer)</td>
+  </tr>
+  <tr>
+    <td><span class="code">.ods</span></td>
+    <td>OpenDocument Tabelle (Calc)</td>
+  </tr>
+  <tr>
+    <td><span class="code">.docx</span></td>
+    <td>Microsoft Word-Dokument</td>
+  </tr>
+  <tr>
+    <td><span class="code">.xlsx</span></td>
+    <td>Microsoft Excel-Tabelle</td>
+  </tr>
+</table>
+
+
+<h3>Architektur</h3>
+
+<p>
+  Collabora Online läuft als eigenständiger Dienst (<span class="code">coolwsd</span>)
+  auf Port 9980 (intern, nicht öffentlich). Apache leitet die relevanten URLs per
+  Reverse Proxy weiter. Der Infoserver-Node implementiert den WOPI-Server und
+  steuert den Zugriff.
+</p>
+
+<table class="table_fine">
+  <tr>
+    <th>Komponente</th>
+    <th>Rolle</th>
+    <th>Adresse</th>
+  </tr>
+  <tr>
+    <td>coolwsd</td>
+    <td>Collabora-Dienst (Rendering, Editing, PDF-Export)</td>
+    <td><span class="code">localhost:9980</span></td>
+  </tr>
+  <tr>
+    <td>infoserver-node</td>
+    <td>WOPI-Server (Authentifizierung, Datei-I/O, Token-Verwaltung)</td>
+    <td><span class="code">localhost:3001</span></td>
+  </tr>
+  <tr>
+    <td>Apache</td>
+    <td>Reverse Proxy, SSL-Terminierung</td>
+    <td>Port 443</td>
+  </tr>
+</table>
+
+<p>
+  Der Ablauf beim Öffnen eines Dokuments:
+</p>
+<ol>
+  <li>Der Benutzer klickt „In Collabora öffnen" im Cloud-Kontextmenü.</li>
+  <li>Der Infoserver erzeugt einen WOPI-Token (gültig 2 Stunden) und liefert
+    die Editor-URL zurück.</li>
+  <li>Der Browser öffnet die Editor-Seite (<span class="code">/node/wopi/editor?t=…</span>),
+    die Collabora in einem iframe lädt.</li>
+  <li>coolwsd holt die Datei über den WOPI-Endpunkt
+    (<span class="code">/wopi/files/:token/contents</span>) vom Infoserver.</li>
+  <li>Beim Speichern sendet coolwsd die geänderte Datei per PutFile zurück.
+    Der Infoserver schreibt sie auf Disk und bettet verlinkte Bilder ein.</li>
+</ol>
+
+
+<h3>Installation</h3>
+
+<h4>1 — Paketquelle einrichten</h4>
+
+<p>
+  Collabora stellt ein eigenes apt-Repository bereit
+  (CODE = Collabora Online Development Edition):
+</p>
+
+<div class="code">curl -fsSL https://www.collaboraoffice.com/downloads/gpg/collaboraonline-release-keyring.gpg \
+  | sudo tee /etc/apt/keyrings/collaboraonline-release-keyring.gpg &gt; /dev/null
+
+cat &lt;&lt;'EOF' | sudo tee /etc/apt/sources.list.d/collaboraonline.sources
+Types: deb
+URIs: https://www.collaboraoffice.com/repos/CollaboraOnline/CODE-deb
+Suites: ./
+Signed-By: /etc/apt/keyrings/collaboraonline-release-keyring.gpg
+EOF
+
+sudo apt update</div>
+
+<h4>2 — coolwsd installieren</h4>
+
+<div class="code">sudo apt install coolwsd collaboraoffice</div>
+
+<p>
+  Das Paket richtet den Systemd-Dienst <span class="code">coolwsd</span>
+  automatisch ein und erstellt das Systemplate-Verzeichnis
+  unter <span class="filename">/opt/cool/systemplate/</span>.
+  Ein Post-Install-Skript aktualisiert das Systemplate automatisch bei
+  jedem Paket-Upgrade.
+</p>
+
+<h4>3 — coolwsd konfigurieren</h4>
+
+<p>
+  Konfigurationsdatei: <span class="filename">/etc/coolwsd/coolwsd.xml</span>
+</p>
+
+<p>
+  Folgende Einstellungen sind für den Betrieb hinter Apache als Reverse Proxy
+  erforderlich:
+</p>
+
+<table class="table_fine">
+  <tr>
+    <th>XML-Pfad</th>
+    <th>Wert</th>
+    <th>Erklärung</th>
+  </tr>
+  <tr>
+    <td><span class="code">server_name</span></td>
+    <td>Hostname des Servers, z.B. <span class="code">portal.example.org</span></td>
+    <td>Externer Hostname; nötig wenn coolwsd hinter einem Reverse Proxy läuft</td>
+  </tr>
+  <tr>
+    <td><span class="code">ssl &gt; enable</span></td>
+    <td><span class="code">false</span></td>
+    <td>SSL wird von Apache übernommen; coolwsd läuft intern unverschlüsselt</td>
+  </tr>
+  <tr>
+    <td><span class="code">ssl &gt; termination</span></td>
+    <td><span class="code">true</span></td>
+    <td>Teilt coolwsd mit, dass der vorgelagerte Proxy HTTPS verwendet</td>
+  </tr>
+  <tr>
+    <td><span class="code">net &gt; lok_allow &gt; host</span></td>
+    <td>Hostname als regulärer Ausdruck, z.B. <span class="code">portal\.example\.org</span></td>
+    <td>
+      Erlaubt coolwsd, Bilder und Dateien vom eigenen Server zu laden.
+      Ohne diesen Eintrag schlägt das Einfügen von Bildern aus der Bildergalerie
+      lautlos fehl, weil coolwsd den Download der Bild-URL verweigert.
+    </td>
+  </tr>
+</table>
+
+<p>Die Einstellungen im XML-Kontext:</p>
+
+<div class="code">&lt;server_name&gt;portal.example.org&lt;/server_name&gt;
+
+&lt;ssl&gt;
+  &lt;enable&gt;false&lt;/enable&gt;
+  &lt;termination&gt;true&lt;/termination&gt;
+&lt;/ssl&gt;
+
+&lt;net&gt;
+  &lt;lok_allow&gt;
+    &lt;host desc="Eigener Server — Bilder aus dem Portal einbetten"&gt;portal\.example\.org&lt;/host&gt;
+  &lt;/lok_allow&gt;
+&lt;/net&gt;</div>
+
+<p>Nach jeder Änderung an <span class="filename">coolwsd.xml</span>:</p>
+
+<div class="code">sudo systemctl restart coolwsd</div>
+
+
+<h3>Apache-Konfiguration</h3>
+
+<p>
+  Collabora benötigt drei Proxy-Pfade und eine WebSocket-Weiterleitung.
+  Alle Einträge gehören in den SSL-VirtualHost
+  (<span class="filename">/etc/apache2/sites-available/default-ssl.conf</span>).
+</p>
+
+<h4>Erforderliche Apache-Module</h4>
+
+<div class="code">sudo a2enmod proxy proxy_http proxy_wstunnel rewrite headers
+sudo systemctl reload apache2</div>
+
+<h4>Proxy- und WebSocket-Regeln</h4>
+
+<div class="code"># WebSocket-Verbindungen für den Dokumenteditor (muss vor ProxyPass stehen)
+RewriteEngine On
+RewriteCond %{HTTP:Upgrade} websocket [NC]
+RewriteCond %{HTTP:Connection} upgrade [NC]
+RewriteRule ^/cool/(.*)$ ws://localhost:9980/cool/$1 [P,L]
+
+ProxyPass        /browser   http://localhost:9980/browser
+ProxyPassReverse /browser   http://localhost:9980/browser
+ProxyPass        /hosting   http://localhost:9980/hosting
+ProxyPassReverse /hosting   http://localhost:9980/hosting
+ProxyPass        /cool      http://localhost:9980/cool
+ProxyPassReverse /cool      http://localhost:9980/cool</div>
+
+<h4>X-Frame-Options für den Editor</h4>
+
+<p>
+  Collabora läuft im iframe auf der Editor-Seite des Portals.
+  Die globale <span class="code">X-Frame-Options: DENY</span>-Direktive
+  muss für die Collabora-Pfade auf <span class="code">SAMEORIGIN</span>
+  überschrieben werden:
+</p>
+
+<div class="code">&lt;Location /browser&gt;
+  Header always set X-Frame-Options "SAMEORIGIN"
+&lt;/Location&gt;
+&lt;Location /cool&gt;
+  Header always set X-Frame-Options "SAMEORIGIN"
+&lt;/Location&gt;</div>
+
+<p>Nach Apache-Änderungen:</p>
+
+<div class="code">sudo apachectl configtest &amp;&amp; sudo systemctl reload apache2</div>
+
+
+<h3>Betrieb und Überwachung</h3>
+
+<div class="code"># Dienststatus
+sudo systemctl status coolwsd
+
+# Log
+journalctl -u coolwsd -f
+
+# Erreichbarkeit prüfen (sollte JSON liefern)
+curl -s http://localhost:9980/hosting/discovery | head -c 200</div>
+
+<p>
+  Wenn <span class="code">/hosting/discovery</span> kein XML zurückgibt,
+  läuft coolwsd nicht oder ist noch nicht bereit.
+  Der Infoserver meldet dann beim Öffnen: „Collabora nicht erreichbar."
+</p>
+
+<div class="code"># Discovery von aussen prüfen
+curl -sk https://<i>hostname</i>/hosting/discovery | head -c 200</div>
+
+
+<h3>Integration im Infoserver</h3>
+
+<p>
+  Die Integration erfordert keine zusätzliche Konfiguration in
+  <span class="filename">server.ini</span> — der Infoserver-Node
+  erreicht coolwsd direkt über <span class="code">http://localhost:9980</span>.
+</p>
+
+<p>
+  Die relevanten Server-Routen in
+  <span class="filename">infoserver-node/server.js</span>:
+</p>
+
+<table class="table_fine">
+  <tr>
+    <th>Route</th>
+    <th>Funktion</th>
+  </tr>
+  <tr>
+    <td><span class="code">GET /node/wopi/open</span></td>
+    <td>Erstellt WOPI-Token, gibt Editor-URL zurück (wird vom Cloud-Kontextmenü aufgerufen)</td>
+  </tr>
+  <tr>
+    <td><span class="code">GET /node/wopi/editor</span></td>
+    <td>Editor-Seite: Collabora-iframe + Bildergalerie-Panel + Toolbar</td>
+  </tr>
+  <tr>
+    <td><span class="code">GET /wopi/files/:docId?access_token=…</span></td>
+    <td>WOPI CheckFileInfo — gibt Dateiname, Schreibrecht, Benutzerinfo zurück.
+      <span class="code">docId</span> ist stabil pro Datei (HMAC-basiert);
+      <span class="code">access_token</span> identifiziert die Nutzersession.</td>
+  </tr>
+  <tr>
+    <td><span class="code">GET /wopi/files/:docId/contents?access_token=…</span></td>
+    <td>WOPI GetFile (Collabora holt die Datei)</td>
+  </tr>
+  <tr>
+    <td><span class="code">POST /wopi/files/:docId/contents?access_token=…</span></td>
+    <td>WOPI PutFile (Collabora speichert; anschließend ODF-Bildeinbettung)</td>
+  </tr>
+  <tr>
+    <td><span class="code">GET /node/wopi/dl/:token</span></td>
+    <td>Datei-Download (Originaldatei, Bilder eingebettet)</td>
+  </tr>
+  <tr>
+    <td><span class="code">GET /node/wopi/printpdf/:token</span></td>
+    <td>PDF-Druck via coolwsd convert-to</td>
+  </tr>
+  <tr>
+    <td><span class="code">GET /node/imgserve</span></td>
+    <td>HMAC-gesicherte permanente Bild-URLs (kein Session-Cookie nötig)</td>
+  </tr>
+</table>
+
+<h4>ODF-Bildeinbettung nach dem Speichern</h4>
+
+<p>
+  Bilder, die über die Bildergalerie in ein ODF-Dokument eingefügt werden,
+  referenzieren zunächst eine Portal-URL
+  (<span class="code">/node/imgserve?…</span>). Nach jedem PutFile ruft der
+  Server automatisch
+  <span class="filename">infoserver-base/lib/embedOdfImages.py</span> auf,
+  das diese Links durch eingebettete Bilder (<span class="code">Pictures/</span>
+  im ODF-ZIP) ersetzt. Das Dokument auf dem Server ist dadurch stets
+  standalone — ohne externe Referenzen.
+</p>
+
+<p>
+  Voraussetzung: Python 3 muss auf dem Server vorhanden sein.
+</p>
+
+<div class="code">python3 --version</div>
+
+
+<h3>Co-Editing (gleichzeitiges Bearbeiten)</h3>
+
+<p>
+  Mehrere Benutzer können dasselbe Dokument gleichzeitig öffnen und
+  in Echtzeit gemeinsam bearbeiten. Collabora zeigt dabei die Cursors
+  und Namen aller aktiven Benutzer an.
+</p>
+
+<p>
+  Technische Grundlage: Für jede Datei wird ein stabiler
+  <strong>Dokument-Bezeichner</strong> (<span class="code">docId</span>)
+  berechnet — ein HMAC-SHA256-Wert über Pfad und Dateiname.
+  Dieser Bezeichner bildet den Pfad in der WOPI-URL:
+</p>
+
+<div class="code">WOPISrc = http://localhost:3001/wopi/files/&lt;docId&gt;</div>
+
+<p>
+  Öffnen zwei Benutzer dieselbe Datei, erhalten beide denselben
+  <span class="code">docId</span> und damit dieselbe
+  <span class="code">WOPISrc</span>. coolwsd erkennt das und verbindet
+  beide Sessions zu einer gemeinsamen Editing-Session.
+</p>
+
+<p>
+  Die Authentifizierung läuft getrennt über den URL-Parameter
+  <span class="code">access_token</span> — er ist pro Nutzersession
+  einmalig und trägt Benutzeridentität und Schreibrecht.
+  coolwsd übergibt ihn bei jedem WOPI-Aufruf an den Infoserver zurück.
+</p>
+
+<p>
+  Locks (WOPI Lock/Unlock) werden ebenfalls an die
+  <span class="code">docId</span> gebunden, nicht ans Session-Token.
+  Damit teilen alle Benutzer denselben Sperrstand des Dokuments.
+</p>
+
+<div class="info">
+  Co-Editing erfordert keine zusätzliche Konfiguration. Es funktioniert
+  automatisch sobald mehrere Benutzer dieselbe Datei öffnen.
+</div>
+
+
+<h3>WOPI-postMessage-Handshake</h3>
+
+<p>
+  Collabora ignoriert alle postMessages der Host-Seite (z.B.
+  <span class="code">Action_InsertGraphic</span>,
+  <span class="code">Action_Save</span>), bis der Host den
+  Initialisierungshandshake abgeschlossen hat:
+</p>
+
+<ol>
+  <li>Collabora sendet beim Laden eine
+    <span class="code">App_LoadingStatus</span>-Nachricht an das übergeordnete
+    Fenster (<span class="code">window.parent.postMessage</span>).</li>
+  <li>Das übergeordnete Fenster antwortet mit
+    <span class="code">{"MessageId":"Host_PostmessageReady"}</span>.</li>
+  <li>Erst jetzt setzt Collabora intern
+    <span class="code">WOPIPostmessageReady = true</span> und verarbeitet
+    eingehende postMessages.</li>
+</ol>
+
+<p>
+  Die Editor-Seite des Portals (<span class="code">/node/wopi/editor</span>)
+  implementiert diesen Handshake im JavaScript:
+</p>
+
+<div class="code">window.addEventListener('message', function(e) {
+  var m = JSON.parse(e.data);
+  if (m.MessageId === 'App_LoadingStatus') {
+    fr.contentWindow.postMessage(
+      JSON.stringify({MessageId:'Host_PostmessageReady'}), ORIGIN);
+  }
+});</div>
+
+<div class="info">
+  Fehlt dieser Handshake in einer eigenen Integration, gibt Collabora in der
+  Browser-Konsole aus: <span class="code">PostMessage ignored: not ready.</span>
+  — ohne sichtbaren Fehler in der Benutzeroberfläche.
+</div>
+
+
+<h3>Upgrade</h3>
+
+<div class="code">sudo apt update &amp;&amp; sudo apt upgrade coolwsd collaboraoffice</div>
+
+<p>
+  Das Post-Upgrade-Skript aktualisiert das Systemplate automatisch.
+  Ein Neustart des Dienstes ist nach dem Upgrade nötig:
+</p>
+
+<div class="code">sudo systemctl restart coolwsd</div>
+
+
+<h3>Fehlersuche</h3>
+
+<table class="table_fine">
+  <tr>
+    <th>Symptom</th>
+    <th>Ursache / Lösung</th>
+  </tr>
+  <tr>
+    <td>„Collabora nicht erreichbar."</td>
+    <td>coolwsd läuft nicht. <span class="code">sudo systemctl start coolwsd</span></td>
+  </tr>
+  <tr>
+    <td>„Session abgelaufen. Bitte erneut öffnen."</td>
+    <td>WOPI-Token älter als 2 Stunden. Seite neu laden, Datei erneut öffnen.</td>
+  </tr>
+  <tr>
+    <td>Collabora-iframe bleibt leer / 403</td>
+    <td>
+      <span class="code">server_name</span> in <span class="filename">coolwsd.xml</span>
+      stimmt nicht mit dem Hostnamen überein. Oder <span class="code">ssl &gt; termination</span>
+      ist nicht auf <span class="code">true</span> gesetzt.
+    </td>
+  </tr>
+  <tr>
+    <td>WebSocket-Fehler im Browser</td>
+    <td>
+      Apache-Modul <span class="code">proxy_wstunnel</span> nicht geladen.
+      RewriteRule für WebSocket fehlt oder steht nach ProxyPass.
+    </td>
+  </tr>
+  <tr>
+    <td>Speichern schlägt fehl (413 Payload Too Large)</td>
+    <td>
+      Fastify bodyLimit für binäre Content-Types ist auf 200 MB gesetzt —
+      sollte nicht auftreten. Wenn doch: <span class="code">LimitRequestBody</span>
+      in Apache-Konfiguration prüfen.
+    </td>
+  </tr>
+  <tr>
+    <td>Bilder fehlen nach dem Speichern</td>
+    <td>
+      Python 3 nicht vorhanden oder <span class="filename">embedOdfImages.py</span>
+      nicht erreichbar. Log prüfen:
+      <span class="code">journalctl -u infoserver-node -n 50</span>
+    </td>
+  </tr>
+  <tr>
+    <td>Klick auf Bildergalerie-Thumbnail fügt kein Bild ein</td>
+    <td>
+      Wahrscheinlich fehlt <span class="code">lok_allow</span> in
+      <span class="filename">coolwsd.xml</span>.
+      coolwsd kann die Bild-URL nicht laden und verwirft den Einfügebefehl
+      lautlos. Hostname des Portals in
+      <span class="code">&lt;net&gt;&lt;lok_allow&gt;</span> eintragen
+      (als regulären Ausdruck, Punkte escapen) und coolwsd neu starten.
+    </td>
+  </tr>
+  <tr>
+    <td>postMessages (Speichern, Bild einfügen) funktionieren nicht in
+      einer eigenen Integration</td>
+    <td>
+      Handshake fehlt. Die Host-Seite muss auf
+      <span class="code">App_LoadingStatus</span> mit
+      <span class="code">Host_PostmessageReady</span> antworten
+      (siehe Abschnitt „WOPI-postMessage-Handshake").
+      Browser-Konsole zeigt:
+      <span class="code">PostMessage ignored: not ready.</span>
+    </td>
+  </tr>
+  <tr>
+    <td>PDF-Druck schlägt fehl</td>
+    <td>
+      coolwsd convert-to nicht verfügbar. Discovery prüfen:
+      <span class="code">curl -s http://localhost:9980/hosting/discovery | grep pdf</span>
+    </td>
+  </tr>
+</table>

@@ -1,0 +1,436 @@
+<h2>Photostock Setup</h2>
+
+<p>
+  Photostock ist das Fotoverwaltungs-Modul des InfoServers. Es ermöglicht die Ablage,
+  Beschriftung und Präsentation von Fotos und Videos in einer hierarchischen Album-Struktur
+  mit Metadaten, GPS-Koordinaten und Tag-Listen.
+</p>
+
+
+<h3>Konzept</h3>
+
+<p>
+  Jede Fotosammlung ist ein normales Infoserver-Dokument im Branch
+  <span class="filename">works/content/{sprache}/</span>. Das Dokument enthält die Fotos
+  direkt im Dateisystem — keine Datenbank. Die Hierarchie besteht aus zwei Ebenen:
+</p>
+
+<ul>
+  <li><strong>Boards</strong> — Sammlungen von Alben (Ordner mit Unterordnern)</li>
+  <li><strong>Alben</strong> — Sammlungen von Fotos (Ordner ohne Unterordner)</li>
+</ul>
+
+<p>
+  Die Unterscheidung zwischen Board und Album erfolgt automatisch: ein Ordner mit
+  Unterordnern gilt als Board, ein Ordner ohne Unterordner als Album. Ausnahme: Über
+  <em>Board anlegen</em> erzeugte Ordner enthalten die unsichtbare Markierungsdatei
+  <span class="filename">.board</span> und gelten damit auch leer als Board. Ein leeres
+  Album lässt sich nachträglich zum Board machen, indem man darin ein Album anlegt
+  oder die Datei <span class="filename">.board</span> hineinlegt.
+</p>
+
+
+<h3>Externe Tools installieren</h3>
+
+<p>
+  Für Thumbnail-Erzeugung und EXIF-Metadaten-Extraktion werden folgende Tools benötigt:
+</p>
+
+<div class="code">sudo apt-get install -y imagemagick libimage-exiftool-perl ffmpeg
+</div>
+
+<table border="0" cellspacing="0" cellpadding="4" style="border-collapse:collapse;margin-bottom:1em">
+  <tr style="background:#f0f0f0">
+    <th style="text-align:left;padding:4px 12px 4px 4px;border-bottom:2px solid #ccc">Paket</th>
+    <th style="text-align:left;padding:4px 4px 4px 4px;border-bottom:2px solid #ccc">Zweck</th>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">imagemagick</span></td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Thumbnail-Erzeugung (<span class="code">convert</span>), Bildrotation</td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">libimage-exiftool-perl</span></td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">EXIF-Metadaten lesen (<span class="code">exiftool</span>)</td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px"><span class="code">ffmpeg</span></td>
+    <td style="padding:3px 4px 3px 4px">Video-Unterstützung (mp4, mov, webm …)</td>
+  </tr>
+</table>
+
+
+<h3>Verzeichnisstruktur eines Photostock-Dokuments</h3>
+
+<p>
+  Ein Photostock-Dokument hat folgende Mindeststruktur:
+</p>
+
+<div class="code">works/content/de/<em>mein.photostock</em>/
+  _wiki.html           # optionale Willkommensseite
+  photos.html          # Verzeichnisbaum (Prozessor: PhotostockDirtree)
+  photoalbum.html      # Albumansicht (Prozessor: PhotostockAlbum)
+  files/
+    album_icon.png     # Standard-Symbol für Alben
+    board_icon.jpg     # Standard-Symbol für Boards
+  photos/
+    images/            # Fotos und Videos, organisiert in Unterordnern
+      <em>album1</em>/
+        foto1.jpg
+        foto1.meta     # automatisch erzeugte Metadaten-Datei
+        album.sort     # Sortierreihenfolge (optional)
+      <em>board1</em>/
+        <em>album2</em>/
+          …
+    previews/          # automatisch erzeugte Thumbnails (200×200 px)
+    tags.ini           # albumspezifische Tag-Listen
+</div>
+
+<div class="info">
+  Thumbnails in <span class="filename">photos/previews/</span> und Meta-Dateien
+  (<span class="filename">.meta</span>) werden automatisch beim ersten Aufruf der
+  Galerie erzeugt. Das Verzeichnis muss nicht manuell angelegt werden.
+</div>
+
+
+<h3>Seiten anlegen</h3>
+
+<h4>photos.html — Verzeichnisbaum</h4>
+
+<div class="code">&lt;section id="main"&gt;
+  &lt;h3&gt;Photos&lt;/h3&gt;
+  #&#91;PhotostockDirtree -layout levels]#
+&lt;/section&gt;
+</div>
+
+<p>
+  Der Prozessor <span class="code">PhotostockDirtree</span> zeigt Boards und Alben
+  als navigierbaren Baum. Parameter:
+</p>
+
+<table border="0" cellspacing="0" cellpadding="4" style="border-collapse:collapse;margin-bottom:1em">
+  <tr style="background:#f0f0f0">
+    <th style="text-align:left;padding:4px 12px 4px 4px;border-bottom:2px solid #ccc">Parameter</th>
+    <th style="text-align:left;padding:4px 4px 4px 4px;border-bottom:2px solid #ccc">Werte / Bedeutung</th>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">-layout</span></td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">
+      <span class="code">levels</span> (Standard) — hierarchische Navigation mit Breadcrumb<br>
+      <span class="code">tree</span> — flache Baumansicht aller Ordner
+    </td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px"><span class="code">-readonly 1</span></td>
+    <td style="padding:3px 4px 3px 4px">Keine Verwaltungsfunktionen anzeigen, auch nicht bei Schreibrecht</td>
+  </tr>
+</table>
+
+
+<h4>photoalbum.html — Galerie</h4>
+
+<div class="code">#&#91;PhotostockAlbum]#
+</div>
+
+<p>
+  Der Prozessor <span class="code">PhotostockAlbum</span> zeigt Vorschaubilder und das
+  aktuell gewählte Foto mit Metadaten. Wichtige URL-Parameter:
+</p>
+
+<table border="0" cellspacing="0" cellpadding="4" style="border-collapse:collapse;margin-bottom:1em">
+  <tr style="background:#f0f0f0">
+    <th style="text-align:left;padding:4px 12px 4px 4px;border-bottom:2px solid #ccc">Parameter</th>
+    <th style="text-align:left;padding:4px 4px 4px 4px;border-bottom:2px solid #ccc">Bedeutung</th>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">album=</span></td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Relativer Pfad des Albums innerhalb von <span class="filename">photos/images/</span></td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">view=gallery</span></td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Galerieansicht (Standard)</td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">view=files</span></td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Dateiansicht mit Upload und album.sort-Editor</td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px"><span class="code">edit=1</span></td>
+    <td style="padding:3px 4px 3px 4px">Bearbeitungsmodus für Metadaten und Album-Verwaltung (nur mit Schreibrecht)</td>
+  </tr>
+</table>
+
+
+<h3>Page-Templates</h3>
+
+<p>
+  Photostock verwendet eigene Page-Templates:
+</p>
+
+<table border="0" cellspacing="0" cellpadding="4" style="border-collapse:collapse;margin-bottom:1em">
+  <tr style="background:#f0f0f0">
+    <th style="text-align:left;padding:4px 12px 4px 4px;border-bottom:2px solid #ccc">Template</th>
+    <th style="text-align:left;padding:4px 4px 4px 4px;border-bottom:2px solid #ccc">Verwendung</th>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><span class="code">pt_photostock</span></td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Galerie- und Verzeichnisansicht</td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px"><span class="code">pt_photostock_index</span></td>
+    <td style="padding:3px 4px 3px 4px">Album-Indexansicht (wird von PhotostockDirtree verlinkt)</td>
+  </tr>
+</table>
+
+<p>
+  Der Aufruf der Galerie aus dem Verzeichnisbaum heraus setzt
+  <span class="code">pagetemplate=pt_photostock_index</span>. Das kann bei Bedarf
+  in der URL oder im is_docs-Eintrag überschrieben werden.
+</p>
+
+
+<h3>Konfiguration</h3>
+
+<h4>Globale Tag-Listen (photostock.ini)</h4>
+
+<p>
+  Die Datei <span class="filename">siteadmin/config/photostock.ini</span> enthält
+  globale Tag-Listen, die für alle Photostock-Dokumente gelten:
+</p>
+
+<div class="code">[Persons]
+mmax=Max Mustermann
+jdoe=Jane Doe
+
+[Events]
+sommerparty2024=Sommerfest 2024
+jahresfeier=Jahresfeier
+
+[Countries]
+DE=Deutschland
+AT=Österreich
+FR=Frankreich
+
+[Tags]
+natur=Natur
+architektur=Architektur
+</div>
+
+<p>
+  Der Schlüssel (links vom <span class="code">=</span>) ist das interne Symbol,
+  der Wert der angezeigte Name. Beide dürfen Umlaute enthalten.
+</p>
+
+<h4>Album-spezifische Tags (tags.ini)</h4>
+
+<p>
+  Pro Photostock-Dokument können in
+  <span class="filename">photos/tags.ini</span> zusätzliche Tags definiert werden.
+  Sie werden mit den globalen Tags zusammengeführt. Neue Tags können auch direkt
+  im Bearbeitungsmodus der Galerie eingetragen werden — sie werden automatisch
+  in <span class="filename">photos/tags.ini</span> gespeichert.
+</p>
+
+
+<h3>Metadaten</h3>
+
+<p>
+  Beim ersten Aufruf eines Fotos in der Galerie erzeugt der Server automatisch eine
+  <span class="filename">.meta</span>-Datei im selben Verzeichnis wie das Foto.
+  Diese enthält die per <span class="code">exiftool</span> ausgelesenen EXIF-Felder
+  sowie manuell eingetragene Metadaten im INI-Format.
+</p>
+
+<p>Gespeicherte Felder:</p>
+
+<div class="code">[Meta]
+Title=
+Headline=
+Description=
+DateTime=
+City=
+Location=
+Country=
+CountryCode=
+Persons=Max Mustermann,Jane Doe
+Events=Sommerfest 2024
+Tags=Natur
+GPSLatitude=50 deg 2' 59.00" N
+GPSLongitude=8 deg 40' 0.00" E
+CreateDate=2026-10-16 12:55:24
+DateTimeOriginal=2026-10-16 12:55:24
+DateCreated=
+MetaVersion=2
+…
+</div>
+
+<p>
+  GPS-Koordinaten werden automatisch mit Links zu OpenStreetMap, Google Maps und
+  Google Earth verknüpft.
+</p>
+
+<h4>Aufnahmedatum</h4>
+
+<p>
+  Das Feld <em>Datum</em> zeigt <span class="code">DateTime</span>. Das ist ein frei
+  bearbeitbares Feld (z.B. <span class="code">2018-04</span> für ein ungefähres Datum),
+  das Kameras und Handys nicht setzen. Ist es leer, gilt das erste vorhandene von:
+</p>
+
+<ol>
+  <li><span class="code">DateTimeOriginal</span> — EXIF-Aufnahmezeitpunkt (Fotos)</li>
+  <li><span class="code">CreateDate</span> — EXIF- bzw. QuickTime-Erstellungszeit (Videos).
+      exiftool rechnet die UTC-Zeit der Videos in Ortszeit um (<span class="code">-api QuickTimeUTC</span>).</li>
+  <li><span class="code">DateCreated</span> — IPTC/XMP-Erstellungsdatum. Bildbearbeitungen setzen
+      es bei Scans oft auf den Tag der Bearbeitung; fällt es auf denselben Tag wie
+      <span class="code">ModifyDate</span>, wird es deshalb nicht übernommen.</li>
+</ol>
+
+<p>
+  Bei neuen Fotos wird das so ermittelte Datum gleich in <span class="code">DateTime</span>
+  eingetragen. Ein von Hand eingetragenes Datum hat immer Vorrang. Ungültige Kamerawerte
+  (<span class="code">0000:00:00 …</span>, <span class="code">:  :</span>) werden übersprungen.
+  Scans und bearbeitete Bilder ohne jedes Datum im Bild lassen sich nur von Hand datieren.
+</p>
+
+<p>
+  <span class="code">MetaVersion</span> kennzeichnet den Stand der <span class="filename">.meta</span>-Datei.
+  Ältere Dateien von Videos und von Fotos ohne Datum werden beim nächsten Anzeigen des
+  Albums einmal neu ausgelesen; Titel, Personen, Tags und eigene Daten bleiben dabei erhalten.
+  Bei großen Beständen ist es schneller, das vorab für alle Fotos zu erledigen
+  (als <span class="code">#[Variable -id InfoServer.User]#</span>):
+</p>
+
+<div class="code">cd /home/#[Variable -id InfoServer.User]#/infoserver-node
+node --preserve-symlinks ../infoserver-base/tools/photostock_refresh_meta.js &lt;Pfad zu photos/images&gt;
+</div>
+
+<p>
+  Das Werkzeug legt auch fehlende <span class="filename">.meta</span>-Dateien an.
+  Vorher die vorhandenen sichern, z.B.
+  <span class="code">find photos/images -name '*.meta' -print0 | tar --null -czf meta-backup.tar.gz -T -</span>.
+</p>
+
+
+<h3>Alben und Boards verwalten</h3>
+
+<p>
+  Mit Schreibrecht am Photostock-Dokument lassen sich Alben und Boards direkt im Portal
+  anlegen, umbenennen, verschieben und löschen. Fotos und Vorschaubilder
+  (<span class="filename">photos/previews/</span>) werden dabei immer gemeinsam behandelt.
+</p>
+
+<h4>Im Verzeichnisbaum (photos.html)</h4>
+
+<p>
+  In beiden Ansichten (<span class="code">levels</span> und <span class="code">tree</span>)
+  stehen neben jedem Album- und Board-Namen drei Knöpfe. Sie funktionieren auch auf
+  Smartphone und Tablet:
+</p>
+
+<table border="0" cellspacing="0" cellpadding="4" style="border-collapse:collapse;margin-bottom:1em">
+  <tr style="background:#f0f0f0">
+    <th style="text-align:left;padding:4px 12px 4px 4px;border-bottom:2px solid #ccc">Knopf</th>
+    <th style="text-align:left;padding:4px 4px 4px 4px;border-bottom:2px solid #ccc">Funktion</th>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd">&#x270E; Umbenennen</td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Neuen Namen im Dialog eingeben. Sonderzeichen werden entfernt, Leerzeichen durch <span class="code">_</span> ersetzt.</td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd">&#x21C4; Verschieben</td>
+    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">Ziel im Dialog wählen: <em>Start (oberste Ebene)</em> oder ein Board, auch ein noch leeres. Der Ordner selbst, seine Unterordner und der bisherige Ort sind gesperrt.</td>
+  </tr>
+  <tr>
+    <td style="padding:3px 12px 3px 4px">&#x1F5D1; Löschen</td>
+    <td style="padding:3px 4px 3px 4px">Öffnet eine Bestätigung mit der Anzahl der betroffenen Fotos und Unterordner. Erst <em>Endgültig löschen</em> führt die Aktion aus.</td>
+  </tr>
+</table>
+
+<p>
+  Neue Alben und Boards werden wie bisher über <em>Album / Board anlegen …</em> in der
+  Ansicht <span class="code">levels</span> erstellt (nur in Ordnern ohne eigene Fotos).
+  Nach jeder Aktion erscheint oben eine Meldung, auch bei Fehlern — etwa wenn am Ziel
+  bereits ein Ordner mit demselben Namen existiert.
+</p>
+
+<h4>Im geöffneten Album (photoalbum.html)</h4>
+
+<p>
+  Im Bearbeitungsmodus (Stift-Knopf in der Steuerleiste bzw. <span class="code">edit=1</span>)
+  enthält die Befehlsspalte unter den Foto-Befehlen die Gruppe <strong>Album</strong>:
+</p>
+
+<ul>
+  <li><strong>Umbenennen</strong> und <strong>Verschieben</strong> — über einen Dialog; danach bleibt man im (umbenannten bzw. verschobenen) Album.</li>
+  <li><strong>Album löschen</strong> — mit Rückfrage, die die Anzahl der Fotos nennt; danach zeigt der Verzeichnisbaum das übergeordnete Board.</li>
+</ul>
+
+<h4>Bilder in ein anderes Album verschieben</h4>
+
+<p>
+  Im Bearbeitungsmodus der Galerie die Bilder anhaken und <strong>Verschieben</strong> wählen.
+  Der Dialog listet alle Alben außer dem aktuellen, mit einem Suchfeld zum Eingrenzen.
+  Boards (Ordner mit Unterordnern oder mit <span class="filename">.board</span>-Markierung)
+  werden nicht angeboten, weil sie keine Fotos enthalten.
+</p>
+
+<ul>
+  <li>Foto, <span class="filename">.meta</span> und Vorschaubild werden gemeinsam verschoben.</li>
+  <li>Im bisherigen Album wird der Eintrag aus <span class="filename">album.sort</span> entfernt,
+      im Zielalbum hinten angehängt (falls es dort eine <span class="filename">album.sort</span> gibt;
+      sonst steht das Foto ohnehin am Ende).</li>
+  <li>Gibt es im Ziel schon eine Datei mit demselben Namen, wird nichts überschrieben: das verschobene
+      Foto heißt dann <span class="filename">name (2).jpg</span>.</li>
+  <li>Danach erscheint die Meldung „N Fotos verschoben nach …“; Fotos, die nicht verschoben werden
+      konnten, werden darin aufgezählt.</li>
+</ul>
+
+<div class="warning">
+  <strong>Löschen ist endgültig.</strong> Es gibt keinen Papierkorb. Ein Board wird mit
+  allen enthaltenen Alben und Fotos gelöscht. Die Bestätigung nennt deshalb immer die
+  Anzahl der betroffenen Fotos.
+</div>
+
+<div class="info">
+  Wird derselbe Fotobestand auch per WebDAV oder SFTP bearbeitet (siehe WebDAV-Handbuch),
+  bleiben die Vorschaubilder dort unberücksichtigt. Nach Umbenennen oder Verschieben per
+  WebDAV werden fehlende Vorschaubilder beim nächsten Aufruf der Galerie neu erzeugt;
+  verwaiste Vorschaubilder unter dem alten Namen bleiben liegen.
+</div>
+
+<h4>Technische Hinweise</h4>
+
+<ul>
+  <li>Alle Verwaltungsaktionen werden nur per POST angenommen (Schutz gegen untergeschobene Links). Prozessoren lesen die Formularfelder dafür aus <span class="code">ctx.body</span>, das infoserver-node nur bei POST-Anfragen füllt. infoserver-base und infoserver-node müssen daher zusammen aktualisiert werden.</li>
+  <li>Die Ordner-Operationen liegen gemeinsam für beide Prozessoren in <span class="filename">infoserver-base/lib/photostock.js</span>. Pfade werden dort geprüft und können den Ordner <span class="filename">photos/images/</span> nicht verlassen.</li>
+  <li>Es gibt keine Datenbank-Einträge zu Fotos; Umbenennen und Verschieben betreffen nur das Dateisystem.</li>
+</ul>
+
+
+<h3>Zugriffsrechte</h3>
+
+<p>
+  Für das Photostock-Dokument in <span class="filename">is_docs</span>:
+</p>
+
+<ul>
+  <li><strong>audience</strong> — Lesezugriff (Galerie ansehen)</li>
+  <li><strong>contribute / upload / publisher / owner</strong> — Schreibzugriff: Alben und Boards anlegen, umbenennen, verschieben und löschen, Fotos hochladen, Metadaten bearbeiten</li>
+</ul>
+
+
+<h3>Neues Photostock-Dokument anlegen</h3>
+
+<ol>
+  <li>Verzeichnis anlegen: <span class="filename">works/content/de/<em>mein.photostock</em>/</span></li>
+  <li>Unterverzeichnisse anlegen: <span class="filename">files/</span>, <span class="filename">photos/images/</span></li>
+  <li>Album-Icons kopieren (aus einem bestehenden Photostock-Dokument oder eigene erstellen):
+    <div class="code">cp template.photos/files/album_icon.png <em>mein.photostock</em>/files/
+cp template.photos/files/board_icon.jpg <em>mein.photostock</em>/files/</div>
+  </li>
+  <li>Seiten anlegen: <span class="filename">_wiki.html</span>, <span class="filename">photos.html</span>, <span class="filename">photoalbum.html</span> (Inhalt wie oben)</li>
+  <li>Eintrag in <span class="filename">is_docs</span> anlegen (Zugriffsrechte setzen)</li>
+  <li>Eigentümer setzen:
+    <div class="code">chown -R portal:www-data works/content/de/<em>mein.photostock</em>/</div>
+  </li>
+</ol>

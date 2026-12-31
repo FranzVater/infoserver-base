@@ -1,0 +1,130 @@
+<h2>Apache 2.4 einrichten</h2>
+
+<h2>Installation unter Ubuntu 24.04</h2>
+
+<div class="code">apt-get install apache2</div>
+
+<p>Andere Software erfordern spezielle Module, z.B. für PHP</p>
+<div class="code">apt-get install libapache2-mod-php</div>
+
+<h2>Basiskonfiguration</h2>
+<p>
+	Zugriffe aus dem Internet sollen nur verschlüsselt (https://) möglich sein, daher wird Apache gleich dafür eingerichtet.
+</p>
+<p>
+	Die notwendigen Zertifikate müssen für die Domain bereits vorliegen. Bei Hosting durch die Firma Strato ist ein Zertifikat
+	enthalten.
+</p>
+
+<p>Damit Apache auf statische Inhalte auf <span class="filename">/home/portal</span> zugreifen kann wird der Standard-User
+   des Apache (www-data) in die Gruppe "portal" aufgenommen:</p>
+
+<div class="code">usermod -a -G www-data portal</div>
+
+<p>
+	In der Firewall müssen die verwendeten Ports freigegeben werden:
+</p>
+
+<div class="code">sudo ufw allow 80
+sudo ufw allow 443</div>
+
+
+<p>Die generelle Konfiguration befindet sich hier:</p>
+
+<ul>
+	<li><span class="code">/etc/apache2/apache2.conf</span></li>
+</ul>
+
+<p>
+	Die spezifischen Konfigurationen liegen im Ordner <span class="filename">/etc/apache2/sites-available</span>.
+    Die jeweils verwendeten Konfigurationsdateien werden im Ordner <span class="filename">/etc/apache2/sites-enabled</span> verlinkt.</p>
+
+
+<h2>SSL-Konfiguration</h2>
+
+<p>
+   Für ein Szenario mit Infoserver, Nextcloud und weiteren Komponenten ist die Konfiguration nicht trivial.
+   Im Falle von Updates oder Erweiterungen muss sie ggf. auch modifiziert werden. Nach jeder Modifikation sollte
+   sie gesichert werden.
+</p>
+
+<p>
+	Die Konfigurationsdatei wird hier installiert:
+<div class="code">/etc/apache2/sites-available/default-ssl.conf</div>
+</p>
+
+<p>
+	Der Inhalt dieser Datei ist hier: <a href="apache_config_ssl.html" >./files/default-ssl.conf</a>
+</p>
+
+<p>
+	Im o.g. Ordner "sites-available" kann es beliebig viele Konfigurationen geben, mindestens eine davon
+	muss aktiviert werden mit:
+</p>
+
+<div class="code">cd /etc/apache2/sites-enabled
+sudo a2ensite default-ssl.conf</div>
+
+<p>Eventuell müssen noch Links auf unbenutzte Konfigurationen in "sites-enabled" gelöscht werden.</p>
+<div class="code">sudo a2dissite 000-default.conf</div>
+
+<h2>Zertifikate</h2>
+
+<p>Der private Schlüssel und die Zertifikate werden noch installiert.</p>
+
+<div class="code">mkdir -p /etc/apache2/ssl/private/</div>
+
+<ol>
+	<li>der private Schlüssel in <span class="filename">/etc/apache2/ssl/private/</span></li>
+	<li>die Zertifikat-Chain in <span class="filename">/etc/apache2/ssl</span></li>
+</ol>
+
+<div class="info">Apache 2.4 erwartet die komplette Zertifikatkette in einer Datei, Root- und Intermediate-Zertifikate
+werden nicht mehr einzeln gespeichert.<br>
+Dazu werden Serverzertifikat, Intermediate-Zertifikat und Root-Zertifikat in dieser Reihenfolge in eine einzige Datei kopiert.</div>
+
+<h2>ReverseProxy</h2>
+<p>
+	Der Apache wird u.a. als ReverseProxy für den InfoServer und viele andere Komponenten verwendet. 
+	Er übernimmt dabei die HTTPS-Verschlüsselung für das gesamte System.
+</p>
+<p>
+	Die Proxy-Module sind standardmäßig bereits installiert, müssen aber aktiviert werden:
+</p>
+
+<div class="code">sudo a2enmod ssl
+sudo a2enmod rewrite
+sudo a2enmod proxy
+sudo a2enmod headers
+sudo a2enmod dav
+sudo a2enmod dav_fs
+sudo a2enmod proxy_html
+sudo a2enmod proxy_http</div>
+
+<p>
+	Nach jeder Änderung der Konfiguration muss der Apache neu gestartet werden:
+</p>
+
+<div class="code">systemctl restart apache2
+
+bzw.:	
+   
+systemctl enable apache2</div>
+
+<p>
+	In der Firewall müssen die verwendeten Ports freigegeben werden:
+</p>
+
+<div class="code">sudo ufw allow 80
+sudo ufw allow 443</div>
+
+<h2>Erweiterungen</h2>
+
+<p>
+	Die Konfiguration des Apache kann natürlich um weitere Funktionen erweitert werden, z.B. um Subdomains zu realisieren.
+</p>
+   
+<h2>Test</h2>   
+<p>
+	Wenn man in einem Browser im selben Netzwerk die URL <span class="filename">#[Variable -id Host.Domain]#/index.html</span> aufruft muss nun die Default-Seite des Apache Webservers angezeigt werden.
+</p>

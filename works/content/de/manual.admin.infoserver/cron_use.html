@@ -1,0 +1,36 @@
+<h2>Cron benutzen</h2>
+
+<p>
+	Cron wird zur Zeit im Wesentlichen für den automatisierten Update der Heizungs-Logs verwendet.
+</p>
+
+
+<h3>Konfiguration</h3>
+
+<p>Die Konfiguration befindet sich in der Datei <span class="filename">/etc/crontab</span>.</p>
+
+
+<h3>Notizen</h3>
+
+<h4>Automatische mails</h4>
+
+<p>
+	Per default wird bei jeder Ausführung eines Kommandos in der <span class="code">crontab</span> eine mail an <span class="code">root</span>
+	gesendet. Wenn das nicht erwünscht ist muss der Output des Kommandos umgeleitet oder die mail-Funktion ausgeschaltet werden.
+</p>
+
+<p>
+	Die Umleitung aller Outputs eines Kommandos kann angewiesen werden indem: <span class="code">&gt;/dev/null 2>&amp;1</span> and Ende des Kommandos gestellt wird.
+</p>
+
+<p>
+	Alternativ kann die mail-Funktion komplett abeschaltet werden indem die Zeile
+</p>
+<div class="code">MAILTO=""</div>
+<p>
+	in die crontab-Datei eingefügt werden.
+</p>
+<p>
+	Alternativ kann ein mail-Empfänger angegeben werden. Solche mail-Empfänger können mehrfach in der crontab gewechselt werden um für
+	die aufgerufenen Kommandos Meldungen an unterschiedliche (oder keine) Empfänger zu senden.
+</p>

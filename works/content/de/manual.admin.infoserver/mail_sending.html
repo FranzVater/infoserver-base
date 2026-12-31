@@ -1,0 +1,28 @@
+
+<h2>Mails verschicken</h2>
+
+<p>
+  Mails verschickt man am sinnvollsten über einen externen Mailserver (Smart Host)</li>
+</p>
+
+
+<h3>Konfiguration</h3>
+
+<p>
+  Leider müssen alle Komponenten auf unserem Server, die Mails verschicken sollen, so konfiguriert werden,
+  dass sie unseren externen Mailserver verwenden. Bei einer Änderung des Mailservers, z.B. auch dessen Zugangsdaten,
+  muss die Konfiguration jeder Komponente angepasst werden.
+</p>
+
+
+<table class="table_fine">
+  <tr><th>Komponente</th><th>Konfiguration</th></tr>
+  <tr><td>das Portal</td><td>/home/#[Variable -id InfoServer.User]#/#[Variable -id InfoServer.Name]#/siteadmin/config/server.ini</td></tr>
+  <tr><td>der Mailer</td><td>verwendet die Einstellungen des Portals</td></tr>
+  <tr><td>Seafile</td><td>/home/seafile/conf/seahub_settings.py</td></tr>
+  <tr><td>NextCloud</td><td>/home/#[Variable -id InfoServer.User]#/nextcloud/config/config.php</td></tr>
+</table>
+
+<p>
+  NextCloud und Seafile sind in unserem Portal nur Optionen, sie werden hier nur der Vollständigkeit halber genannt.
+</p>

@@ -1,0 +1,55 @@
+<h2>PDF-Erzeugung</h2>
+
+<h3>Buchexport als PDF — Button (empfohlen)</h3>
+
+<p>
+   Jede über den <span class="code">BookRenderer</span>-Prozessor gerenderte Buchseite
+   zeigt oben rechts einen <strong>PDF</strong>-Button. Er ruft serverseitig
+   <span class="code">wkhtmltopdf</span> auf und liefert das ganze Buch (Cover +
+   alle Kapitel) als eine paginierte PDF-Datei mit echten Kopf-/Fußzeilen,
+   Seitenzahlen und hoher Bildauflösung — deutlich näher am Ergebnis der
+   früheren Tcl-basierten PDF-Erzeugung als ein reiner Browser-Druck.
+</p>
+
+<p>Route: <span class="code">GET /node/pdf/export?lang=de&amp;docdir=&lt;docdir&gt;&amp;docfile=_wiki.html</span></p>
+
+<ul>
+   <li>Zugriffsschutz wie auf der Buchseite selbst (<span class="code">checkAccess</span> auf das Docdir)</li>
+   <li>Parameter (Ränder, Kopf-/Fußzeile, Bild-DPI, Seitengröße, ...) kommen aus
+       <span class="filename">&lt;skin&gt;/skin/config_pdfdoc.ini</span> des jeweiligen Buch-Skins
+       (<span class="filename">skin.site</span> bzw. ein eigener Handbuch-Skin)</li>
+   <li>Implementierung: <span class="filename">lib/pdfExport.js</span> (INI-Parsing + wkhtmltopdf-Aufruf),
+       Route in <span class="filename">infoserver-node/server.js</span></li>
+</ul>
+
+<div class="info">
+   Intern wird dieselbe Seite geladen, die der Browser auch anzeigt — per
+   <span class="code">?noauth=</span>-Token (Crawler-Bypass, siehe
+   <span class="code">config.noauthToken</span>), damit wkhtmltopdf sie ohne
+   Session-Cookie abrufen kann. Der <span class="code">BookRenderer</span> liefert dafür
+   bereits eine dedizierte <span class="code">@media print</span>-CSS-Sektion mit,
+   die Sidebar/Navigation ausblendet und vor jedem Teil/Kapitel einen Seitenumbruch einfügt.
+</div>
+
+<h3>Voraussetzung: wkhtmltox installieren</h3>
+
+<p>Die standardmäßig unter Ubuntu verfügbare Version ist nicht geeignet (kein "patched Qt").</p>
+
+<div class="code">cd /root/installServer
+wget https://github.com/wkhtmltopdf/packaging/releases/download/0.12.6.1-2/wkhtmltox_0.12.6.1-2.jammy_amd64.deb
+apt-get install -y ./wkhtmltox_0.12.6.1-2.jammy_amd64.deb</div>
+
+<div class="info">
+   Unter Ubuntu 24.04 ist <span class="filename">libjpeg-turbo8</span> bereits über die
+   Standard-Paketquellen vorhanden, ein separater Download entfällt.
+</div>
+
+<h3>Browser-Druck (Alternative ohne Server-Abhängigkeit)</h3>
+
+<p>
+   Falls <span class="code">wkhtmltopdf</span> nicht installiert werden soll, funktioniert
+   weiterhin die integrierte Druckfunktion des Browsers (<span class="code">Strg+P</span> /
+   <span class="code">Cmd+P</span> → <em>Als PDF speichern</em>) auf derselben Buchseite —
+   nutzt dieselbe <span class="code">@media print</span>-CSS wie der Server-Export, aber ohne
+   dessen Kopf-/Fußzeilen und Seitenzahlen.
+</p>

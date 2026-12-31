@@ -1,0 +1,96 @@
+<h2>Termine: Referent*innen aus vier Quellen</h2>
+
+<p>
+   Im Termin-Formular (<span class="filename">zfs.verwaltung.events/edit.html</span>,
+   Prozessor <span class="filename">processors/EventForm.js</span>) bietet das Feld
+   "Referent*innen" nicht nur Personen an, sondern alle Personen, Nutzergruppen,
+   Peergroups und Organisationseinheiten (OUs), die mit dem Tag
+   <span class="code">Referent</span> (<span class="code">tag_id</span>
+   <span class="code">person.referent</span>) versehen sind — z.B. wenn ein ganzer
+   Verein oder eine Kooperationspartner-Organisation als Referent auftritt, nicht
+   nur eine einzelne Person.
+</p>
+
+<div class="info">
+   Der Tag heißt technisch <span class="code">person.referent</span> (historisch aus
+   der Kategorie "person"), ist aber trotzdem auf alle vier Entitätstypen anwendbar —
+   Tags sind in diesem System nicht auf einen Entitätstyp beschränkt.
+</div>
+
+
+<h3>Referent markieren</h3>
+
+<p>
+   Damit eine Person, Nutzergruppe, Peergroup oder OU im Referent*innen-Feld
+   erscheint, muss ihr im jeweiligen Editierformular der Tag "Referent" zugewiesen
+   werden:
+</p>
+
+<table class="table_fine">
+   <tr><th>Entität</th><th>Formular</th><th>Tabelle / Spalte</th></tr>
+   <tr><td>Person</td><td><span class="filename">PersonEditForm.js</span></td><td><span class="code">is_persons.tags</span></td></tr>
+   <tr><td>Nutzergruppe</td><td><span class="filename">GroupEditForm.js</span></td><td><span class="code">is_usergroups.tags</span></td></tr>
+   <tr><td>Peergroup</td><td><span class="filename">PeergroupEditForm.js</span></td><td><span class="code">is_peergroups.tags</span></td></tr>
+   <tr><td>Organisationseinheit (OU)</td><td><span class="filename">OuEditForm.js</span></td><td><span class="code">is_ou.tags</span></td></tr>
+</table>
+
+<p>
+   Das Tags-Feld in <span class="filename">OuEditForm.js</span> ist neu — OUs hatten
+   vorher keine Tag-Unterstützung. Die Spalte <span class="code">is_ou.tags</span>
+   wurde eigens dafür angelegt (<span class="code">text[]</span>, analog zu den
+   bereits bestehenden Tag-Spalten von Personen/Nutzergruppen/Peergroups).
+</p>
+
+<p>
+   Eine Person muss <strong>kein</strong> eigenes Benutzerkonto haben, um als
+   Referent auswählbar zu sein — externe Referent*innen ohne Login funktionieren
+   genauso.
+</p>
+
+
+<h3>Anzeige im Formular</h3>
+
+<p>
+   Das Mehrfachauswahlfeld gruppiert die Treffer nach Quelle
+   (<span class="code">&lt;optgroup&gt;</span>):
+</p>
+
+<div class="code">Referent*innen
+├── Personen
+├── Nutzergruppen
+├── Peergroups
+└── Organisationen</div>
+
+<p>
+   Personen werden dabei als <strong>"Titel Vorname Name"</strong> angezeigt
+   (<span class="code">TRIM(CONCAT_WS(' ', title, firstname, name))</span>) —
+   unabhängig vom sonst üblichen <span class="code">displayname</span>-Feld.
+   Nutzergruppen und Peergroups zeigen ihren Spitznamen (<span class="code">nickname</span>),
+   Organisationen ihren Namen (<span class="code">name</span>).
+</p>
+
+
+<h3>Speicherung</h3>
+
+<p>
+   <span class="code">is_events.speaker_ids</span> ist ein <span class="code">text[]</span>
+   mit typisierten Referenzen, da die Auswahl aus vier verschiedenen Tabellen mit
+   überlappenden numerischen IDs stammen kann:
+</p>
+
+<div class="code">{person:4171,usergroup:2005293,peergroup:12,ou:7}</div>
+
+<div class="info">
+   Vor dieser Umstellung war die Spalte <span class="code">bigint[]</span> und
+   enthielt ausschließlich Personen-IDs. Bestehende Termine wurden beim Umbau
+   automatisch auf das Präfix <span class="code">person:</span> migriert.
+</div>
+
+<p>
+   Auflösung der Anzeigenamen für <span class="code">$event(speakers)</span>
+   (z.B. im Listen-Vorlagen-Export, siehe
+   <span class="filename">listtemplates.html</span>) übernimmt
+   <span class="filename">lib/eventQuery.js</span>: je nach Präfix wird in der
+   passenden Lookup-Tabelle nachgeschlagen (Personen/Nutzergruppen/Peergroups/OUs).
+</p>
+

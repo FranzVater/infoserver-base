@@ -1,0 +1,124 @@
+<h2>Datei- und Bild-Anhänge (Issues, Comlogs, Protokolle)</h2>
+
+<p>
+   Issues (<span class="filename">portal.issues</span>), Comlogs
+   (<span class="filename">portal.admin.comlogs</span>) und Protokolle
+   (<span class="filename">portal.minutes</span>) sind alle nach demselben
+   Muster aufgebaut: ein Container-Datensatz (Issue/Comlog/Protokoll) mit
+   einer Zeitleiste aus einzelnen Einträgen — Sachstand, Kontakt-Eintrag bzw.
+   Tagesordnungspunkt. Technisch sind das <span class="code">is_chunks</span>-
+   Zeilen, verknüpft über <span class="code">is_chunk_refs</span>
+   (<span class="code">container_type</span> = <span class="code">issues</span> /
+   <span class="code">comlogs</span> / <span class="code">minutes</span>).
+</p>
+
+<p>
+   Jeder einzelne Eintrag kann eigene Datei- und Bildanhänge bekommen —
+   nicht der ganze Container. Ein Sachstand mit einem Foto vom Schaden
+   bekommt dieses Foto, nicht das ganze Issue.
+</p>
+
+
+<h3>Speicherung</h3>
+
+<p>
+   Kein eigenes Datenbankschema — das Verzeichnislisting auf der Platte ist
+   die einzige Quelle der Wahrheit, analog zu den schon länger bestehenden
+   Comlog-Anhängen. Ein Verzeichnis pro Eintrag (<span class="code">chunk_id</span>),
+   nicht pro Container:
+</p>
+
+<table class="table_fine">
+   <tr><th>Feature</th><th>Verzeichnis</th></tr>
+   <tr><td>Issues</td><td><span class="code">workbase/de/issue_chunk.&lt;chunkId&gt;/</span></td></tr>
+   <tr><td>Comlogs</td><td><span class="code">workbase/de/comlog_chunk.&lt;chunkId&gt;/</span></td></tr>
+   <tr><td>Protokolle</td><td><span class="code">workbase/de/minutes_chunk.&lt;chunkId&gt;/</span></td></tr>
+</table>
+
+<p>
+   Die <span class="code">chunkId</span> ist die stabile ID des Eintrags
+   (<span class="code">is_chunks.id</span>), die schon beim Anlegen eines
+   neuen Eintrags im jeweiligen Editor client-seitig erzeugt wird. Upload
+   funktioniert deshalb sofort, auch bevor der Eintrag zum ersten Mal
+   gespeichert wurde und noch keine <span class="code">is_chunk_refs</span>-
+   Zeile existiert.
+</p>
+
+
+<h3>Berechtigung</h3>
+
+<p>
+   Da <span class="code">is_chunks</span> selbst kein Rechtemodell hat,
+   richtet sich der Zugriff auf einen Anhang nach dem Container, der den
+   Eintrag referenziert. Die aufrufende Seite gibt die Container-ID
+   (<span class="code">issueId</span> / <span class="code">comlogId</span> /
+   <span class="code">minutesId</span>) deshalb bei jedem Aufruf explizit mit,
+   statt sie aus <span class="code">is_chunk_refs</span> aufzulösen — sonst
+   könnte vor dem ersten Speichern eines neuen Eintrags gar nicht geprüft
+   werden, ob Hochladen erlaubt ist. Geprüft wird wie gewohnt über
+   <span class="code">checkAccess('issues/&lt;id&gt;', session)</span>
+   (bzw. <span class="code">comlogs/</span>, <span class="code">minutes/</span>).
+</p>
+
+<table class="table_fine">
+   <tr><th>Aktion</th><th>Berechtigung</th></tr>
+   <tr><td>Liste ansehen, herunterladen</td><td>beliebiges Leserecht (Bitmaske &gt; 0)</td></tr>
+   <tr><td>Hochladen, Löschen</td><td><span class="code">perm &amp; 6</span> (Mitwirkende oder Publisher)</td></tr>
+</table>
+
+
+<h3>API</h3>
+
+<p>Vier Routen je Feature, identisch aufgebaut (Beispiel Issues):</p>
+
+<table class="table_fine">
+   <tr><th>Methode</th><th>Route</th><th>Zweck</th></tr>
+   <tr><td>GET</td><td><span class="code">/ajax/v1.0/issues/files/:issueId/:chunkId</span></td><td>Dateiliste (Name, Größe)</td></tr>
+   <tr><td>POST</td><td><span class="code">/ajax/v1.0/issues/files/:issueId/:chunkId</span></td><td>Upload (multipart, mehrere Dateien)</td></tr>
+   <tr><td>DELETE</td><td><span class="code">/ajax/v1.0/issues/files/:issueId/:chunkId/:filename</span></td><td>Löschen</td></tr>
+   <tr><td>GET</td><td><span class="code">/ajax/v1.0/issues/dl/:issueId/:chunkId/:filename</span></td><td>Download/Inline-Anzeige</td></tr>
+</table>
+
+<p>
+   Bei Comlogs und Protokollen identisch, nur mit <span class="code">comlogs</span>/
+   <span class="code">minutes</span> statt <span class="code">issues</span> im
+   Pfad. Bild-Dateitypen (jpg/png/gif/webp/svg) und PDF/Text werden inline
+   angezeigt, alles andere als Attachment heruntergeladen — dieselbe
+   MIME-Tabelle wie bei den übrigen Datei-Routen des Systems.
+</p>
+
+<p>
+   Wird ein Eintrag mit <span class="code">deleteChunks=1</span> gelöscht,
+   räumt die jeweilige <span class="code">del()</span>-Funktion die
+   Anhänge-Verzeichnisse der gelöschten Einträge mit auf (best effort,
+   außerhalb der DB-Transaktion).
+</p>
+
+
+<h3>Bedienung</h3>
+
+<ul>
+   <li>Jede Eintrags-Karte (neu, in Bearbeitung oder — bei Issues/Protokollen —
+      auch in der reinen Leseansicht) hat ein "Dateien"-Panel: Liste der
+      Anhänge mit Größe, "Hochladen"-Button, Löschen-Icon bei Schreibrecht.</li>
+   <li><strong>Bild einfügen (bei Bedarf, nicht automatisch):</strong> Bild-Anhänge
+      bekommen zusätzlich ein 🖼-Icon. Klick fügt <span class="code">&lt;img&gt;</span>
+      an der aktuellen Cursor-Position im gerade offenen Text-Editor dieses
+      Eintrags ein. Das Icon erscheint nur, solange der Editor für genau
+      diesen Eintrag geöffnet ist.</li>
+   <li>Wird ein neu angelegter, noch nicht gespeicherter Eintrag verworfen
+      ("Verwerfen"), werden bereits hochgeladene Dateien dafür automatisch
+      wieder entfernt (sonst blieben sie als nicht mehr erreichbare
+      Datenleiche liegen). Beim Abbrechen einer Bearbeitung eines
+      <em>bestehenden</em> Eintrags passiert das nicht — dessen Anhänge sind
+      schon real und bleiben erhalten.</li>
+</ul>
+
+<div class="info">
+   Text-Editoren (TinyMCE) sind in allen drei Features per Ziehgriff
+   größenveränderbar (Statusleiste ist dafür aktiviert, aber ohne
+   Element-Pfad/Wortzähler). Breiter Fließtext-Inhalt — z.B. eingefügte
+   Tabellen — scrollt auf schmalen Bildschirmen horizontal innerhalb seines
+   eigenen Rahmens, statt das Seitenlayout zu sprengen.
+</div>
+

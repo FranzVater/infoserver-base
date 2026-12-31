@@ -1,0 +1,130 @@
+<h2>Modul: Bibliothek (infoserver-mod-biblio)</h2>
+
+<p>
+  Eine Liste der Medien (Bücher, Zeitschriften …) einer Einrichtung mit Suche und Sortierung, eine Seite je
+  Titel zum Anzeigen, Anlegen und Bearbeiten und die Übernahme der Titeldaten über die ISBN von der
+  <a href="https://www.dnb.de/sru" target="_blank" rel="noopener">Deutschen Nationalbibliothek</a> (SRU-Schnittstelle,
+  frei und ohne Anmeldung). Die Daten liegen in der Tabelle <span class="code">biblio_biblio</span>.
+</p>
+
+<h3>Modul infoserver-mod-biblio</h3>
+
+<p>
+  Die Bibliothek ist ein Modul (<a href="mod_concept.html">Modul-Konzept</a>). Eine Instanz bekommt sie über einen
+  Eintrag in ihrer <span class="filename">modules.json</span>; <span class="filename">deploy.sh</span> ruft dann das
+  <span class="filename">install.sh</span> des Moduls auf.
+</p>
+
+<pre>{
+  "name": "infoserver-mod-biblio",
+  "repo": "https://github.com/FranzVater/infoserver-mod-biblio.git",
+  "version": "main",
+  "params": { "prefix": "biblio_biblio", "group-id": "3000202", "audience": "3" }
+}</pre>
+
+<table class="list">
+  <tr><th>Parameter</th><th>Bedeutung</th></tr>
+  <tr><td><span class="code">prefix</span></td><td>Seiten <span class="code">&lt;prefix&gt;.list</span> (Medienliste) und
+      <span class="code">&lt;prefix&gt;.title</span> (Titel). In coop.zfs <span class="code">biblio_biblio</span>.</td></tr>
+  <tr><td><span class="code">group-id</span></td><td>Gruppe, die Titel anlegt, bearbeitet und löscht (owner, publisher,
+      contribute der beiden Seiten).</td></tr>
+  <tr><td><span class="code">audience</span></td><td>Gruppe, die die Bibliothek sieht (Standard 2 = alle Benutzer,
+      3 = mit Gästen); auch <span class="code">read</span> der Abfrage.</td></tr>
+</table>
+
+<p>Von Hand, aus dem Modulverzeichnis:</p>
+<pre>./install.sh --instance /home/portal/&lt;instanz&gt; --prefix biblio_biblio --group-id 3000202 [--audience 2] [--no-restart]</pre>
+
+<p><span class="filename">install.sh</span>:</p>
+<ol>
+  <li>verlinkt <span class="code">MediaListFunctions</span>, <span class="code">MediaTitleForm</span> und
+      <span class="filename">lib/biblio.js</span> nach infoserver-base,</li>
+  <li>legt die Tabelle <span class="code">biblio_biblio</span> an, wenn sie fehlt (<span class="filename">schema/install.sql</span>),
+      und trägt die Prozessoren ein (<span class="filename">schema/seed.sql</span>),</li>
+  <li>trägt die beiden Seiten in <span class="code">is_docs</span> und die Abfrage <span class="code">Biblio_Biblio</span>
+      in <span class="code">is_queries</span> ein (<span class="filename">schema/instance.sql.tpl</span>),</li>
+  <li>kopiert die Seitenvorlagen in die Instanz,</li>
+  <li>startet den Server neu (nicht mit <span class="code">--no-restart</span>).</li>
+</ol>
+<p>Vorhandene Tabelle, Einträge und Seiten bleiben unverändert; <span class="filename">install.sh</span> darf deshalb
+   bei jedem Deploy laufen. <span class="code">--uninstall</span> entfernt nur die Symlinks;
+   <span class="filename">schema/uninstall.sql</span> löscht auch die Titel.</p>
+
+<h3>Bestandteile</h3>
+
+<table class="list">
+  <tr><th>Teil</th><th>Aufgabe</th></tr>
+  <tr><td><span class="code">biblio_biblio</span></td><td>Tabelle der Titel (<span class="filename">schema/install.sql</span> des Moduls).</td></tr>
+  <tr><td>Abfrage <span class="code">Biblio_Biblio</span></td><td>Benannte Abfrage in <span class="code">is_queries</span>
+      (alle Spalten aus <span class="code">biblio_biblio</span>). Die Spalte <span class="code">read</span> legt fest,
+      wer die Liste sieht.</td></tr>
+  <tr><td><span class="code">SQL2Table</span></td><td>Allgemeiner Prozessor aus infoserver-base: zeigt eine benannte Abfrage
+      als Tabelle mit Blättern, Suche und Sortierung (Klick auf die Spaltenüberschrift).</td></tr>
+  <tr><td><span class="code">MediaListFunctions</span></td><td>Suchfeld über der Liste und Löschen eines Titels.</td></tr>
+  <tr><td><span class="code">MediaTitleForm</span></td><td>Titel anzeigen, anlegen, bearbeiten; ISBN-Suche. Ohne
+      <span class="code">-list</span> führt der Rücklink zur Seite <span class="code">&lt;prefix&gt;.list</span>.</td></tr>
+  <tr><td><span class="filename">lib/biblio.js</span></td><td>Felder, ISBN-Prüfung (10 und 13 Stellen, Prüfziffer),
+      Abfrage der DNB.</td></tr>
+</table>
+
+<h3>Seiten</h3>
+
+<p>Die Vorlagen (<span class="filename">works/templates/PREFIX.list</span> und <span class="filename">PREFIX.title</span>)
+   enthalten:</p>
+
+<p><strong>Medienliste</strong> (<span class="filename">&lt;prefix&gt;.list/_wiki.html</span>):</p>
+<pre>&#35;[DocLink -href "../&lt;prefix&gt;.title/_wiki.html?action=new" -title "Neuen Titel anlegen" -class newnavigation]#
+&#35;[MediaListFunctions]#
+&#35;[SQL2Table -query Biblio_Biblio -sort title -linesperpage 50
+     -colhdr1 Titel -dbcol1 title  -colhdr2 Autor -dbcol2 author  -colhdr3 ISBN -dbcol3 isbn
+     -colhdr10 Abstrakt -dbcol10 abstract -maxlen10 200
+     -colhdr19 "" -img19 "../skin.site/skin/icons/info.svg" -link19 "../&lt;prefix&gt;.title/_wiki.html?uuid=##uuid##"
+     -colhdr20 "" -img20 "../skin.site/skin/icons/pencil.svg" -link20 "../&lt;prefix&gt;.title/_wiki.html?uuid=##uuid##&amp;action=edit" -needperm20 rw
+     -colhdr21 "" -img21 "../skin.site/skin/icons/trash-2.svg" -link21 "./_wiki.html?uuid=##uuid##&amp;action=remove" -needperm21 rw -confirm21 "Titel wirklich löschen?"]#</pre>
+
+<p><strong>Titel</strong> (<span class="filename">&lt;prefix&gt;.title/_wiki.html</span>): ein Formular für die
+   ISBN-Suche, danach der Prozessor:</p>
+<pre>&lt;form action="./_wiki.html?action=search_by_isbn" method="post" accept-charset="UTF-8"&gt;
+  ISBN: &lt;input type="text" name="isbn"&gt; &lt;input type="submit" value="Jetzt suchen"&gt;
+&lt;/form&gt;
+&#35;[MediaTitleForm -list "../&lt;prefix&gt;.list/_wiki.html"]#</pre>
+
+<h3>SQL2Table: Optionen</h3>
+
+<table class="list">
+  <tr><th>Option</th><th>Bedeutung</th></tr>
+  <tr><td><span class="code">-query</span></td><td>Name der Abfrage in <span class="code">is_queries</span>. Abfragen mit
+      <span class="code">$option(…)</span> lehnt SQL2Table ab.</td></tr>
+  <tr><td><span class="code">-colhdrN -dbcolN</span></td><td>Überschrift und Spalte; die Spalten erscheinen in der Reihenfolge von N.
+      <span class="code">-colwidthN</span> Breite, <span class="code">-maxlenN</span> kürzt lange Texte (voller Text als Tooltip).</td></tr>
+  <tr><td><span class="code">-imgN -linkN</span></td><td>Bild bzw. Link; <span class="code">##spalte##</span> im Link wird durch den
+      Wert der Zeile ersetzt.</td></tr>
+  <tr><td><span class="code">-needpermN rw</span></td><td>Spalte nur mit Schreibrecht (publisher oder contribute) auf der Seite.</td></tr>
+  <tr><td><span class="code">-confirmN "Frage"</span></td><td>Link nach der Rückfrage per POST schicken. Nötig für ändernde
+      Aktionen wie <span class="code">action=remove</span>: per GET verwirft der Server sie.</td></tr>
+  <tr><td><span class="code">-linesperpage -lineheight</span></td><td>Zeilen je Seite (50), Zeilenhöhe.</td></tr>
+  <tr><td><span class="code">-sort</span></td><td>Vorgabe für die Sortierung (Spalte, mit <span class="code">-</span> davor absteigend);
+      in der URL <span class="code">sort</span>.</td></tr>
+  <tr><td><span class="code">-searchparam -pageparam</span></td><td>Namen der URL-Parameter für Suche (<span class="code">q</span>) und
+      Seite (<span class="code">page</span>). Die Suche findet den Text in irgendeiner Spalte der Abfrage.</td></tr>
+</table>
+
+<h3>Rechte</h3>
+
+<ul>
+  <li>Sehen: Leserecht auf der Seite und die Gruppe in <span class="code">is_queries.read</span> der Abfrage.</li>
+  <li>Anlegen, Bearbeiten, Löschen: Schreibrecht (publisher oder contribute) auf der jeweiligen Seite. Ohne dieses Recht
+      fehlen die Knöpfe; ein direkter Aufruf meldet „Keine Erlaubnis.“</li>
+  <li>Anlegen, Ändern und Löschen stehen im Journal (<span class="code">reftype = 'biblio'</span>).</li>
+</ul>
+
+<h3>ISBN-Suche</h3>
+
+<ol>
+  <li>Die ISBN wird geprüft (Prüfziffer). Bindestriche und Leerzeichen sind egal.</li>
+  <li>Gibt es den Titel schon (mit 10- oder 13-stelliger ISBN), zeigt die Seite ihn an.</li>
+  <li>Sonst fragt der Server die DNB ab (Zeitlimit 10 Sekunden) und füllt das Formular für einen neuen Titel:
+      Titel und Untertitel, Verantwortliche, Verlag und Ort, Jahr, Umfang, Sprache, Klassifikation (DDC) und Schlagworte.
+      Erst „Speichern“ legt den Titel an.</li>
+  <li>Kennt die DNB die ISBN nicht oder ist sie nicht erreichbar, öffnet sich ein leeres Formular mit der ISBN.</li>
+</ol>

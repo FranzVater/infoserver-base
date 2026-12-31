@@ -1,0 +1,132 @@
+❯ Ich möchte ordner unter works/content/de/ anlegen, die synchronisierte Kopien von Nextcloud shares enthalten. Ihre Namen sollen mit "nc." beginnen. Der Zugriff soll über eine eigene URL erfolgen. Mache einen Lösungsvorschlag unter    
+  einbeziehung von infoserver-base/serveradmin/config/admin.xml und siteadmin/config/docs.xml. Welche Änderungen müssen gemacht werden und wi ist die URL auf eine Datei in einem solchen Ordner. Die Dateien sollen alle "direct delivery" 
+   ohne Templating ausgeliefert werden. 
+❯ Die Zugriffskontrolle sollte prinzipiell erhalten bleiben, man kann jedes Dokument in der Datenbank als audience=0 öffentlich machen, gleichzeitig sind aber z.B. Schreibrechte separat möglich.                                          
+
+
+  ---                                                                                                                                                                                                                                       
+  Lösungsvorschlag: nc-Branch mit Zugriffskontrolle                                                                                                                                                                          
+                                                                                                                                                                                                                                            
+  Warum pure direct delivery nicht ausreicht                                                                                                                                                                                                
+                                                                                                                                                                                                                                            
+  In coop.tcl (Zeile 186): Bei direct_delivery == 1 wird die Datei direkt ausgeliefert, ohne dass ein Content-Template und damit Init → Permissions aufgerufen wird. Die Zugriffskontrolle ist ausschließlich in Content-Templates          
+  verankert.                                                                                                                                                                                                                                
+                                                                                                                                                                                                                                            
+  Lösung: Statt direct_delivery == 1 wird ein dedizierter Content-Template ct_ncfile.tcl verwendet (direct_delivery == 2 via BuildAndDeliverString), der Permissions prüft und dann Httpd_ReturnFile aufruft — kein Templating, aber voller 
+  Zugriffsschutz.
+                                                                                                                                                                                                                                            
+  ---             
+  URL-Struktur
+                                                                                                                                                                                                                                            
+  Der URL-Parser in coop.tcl (Zeile 113) erzeugt immer:
+  /coop/{branch}/{language}/{docpath}                                                                                                                                                                                                       
+                                     
+  Permissions in common.tcl (Zeile 95) parsed den suffix dann weiter:                                                                                                                                                                       
+  regexp {^/?([^/]+)/([^/]+)/([^/]+)/(.*)$} $suffix match language guipage docdir docfile                                                                                                                                                   
+  Und fragt die DB ab mit: {branch}/{language}/{docdir}                                  
+                                                                                                                                                                                                                                            
+  Damit docdir = der Share-Name wird, braucht es ein festes Zwischensegment (analog zu wikipage im Wiki). Der share-Segment übernimmt diese Rolle:                                                                                          
+                                                                                                                                                                                                                                            
+  /coop/nc/de/share/nc.sharename/pfad/zu/datei.ext                                                                                                                                                                                          
+         ──  ──  ─────  ──────────  ──────────────                                                                                                                                                                                          
+      branch lang fixed  nc-Ordner  Dateipfad im Share                                                                                                                                                                                      
+                                                                                                                                                                                                                                            
+  Datei auf Disk: works/content/de/nc.sharename/pfad/zu/datei.ext                                                                                                                                                                           
+                                                                                                                                                                                                                                            
+  DB-Key für is_docs: nc/de/nc.sharename (= {branch}/{language}/{docdir})                                                                                                                                                                   
+                  
+  Damit ist die Berechtigung pro Share-Ordner in is_docs steuerbar, mit allen Spalten (audience, contribute, upload, owner, publisher, observer) wie überall sonst auch.                                                                    
+                  
+  ---                                                                                                                                                                                                                                       
+  Änderung 1 — infoserver-base/serveradmin/config/admin.xml
+                                                                                                                                                                                                                                            
+  <domain name="coop" >
+      <branch sym="works"             workbase="./works"/>                                                                                                                                                                                  
+      <branch sym="public"            workbase="./works"/>                                                                                                                                                                                  
+      <branch sym="members"           workbase="./temp"/>                                                                                                                                                                                   
+      <branch sym="public_work_1"     workbase="./works/content/de/external.docs"/>                                                                                                                                                         
+      <branch sym="nc"                workbase="./works/content/de"/>   <!-- NEU -->                                                                                                                                                        
+      ...                                                                                                                                                                                                                                   
+  </domain>                                                                                                                                                                                                                                 
+                                                                                                                                                                                                                                            
+  ---             
+  Änderung 2 — siteadmin/config/docs.xml
+                                        
+  Mit processor gesetzt, aber pagetemplate leer → direct_delivery == 2 (BuildAndDeliverString), Permissions-Check findet statt:
+                                                                                                                                                                                                                                            
+  <!-- Nextcloud share files mit Zugriffskontrolle -->
+  <doc suffix="coop/nc/[^/]+/share/nc\.[^/]+/[^/]+"              processor="ct_ncfile.tcl" skin="" pagetemplate="">Nextcloud share file</doc>                                                                                               
+  <doc suffix="coop/nc/[^/]+/share/nc\.[^/]+/[^/]+/[^/]+"        processor="ct_ncfile.tcl" skin="" pagetemplate="">Nextcloud share file (1 Unterordner)</doc>                                                                               
+  <doc suffix="coop/nc/[^/]+/share/nc\.[^/]+/[^/]+/[^/]+/[^/]+"  processor="ct_ncfile.tcl" skin="" pagetemplate="">Nextcloud share file (2 Unterordner)</doc>                                                                               
+                                                                                                                                                                                                                                            
+  ---                                                                                                                                                                                                                                       
+  Änderung 3 — neues ct_ncfile.tcl                                                                                                                                                                                                          
+                                                                                                                                                                                                                                            
+  Gehört nach infoserver-base/siteadmin/processors/ct_ncfile.tcl (allgemeine Funktion, nicht instanz-spezifisch):
+                                                                                                                                                                                                                                            
+  # Content-Template: direkte Auslieferung von Nextcloud-Share-Dateien
+  # URL-Struktur: /coop/nc/{language}/share/{nc.sharename}/{pfad/datei}                                                                                                                                                                     
+  # Permissions werden gegen is_docs-Key "nc/{language}/{nc.sharename}" geprüft.                                                                                                                                                            
+                                                                                                                                                                                                                                            
+  proc Init {sock basedir suffix processor {ptpath {}}} {                                                                                                                                                                                   
+      global env                                                                                                                                                                                                                            
+      set cbase [file dirname $processor]                                                                                                                                                                                                   
+      foreach cf [list common.tcl common_coop.tcl $env(MyDomain).tcl] {
+          set cfile [file join $cbase $cf]                                                                                                                                                                                                  
+          if {![catch {open $cfile r} ct_fd]} {                                                                                                                                                                                             
+              fconfigure $ct_fd -encoding utf-8                                                                                                                                                                                             
+              namespace eval [namespace current] [read $ct_fd]                                                                                                                                                                              
+              close $ct_fd
+          }                                                                                                                                                                                                                                 
+      }           
+      return [Permissions $sock $suffix]                                                                                                                                                                                                    
+  }                                                                                                                                                                                                                                         
+   
+  proc Create {sock basedir suffix processor {ptpath {}}} {                                                                                                                                                                                 
+      upvar #0 Httpd$sock data
+                                                                                                                                                                                                                                            
+      # suffix = {language}/share/{nc.sharename}/{pfad/datei}                                                                                                                                                                               
+      # Datei liegt in basedir (= works/content/de) unter {nc.sharename}/{pfad/datei}                                                                                                                                                       
+      regexp {^([^/]+)/[^/]+/(.+)$} $suffix match language filepath                                                                                                                                                                         
+                  
+      set tgpath [file join $basedir $filepath]                                                                                                                                                                                             
+      regsub -all {%20} $tgpath { } tgpath
+                                                                                                                                                                                                                                            
+      regexp {\.?([^.]+)$} [file extension $tgpath] match ext                                                                                                                                                                               
+      set ext [string tolower $ext]                                                                                                                                                                                                         
+      if {[info exists ::mimetype($ext)]} {                                                                                                                                                                                                 
+          set mime $::mimetype($ext)                                                                                                                                                                                                        
+      } else {
+          set mime "application/octet-stream"                                                                                                                                                                                               
+      }           
+
+      if {[file exists $tgpath] && [file isfile $tgpath]} {                                                                                                                                                                                 
+          Httpd_ReturnFile $sock $mime $tgpath
+      } else {                                                                                                                                                                                                                              
+          Httpd_ReturnData $sock "text/html" "Not found" 404
+      }                                                                                                                                                                                                                                     
+  }
+                                                                                                                                                                                                                                            
+  ---             
+  Zusammenfassung                                                                                                                                                                                                                           
+                  
+  ┌───────────────────────┬──────────────────────────────────────────────────────────────────────┐
+  │        Aspekt         │                                Lösung                                │
+  ├───────────────────────┼──────────────────────────────────────────────────────────────────────┤
+  │ URL                   │ /coop/nc/de/share/nc.sharename/pfad/datei.ext                        │
+  ├───────────────────────┼──────────────────────────────────────────────────────────────────────┤
+  │ Datei auf Disk        │ works/content/de/nc.sharename/pfad/datei.ext                         │                                                                                                                                          
+  ├───────────────────────┼──────────────────────────────────────────────────────────────────────┤
+  │ DB-Eintrag in is_docs │ path = nc/de/nc.sharename                                            │                                                                                                                                          
+  ├───────────────────────┼──────────────────────────────────────────────────────────────────────┤                                                                                                                                          
+  │ Öffentlicher Share    │ audience = 0 in is_docs                                              │
+  ├───────────────────────┼──────────────────────────────────────────────────────────────────────┤                                                                                                                                          
+  │ Geschlossener Share   │ audience = <user/group-id>                                           │
+  ├───────────────────────┼──────────────────────────────────────────────────────────────────────┤                                                                                                                                          
+  │ Schreibrechte         │ contribute/upload in is_docs wie gewohnt                             │
+  ├───────────────────────┼──────────────────────────────────────────────────────────────────────┤                                                                                                                                          
+  │ Templating            │ keines — Httpd_ReturnFile direkt                                     │
+  ├───────────────────────┼──────────────────────────────────────────────────────────────────────┤                                                                                                                                          
+  │ Tiefe                 │ beliebig viele Unterordner im Share, DB-Key immer nc/de/nc.sharename │
+  └───────────────────────┴──────────────────────────────────────────────────────────────────────┘                                                                                                                                          
+                  

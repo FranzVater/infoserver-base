@@ -1,0 +1,23 @@
+<h2>Bücher</h2>
+
+<div class="column middle">
+   <div class="content">
+
+      <div class="info">
+         Ein Buch ist eine geordnete Kollektion von Infoserver-Dokumenten.
+         Der Slug wird als URL-Parameter beim Aufruf von BookRenderer verwendet.
+      </div>
+
+      #[BookAdminTable -editlink "edit.html" -itemslink "items.html"]#
+
+      <div class="navtile_row">
+         #[NavTile -href "edit.html" -text "Neues\nBuch" -color green]#
+      </div>
+
+   </div>
+</div>
+
+#[NavigationItems>NavigationDynamic
+   -href_1 "../portal.admin.index/_wiki.html"   -text_1 "Portal<br>Verwaltung"  -color_1 cyan
+   -href_2 "../portal.admin.books/_wiki.html"   -text_2 "Bücher"                -color_2 cyan
+]#

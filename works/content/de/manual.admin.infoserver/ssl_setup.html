@@ -1,0 +1,42 @@
+<h2>SSL Zertifikate einrichten</h2>
+
+
+<h3>Apache</h3>
+
+<p>
+   Insgesamt sind folgende Komponenten beteiligt (Symbole der Apache2 Konfiguration verwendet):
+</p>
+
+<ol>
+	<li>SSLCACertificateFile : Das Server-Zertifikat</li>
+	<li>SSLCertificateKeyFile : Der private Key-File</li>
+	<li>SSLCACertificateFile : Das Root-Zertifikat der Certificate Authority</li>
+	<li>SSLCertificateChainFile : Ein Intermediate-Zerrtifikat (enthält ggf. eine Zertifikat-Kette)</li>
+</ol>
+
+<p>
+	Für Apache werden einige Zertifikate jeweils einzeln in der Konfigurationsdatei genannt.
+</p>
+
+<ol>
+	<li>SSLCertificateKeyFile=#[Variable -id Apache2.KeyFile]#</li>
+	<li>SSLCACertificateFile=#[Variable -id Apache2.CACertFile]#</li>
+	<li>SSLCertificateFile=#[Variable -id Apache2.CertFile]#</li>
+	<li>SSLCertificateChainFile=#[Variable -id Apache2.IntermediateFile]#</li>
+</ol>
+
+<p>
+	Serverzertifikat, Intermediate und RootCA-Zertifikat werden von der Zertifikatverwaltung des Providers
+	oder eines anderen Lieferanten heruntergeladen und in einzelnen Textdateien an den in der Konfiguration 
+	angegebenen Orten gespeichert.
+</p>
+<p>
+  Das "SSLCACertificateFile" wird häufig nicht notwendig sein, da Apache viele Root-Zertifikate bereits
+  in dem Ordner, der mit "SSLCACertificatePath" konfiguriert ist, vorhält. Wenn das notwendige CA-Zertifikat 
+  dort vorhanden ist kann auf die Angabe von "SSLCACertificateFile" verzichtet werden.
+</p>
+
+<p>
+   Der private Key-File wurde bei der Erzeugung des CRS-Files ebenfalls erzeugt und muss an den Ort kopiert
+   werden, der in der Apache-Konfiguration unter "SSLCertificateKeyFile" angegeben ist:
+</p>

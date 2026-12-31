@@ -1,0 +1,71 @@
+
+<h2>Feature: Termine – Mastodon-Zugang einrichten</h2>
+
+<p>
+  Termine aus der Terminverwaltung sollen zukünftig auch automatisch als Mastodon-Beitrag
+  veröffentlicht werden können — analog zu den bestehenden Publish-Kanälen für
+  transition-darmstadt.de und bund-hessen.de (<span class="filename">siteadmin/config/publish_targets.ini</span>).
+  Im Unterschied zu diesen beiden Kanälen braucht Mastodon keine Browser-Automatisierung,
+  sondern nur einen einzelnen API-Aufruf mit einem Zugriffstoken.
+</p>
+
+<div class="info">
+  Dieser Abschnitt beschreibt nur die Einrichtung des Mastodon-Zugangs (Zugriffstoken).
+  Das eigentliche Publish-Skript ist noch nicht implementiert.
+</div>
+
+
+<h3>Zugriffstoken erzeugen</h3>
+
+<p>Im Mastodon-Account, der die Termine veröffentlichen soll:</p>
+
+<ol>
+  <li>Einloggen auf der Mastodon-Instanz des Accounts (z.B. <span class="code">https://mastodon.social</span>
+      oder eine andere Instanz).</li>
+  <li>Zu <strong>Einstellungen → Entwicklung</strong> (direkt erreichbar unter
+      <span class="code">{instanz}/settings/applications</span>).</li>
+  <li><strong>„Neue Anwendung"</strong> klicken.</li>
+  <li>Namen eingeben, z.B. <span class="code">BUND Stadtnatur Terminkalender</span>.</li>
+  <li>Bei den Berechtigungen (Scopes) reicht <span class="code">write:statuses</span> zum Posten.
+      Optional zusätzlich <span class="code">write:media</span>, falls auch Bilder angehängt werden sollen.
+      Alle anderen Scopes (insbesondere Lese-Rechte) können abgewählt werden.</li>
+  <li>Die Weiterleitungs-URL (Redirect-URI) kann auf dem Standardwert bleiben — sie wird für
+      diesen Anwendungsfall nicht benötigt.</li>
+  <li>Speichern.</li>
+</ol>
+
+<p>
+  Mastodon zeigt danach drei Werte an: „Client key", „Client secret" und
+  <strong>„Your access token"</strong>. Für den API-Aufruf wird nur der
+  <strong>Zugriffstoken</strong> benötigt — „Client key"/„Client secret" sind nur für den
+  vollen OAuth-Login-Flow nötig, nicht für diesen Anwendungsfall.
+</p>
+
+
+<h3>Konfiguration</h3>
+
+<p>
+  Token und Instanz-Adresse werden — gleiches Schema wie bei den bestehenden Publish-Kanälen —
+  in <span class="filename">siteadmin/config/publish_targets.ini</span> eingetragen:
+</p>
+
+<div class="code"><pre>[mastodon]
+base_url     = https://{instanz}
+access_token = {Zugriffstoken}</pre></div>
+
+<div class="info">
+  Die Zugangsdaten werden im Klartext in der INI-Datei gespeichert.
+  <span class="filename">publish_targets.ini</span> ist in der Versionsverwaltung
+  ausgeschlossen (<span class="code">.gitignore</span>).
+</div>
+
+
+<h3>Token später anpassen oder erweitern</h3>
+
+<p>
+  Mastodon erlaubt es nicht, die Scopes eines bestehenden Tokens nachträglich zu erweitern.
+  Wird später zusätzliche Automatisierung benötigt (z.B. Beiträge löschen, Erwähnungen lesen),
+  legt man dafür einfach eine <strong>weitere</strong> Anwendung mit den zusätzlichen Scopes an
+  (gleiche Schritte wie oben) und trägt den neuen Token ein — mehrere Anwendungen/Tokens können
+  parallel für denselben Account existieren, es muss nichts umgestellt werden.
+</p>

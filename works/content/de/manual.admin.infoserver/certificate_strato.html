@@ -1,0 +1,149 @@
+<h2>Server-Zertifikat</h2>
+
+Für den Betrieb eines Webservers mit dem https-Protokoll (verschlüsselte Verbindung) ist die Installation eines
+Server-Zertifikats nötig, das zunächst beschafft werden muss.
+
+<div class="info">Wenn man die Zertifikate von Strato verwendet (was höchst sinnvoll ist wenn man einen
+Strato-Server betreibt) werden von Strato ca. 2 Wochen vor Ablauf eines Zertifikets ein neuer
+Satz Zertifikate bereitgestellt. Diese müssen dann wie weiter unten beschrieben installiert werden.
+Man findet die Zertifikate (Root, Intermediate, eigenes) im Kundenbereich von Strato.
+Die folgenden Kapitel "Beschaffung" und "Validierung" kann man dann überspringen.
+</div>
+
+
+<h3>Beschaffung</h3>
+
+<div>Als Beispiel wird hier die Beschaffung eines Zertifikats "#[Variable -id Certificate.Product]#"" 
+	über die Firma "#[Variable -id Certificate.Dealer]#" beschrieben.
+Es kann über die Serververwaltung beauftragt werden. Wichtig ist, dass bereits eine Domain konnektiert
+ist, da das Zertifikat auf diese Domain lauten muss.
+Je nach geplanter Nutzung des Servers kann es sein, dass das Standard-Zertifikat nicht ausreicht
+und z.B. ein Multi-Domain Zertifikat nötig ist.</div>
+
+
+<div>Zunächst wird eine Zertifikatsanforderung benötigt, die mittels ssh-Zugangs auf dem Server selbst erzeugt werden kann.</div>
+
+<div class="code">su 
+mkdir -p /root/#[Variable -id Certificate.CSRFolder]#
+cd /root/#[Variable -id Certificate.CSRFolder]#
+</div>
+
+<div>Die Erzeugung der Zertifikatsanforderung:</div>
+
+<div class="code">openssl req -new -nodes -keyout #[Variable -id Certificate.Name]#.key -out #[Variable -id Certificate.Name]#.csr -newkey #[Variable -id Certificate.Length]#</div>
+
+
+<div>Der Name <span class="code">#[Variable -id Certificate.Name]#</span> ist frei wählbar, zur besseren Erkennung ist hier der Name der Domain gewählt worden.</div>
+
+<div class="warning">Die Datei mit der Endung ".key" ist der private Schlüssel, der nicht an Fremde weitergegeben werden darf. 
+Der PrivateKey muss ausserhalb des Servers gesichert werden, da er bei Verlust nicht wieder hergestellt werden kann.
+Die einzige Möglichkeit besteht dann darin, ein neues Zertifikat zu beauftragen.</div>
+
+<div>Openssl fragt bei der Erzeugung des Schlüssels nach einigen Kenndaten, die hier wie folgt angegeben werden:</div>
+
+<div class="code">Country Name: #[Variable -id Certificate.Country]#
+State or province: #[Variable -id Certificate.State]#
+Locality name: #[Variable -id Certificate.Locality]#
+Organisation name: #[Variable -id Certificate.Organisation]#
+Common name: #[Variable -id Certificate.CommonName]#
+Email address: #[Variable -id Certificate.eMail]#</div>
+
+<div>Der "Common name" muss diejenige Adresse sein, unter der der Server angesprochen wird. Wenn also
+der Server unter "https://#[Variable -id Certificate.CommonName]#:1234" angesprochen wird, ist der "Common name"="#[Variable -id Certificate.CommonName]#".
+Wenn mehrere Subdomains bedient werden müssen ist ein Wildcard- oder Multidomain-Zertifikat notwendig.</div>
+
+<div>Andere Abfragen werden leer bestätigt.
+Ein Password sollte nicht eingerichtet werden wenn der Server ohne Intervention gestartet werden soll.  
+Die email-Adresse muss erreichbar sein.</div>
+
+<div>In der Konsole, in der man den Openssl Key erzeugt hat, öffnet man den Anforderungs-File mit <div class="code">less #[Variable -id Certificate.Name]#.csr</div> und markiert den Text mit der Maus. Dann kann man den Text mit <span class="code">Control-v</span> in das Bestellformular
+einfügen.</div>
+
+
+
+<h4>Validierung</h4>
+
+<p>
+   Bei den Zertifikaten, die über die Serververwaltung von #[Variable -id Certificate.Dealer]# beschafft werden,
+   findet keine Validierung statt.
+</p>
+
+<div>
+   Nach einiger Zeit (z.B. nach einigen Minuten oder einem Tag) findet man das Ergebnis in der Zertifikatverwaltung im Kundenbereich von #[Variable -id Certificate.Dealer]#:
+</div>
+
+<ol>
+   <li>Zertifikat</li>
+   <li>Root-CA-Zertifikat</li>
+   <li>Intermediate-Zertifikat</li>
+</ol>
+
+
+<h4>Installation für Apache2 (Version2.4.58, 2026)</h4>
+
+<p>
+   In der Datei <span class="filename">#[Variable -id Apache2.ConfigFile1]#</span> sind die Pfade der Zertifikate angegeben:
+</p>
+
+<div class="code">SSLCertificateKeyFile #[Variable -id Apache2.KeyFile]#
+SSLCertificateFile  #[Variable -id Apache2.CertFile]#
+</div>
+
+<p>
+   Der private Key-File wird aus dem Ordner in dem die Zertifikatsanforderung erstellt wurde, <br>nach <span class="filename">#[Variable -id Apache2.KeyFile]#</span> kopiert.
+</p>
+
+<p>
+   Die Datei <span class="filename">#[Variable -id Apache2.CertFile]#</span> kann mit einem Editor erstellt werden in den die Zertifikate aus der Zertifikatverwaltung
+   in folgender Reihenfolge kopiert wird (Copy and Paste):
+   <ol>
+       <li>Server-Zertifikat</li>
+       <li>Intermediate-Zertifikat(e)</li>
+       <li>Ggf. Root-Zertifikat (üblicherweise nicht notwendig)</li>
+   </ol>
+</p>
+
+<!--
+<p>
+   Die Datei <span class="filename">#[Variable -id Apache2.IntermediateFile]#</span> kann mit einem Editor erstellt werden in den die Zwischenzertifikate
+   aus der Zertifikatverwaltung kopiert werden (Copy and Paste).
+</p>
+-->
+
+<!--
+<p>
+   Die Datei <span class="filename">#[Variable -id Apache2.RootCAFile]#</span> kann mit einem Editor erstellt werden in den das Root-CA-Zertifikat
+   aus der Zertifikatverwaltung kopiert werden (Copy and Paste).
+</p>
+-->
+
+<div class="info">
+   2025 wurde das von Strato ausgestellte Zertifikat von Browsern wie Firefox nicht mehr akzeptiert (unbekannter Aussteller).
+   Das Problem konnte gefixt werden indem das Root-Zertifikat in das Intermediate-Zertifikat kopiert wurde (hinter dem Intermediate-Zertifikat)
+   Anfang 2026 war das nicht mehr notwendig.
+</div>
+
+<p>
+   Falls noch nicht geschehen muss die Apache-Konfiguration für den SSL-Betrieb noch aktiviert werden durch:   
+</p>
+
+<div class="code">cd /etc/apache2/sites-available
+a2ensite default-ssl.conf</div>
+
+<p>
+   Eventuell noch aktive Konfigurationen werden mit <span class="code">a2dissite xyz</span> deaktiviert.
+</p>
+
+<p>
+   Der Apache Server muss nach der Installation neu gestartet werden: <br>
+   <span class="code">systemctl restart apache2</span>
+</p>
+
+
+
+
+
+<div class="info">Da ein Teil der Aktionen auf dem Server stattfindet müssen auf dem Server entstandende Dateien sofort,
+z.B. per FTP oder rsync gesichert werden damit sie nicht beim nächsten rsync überschrieben werden.</div>
+
+      

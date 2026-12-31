@@ -1,0 +1,587 @@
+
+<h2>Modul: Nextcloud-Shares einbinden (Admin)</h2>
+
+<p>
+  Das Nextcloud-Share-Modul synchronisiert Dateiordner aus Nextcloud-Freigaben
+  automatisch in das Portal. Die Dateien werden lokal gespeichert und stehen
+  dann über den Branch <span class="code">nc</span> unter einer festen Portal-URL
+  zur Verfügung. Die Synchronisation läuft im Hintergrund per systemd-Timer.
+</p>
+
+<p>
+  Dieses Kapitel richtet sich an Server-Administratoren und beschreibt die
+  einmalige Einrichtung sowie die laufende Verwaltung über die Admin-Oberfläche.
+</p>
+
+
+<h3>Konzept</h3>
+
+<p>
+  Ein <strong>NC-Share</strong> verbindet eine Nextcloud-Freigabe mit einem
+  lokalen Verzeichnis im Portal. Für jeden Share wird:
+</p>
+<ul>
+  <li>ein lokales Verzeichnis
+    <span class="filename">works/content/de/nc.<i>name</i>/</span> angelegt,</li>
+  <li>ein Eintrag in der Datenbanktabelle <span class="code">is_shares</span> erzeugt,</li>
+  <li>ein Zugriffskontrolleintrag in <span class="code">is_docs</span> angelegt
+    (Pfad: <span class="code">nc/<i>sprache</i>/nc.<i>name</i></span>).</li>
+</ul>
+
+<p>
+  Das Sync-Skript <span class="filename">siteadmin/config/nc_sync.sh</span>
+  synchronisiert die Dateien per <a href="https://rclone.org">rclone</a> (WebDAV)
+  und schreibt Status und Fehlermeldungen in die Datenbank zurück.
+  Die Admin-Oberfläche zeigt den Status als Ampel-Punkt.
+</p>
+
+<p>
+  Pro Share ist einstellbar, ob der Sync nur in eine Richtung (NC → lokal)
+  oder bidirektional (rclone bisync) erfolgt.
+</p>
+
+<p>
+  Es werden zwei Authentifizierungstypen unterstützt:
+</p>
+
+<table class="table_fine">
+  <tr>
+    <th>Typ</th>
+    <th>Authentifizierung</th>
+    <th>Nextcloud-Einstellung</th>
+  </tr>
+  <tr>
+    <td><span class="code">link</span></td>
+    <td>Öffentlicher Freigabe-Token als WebDAV-Benutzername, Passwort optional</td>
+    <td>Nextcloud: „Link-Freigabe" (mit oder ohne Passwort). Der Token steht
+      in der Share-URL: <span class="code">https://cloud.host/s/<b>TOKEN</b></span></td>
+  </tr>
+  <tr>
+    <td><span class="code">user</span></td>
+    <td>NC-Benutzername + App-Passwort (Nextcloud: Einstellungen → Sicherheit → App-Passwörter)</td>
+    <td>Nextcloud: Ordner muss dem Benutzer gehören oder für ihn freigegeben sein.
+      Zugriff auf beliebige Unterordner per <span class="code">nc_path</span></td>
+  </tr>
+</table>
+
+
+<h3>Voraussetzungen</h3>
+
+<h4>1 — rclone installieren</h4>
+
+<div class="code">sudo apt install rclone</div>
+
+<p>
+  Kein Konfigurationsfile nötig — rclone wird mit Inline-Parametern
+  (<span class="code">--webdav-url</span> usw.) aufgerufen.
+</p>
+
+<h4>2 — Datenbanktabelle anlegen</h4>
+
+<div class="code">psql -U infoserver -d infoserver \
+  -f /home/portal/#[Variable -id InfoServer.Name]#/works/is_shares.postgresql.sql</div>
+
+<p>
+  Die SQL-Datei erzeugt die Tabelle <span class="code">is_shares</span>
+  mit <span class="code">IF NOT EXISTS</span> — sie ist also idempotent.
+</p>
+
+<h4>3 — systemd-Timer einrichten</h4>
+
+<div class="code">sudo cp /home/portal/#[Variable -id InfoServer.Name]#/siteadmin/config/nc_sync.service \
+        /home/portal/#[Variable -id InfoServer.Name]#/siteadmin/config/nc_sync.timer \
+        /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now nc_sync.timer</div>
+
+<p>
+  Der Timer startet den Sync erstmals 5 Minuten nach dem Boot und dann
+  stündlich (± 3 Minuten Zufallsverzögerung).
+  Status prüfen:
+</p>
+
+<div class="code">systemctl status nc_sync.timer
+journalctl -u nc_sync.service -n 50</div>
+
+<h4>4 — Admin-Seite in is_docs eintragen</h4>
+
+<p>
+  Die Admin-Seite (<span class="filename">admin.nc.shares</span>) braucht
+  einen Eintrag in <span class="code">is_docs</span>.
+  Gruppen-ID auf die tatsächliche Admin-Gruppe anpassen:
+</p>
+
+<div class="code">INSERT INTO is_docs (path, doctype, audience, contribute, upload, owner, publisher, observer)
+SELECT 'works/de/portal.admin.nc-shares', 'page', 0, 3000136, 0, 3000136, 3000136, 0
+WHERE NOT EXISTS (SELECT 1 FROM is_docs WHERE path = 'works/de/portal.admin.nc-shares');</div>
+
+<h4>5 — Berechtigung vergeben</h4>
+
+<p>
+  Die Admin-Oberfläche verlangt das Session-Privilege
+  <span class="code">admin_nc_shares</span>.
+  Privileges werden als <span class="code">text[]</span> direkt in der
+  Gruppe (<span class="code">is_usergroups</span>) oder im Benutzer
+  (<span class="code">is_users</span>) gespeichert.
+</p>
+
+<p>Privilege einer Benutzergruppe hinzufügen (empfohlen):</p>
+<div class="code">UPDATE is_usergroups
+SET privileges = array_append(privileges, 'admin_nc_shares')
+WHERE ugid = <i>ugid_der_admingruppe</i>;</div>
+
+<p>Oder direkt einem einzelnen Benutzer:</p>
+<div class="code">UPDATE is_users
+SET privileges = array_append(privileges, 'admin_nc_shares')
+WHERE pid = <i>pid_des_admins</i>;</div>
+
+
+<h3>Admin-Oberfläche</h3>
+
+<p>
+  Die Admin-Seite wird über den Prozessor
+  <span class="code">NcShareAdmin</span> angezeigt
+  (eingebunden in
+  <span class="filename">works/content/de/portal.admin.nc-shares/_wiki.html</span>).
+</p>
+
+<h4>Übersichtsliste</h4>
+
+<p>
+  Die Liste zeigt alle konfigurierten Shares mit:
+</p>
+
+<table class="table_fine">
+  <tr>
+    <th>Spalte</th>
+    <th>Bedeutung</th>
+  </tr>
+  <tr>
+    <td>Status</td>
+    <td>Ampel-Punkt:
+      <span style="color:green">&#9679;</span> letzter Sync OK &nbsp;
+      <span style="color:red">&#9679;</span> letzter Sync fehlerhaft &nbsp;
+      <span style="color:#888">&#9679;</span> noch nie synchronisiert.
+      Mauszeiger zeigt Zeitpunkt bzw. Fehlermeldung.
+    </td>
+  </tr>
+  <tr>
+    <td>Name</td>
+    <td>Interner Bezeichner (frei wählbar)</td>
+  </tr>
+  <tr>
+    <td>Typ</td>
+    <td>Link-Share oder Benutzer-Authentifizierung</td>
+  </tr>
+  <tr>
+    <td>NC-Server</td>
+    <td>Basis-URL des Nextcloud-Servers</td>
+  </tr>
+  <tr>
+    <td>Lokal</td>
+    <td>Lokaler Verzeichnisname (<span class="code">nc.<i>name</i></span>)</td>
+  </tr>
+  <tr>
+    <td>Intervall</td>
+    <td>Sync-Häufigkeit in Minuten (Hinweis: der systemd-Timer läuft stündlich;
+      dieser Wert ist nur informativ und wird vom Script noch nicht zur
+      Filterung verwendet)</td>
+  </tr>
+  <tr>
+    <td>Aktiv</td>
+    <td>Deaktivierte Shares werden vom Sync übersprungen</td>
+  </tr>
+  <tr>
+    <td>Aktionen</td>
+    <td>Bearbeiten, Jetzt synchronisieren, Löschen</td>
+  </tr>
+</table>
+
+<h4>Neuen Share anlegen</h4>
+
+<p>Schaltfläche „Neuen Share anlegen" öffnet das Formular:</p>
+
+<table class="table_fine">
+  <tr>
+    <th>Feld</th>
+    <th>Beschreibung</th>
+  </tr>
+  <tr>
+    <td>Name (intern)</td>
+    <td>Beliebige Bezeichnung für die Admin-Oberfläche</td>
+  </tr>
+  <tr>
+    <td>Share-Typ</td>
+    <td>„Öffentlicher Link-Share" oder „NC-Benutzer-Authentifizierung"</td>
+  </tr>
+  <tr>
+    <td>Nextcloud-URL</td>
+    <td>Basis-URL des NC-Servers, z.B. <span class="code">https://cloud.beispiel.de</span></td>
+  </tr>
+  <tr>
+    <td>Share-Token / NC-Benutzername</td>
+    <td>
+      Bei Link-Share: der Token aus der Share-URL<br>
+      Bei Benutzer-Auth: der NC-Benutzername
+    </td>
+  </tr>
+  <tr>
+    <td>Pfad im NC</td>
+    <td>Nur bei Benutzer-Auth: Ordnerpfad im NC, z.B. <span class="code">/Portal/Dateien</span></td>
+  </tr>
+  <tr>
+    <td>Passwort</td>
+    <td>
+      Bei Link-Share: Freigabe-Passwort (leer wenn keines gesetzt)<br>
+      Bei Benutzer-Auth: App-Passwort aus NC-Einstellungen
+    </td>
+  </tr>
+  <tr>
+    <td>Lokaler Verzeichnisname</td>
+    <td>Bestimmt den lokalen Pfad
+      (<span class="filename">works/content/de/nc.<i>name</i>/</span>)
+      und die Portal-URL. Nur Buchstaben, Ziffern, Punkt, Bindestrich.
+      Wird beim Link-Share automatisch aus dem Token vorbelegt.</td>
+  </tr>
+  <tr>
+    <td>Sprache</td>
+    <td>Sprachcode des Inhaltsbereichs, Standard <span class="code">de</span></td>
+  </tr>
+  <tr>
+    <td>Sync-Intervall</td>
+    <td>Gewünschte Synchronisationshäufigkeit in Minuten (informativ)</td>
+  </tr>
+  <tr>
+    <td>Sync-Richtung</td>
+    <td>
+      <strong>1-Wege: Nextcloud → lokal</strong> (Standard): Dateien werden nur
+      von Nextcloud ins Portal gespiegelt. Lokal gelöschte Dateien werden beim
+      nächsten Sync wiederhergestellt. Verwendet <span class="code">rclone sync</span>.<br><br>
+      <strong>2-Wege: bidirektional</strong>: Änderungen werden in beide Richtungen
+      übertragen. Verwendet <span class="code">rclone bisync</span>.
+      Beim ersten Lauf wird automatisch <span class="code">--resync</span> gesetzt
+      (Marker-Datei in <span class="filename">tmp/nc_bisync_state/</span>).
+    </td>
+  </tr>
+  <tr>
+    <td>Leserecht (audience)</td>
+    <td>Gruppen-ID aus <span class="code">is_usergroups</span>: wer darf die
+      Dateien abrufen? Leer = kein Zugriff außer Owner.</td>
+  </tr>
+  <tr>
+    <td>Owner-Gruppe</td>
+    <td>Gruppen-ID für den <span class="code">owner</span>-Eintrag in
+      <span class="code">is_docs</span></td>
+  </tr>
+  <tr>
+    <td>Publisher-Gruppe</td>
+    <td>Gruppen-ID für den <span class="code">publisher</span>-Eintrag in
+      <span class="code">is_docs</span></td>
+  </tr>
+  <tr>
+    <td>Aktiv</td>
+    <td>Wenn deaktiviert: Share wird angelegt, aber nicht synchronisiert</td>
+  </tr>
+</table>
+
+<p>
+  Nach dem Anlegen wird sofort ein erster Sync im Hintergrund gestartet.
+  Das lokale Verzeichnis <span class="filename">nc.<i>name</i>/</span> und
+  der <span class="code">is_docs</span>-Eintrag werden automatisch erzeugt.
+</p>
+
+<div class="info">
+  Der Lokalname lässt sich nach dem Anlegen nicht mehr ändern, weil der
+  <span class="code">is_docs</span>-Pfad und das Verzeichnis darauf beruhen.
+  Zum Umbenennen: alten Share löschen (Verzeichnis bleibt erhalten),
+  neuen Share mit gleichem Verzeichnis anlegen.
+</div>
+
+<h4>Share löschen</h4>
+
+<p>
+  Beim Löschen werden der Datenbankeintrag in <span class="code">is_shares</span>
+  und der <span class="code">is_docs</span>-Eintrag entfernt.
+  Das lokale Verzeichnis mit den synchronisierten Dateien bleibt erhalten —
+  es muss manuell gelöscht werden wenn gewünscht:
+</p>
+
+<div class="code">rm -rf /home/portal/#[Variable -id InfoServer.Name]#/works/content/de/nc.<i>name</i>/</div>
+
+
+<h3>Automatischer Sync (systemd-Timer)</h3>
+
+<p>
+  Der Timer <span class="code">nc_sync.timer</span> ruft das Script
+  <span class="filename">siteadmin/config/nc_sync.sh</span> periodisch auf.
+  Das Script:
+</p>
+<ol>
+  <li>liest alle aktiven Shares aus <span class="code">is_shares</span>,</li>
+  <li>baut für jeden Share eine WebDAV-Verbindung via rclone auf,</li>
+  <li>führt je nach <span class="code">sync_direction</span> aus:
+    <ul>
+      <li><span class="code">down</span>: <span class="code">rclone sync</span>
+        (NC → lokal, lokal gelöschte Dateien werden wiederhergestellt)</li>
+      <li><span class="code">both</span>: <span class="code">rclone bisync</span>
+        (bidirektional, beim ersten Lauf mit <span class="code">--resync</span>)</li>
+    </ul>
+  </li>
+  <li>schreibt Zeitpunkt, Ergebnis und ggf. Fehlermeldung in die DB
+    (<span class="code">last_sync</span>, <span class="code">sync_ok</span>,
+    <span class="code">sync_msg</span>).</li>
+</ol>
+
+<p>
+  WebDAV-Endpunkte je nach Typ:
+</p>
+
+<table class="table_fine">
+  <tr>
+    <th>Typ</th>
+    <th>WebDAV-URL</th>
+  </tr>
+  <tr>
+    <td><span class="code">link</span></td>
+    <td><span class="code">{nc_url}/public.php/webdav/</span><br>
+      Token als Benutzername, Freigabe-Passwort oder „null"</td>
+  </tr>
+  <tr>
+    <td><span class="code">user</span></td>
+    <td><span class="code">{nc_url}/remote.php/webdav/{nc_path}/</span><br>
+      NC-Benutzername und App-Passwort</td>
+  </tr>
+</table>
+
+<p>
+  Passwörter werden base64-kodiert in der DB gespeichert —
+  kein Klartext in der Datenbank oder in Konfigurationsdateien.
+</p>
+
+
+<h3>Manueller Sync</h3>
+
+<p>
+  In der Übersichtsliste: Klick auf „Sync" neben einem Share startet
+  den Sync sofort im Hintergrund und aktualisiert dann die Liste.
+</p>
+
+<p>Manueller Aufruf auf der Kommandozeile:</p>
+
+<div class="code"># Alle aktiven Shares
+sudo su portal -c "/home/portal/#[Variable -id InfoServer.Name]#/siteadmin/config/nc_sync.sh"
+
+# Einzelnen Share (share_id aus is_shares-Tabelle)
+sudo su portal -c "/home/portal/#[Variable -id InfoServer.Name]#/siteadmin/config/nc_sync.sh 42"</div>
+
+
+<h3>Zugriffskontrolle</h3>
+
+<p>
+  Beim Anlegen eines Shares wird automatisch ein
+  <span class="code">is_docs</span>-Eintrag mit dem Pfad
+  <span class="code">nc/<i>sprache</i>/nc.<i>name</i></span> erzeugt.
+  <span class="code">checkAccess()</span> prüft diesen Eintrag
+  bei jedem Zugriff auf die Portal-URL des Shares.
+</p>
+
+<table class="table_fine">
+  <tr>
+    <th>is_docs-Feld</th>
+    <th>Bedeutung</th>
+  </tr>
+  <tr>
+    <td><span class="code">audience</span></td>
+    <td>Gruppen-ID, die Lesezugriff auf die Dateien des Shares hat.
+      Leer oder 0 = nur Owner-Gruppe.</td>
+  </tr>
+  <tr>
+    <td><span class="code">owner</span></td>
+    <td>Fallback-Gruppe (Admins), immer zugriffsberechtigt</td>
+  </tr>
+  <tr>
+    <td><span class="code">publisher</span></td>
+    <td>Gruppe, die den Share über das Portal verwaltet (optional)</td>
+  </tr>
+</table>
+
+<p>
+  Die Rechte können nachträglich im Formular „Bearbeiten" geändert werden.
+  Der <span class="code">is_docs</span>-Eintrag wird dann ebenfalls aktualisiert.
+</p>
+
+
+<h3>Datenbankschema (Kurzübersicht)</h3>
+
+<table class="table_fine">
+  <tr>
+    <th>Spalte</th>
+    <th>Typ</th>
+    <th>Bedeutung</th>
+  </tr>
+  <tr>
+    <td><span class="code">share_id</span></td>
+    <td>SERIAL PK</td>
+    <td>Eindeutige ID</td>
+  </tr>
+  <tr>
+    <td><span class="code">nc_name</span></td>
+    <td>VARCHAR</td>
+    <td>Interner Name (Admin-Anzeige)</td>
+  </tr>
+  <tr>
+    <td><span class="code">auth_type</span></td>
+    <td>VARCHAR</td>
+    <td><span class="code">link</span> oder <span class="code">user</span></td>
+  </tr>
+  <tr>
+    <td><span class="code">nc_url</span></td>
+    <td>VARCHAR</td>
+    <td>Basis-URL des Nextcloud-Servers</td>
+  </tr>
+  <tr>
+    <td><span class="code">token</span></td>
+    <td>VARCHAR</td>
+    <td>Share-Token (link) oder NC-Benutzername (user)</td>
+  </tr>
+  <tr>
+    <td><span class="code">nc_path</span></td>
+    <td>VARCHAR</td>
+    <td>Ordnerpfad im NC (nur user-Auth relevant)</td>
+  </tr>
+  <tr>
+    <td><span class="code">password</span></td>
+    <td>VARCHAR</td>
+    <td>Passwort base64-kodiert (optional)</td>
+  </tr>
+  <tr>
+    <td><span class="code">localname</span></td>
+    <td>VARCHAR UNIQUE</td>
+    <td>Lokaler Verzeichnis- und URL-Name</td>
+  </tr>
+  <tr>
+    <td><span class="code">enabled</span></td>
+    <td>BOOLEAN</td>
+    <td>Ob der Share synchronisiert wird</td>
+  </tr>
+  <tr>
+    <td><span class="code">last_sync</span></td>
+    <td>TIMESTAMP</td>
+    <td>Zeitpunkt des letzten Sync-Laufs</td>
+  </tr>
+  <tr>
+    <td><span class="code">sync_ok</span></td>
+    <td>BOOLEAN</td>
+    <td>Ergebnis des letzten Sync-Laufs</td>
+  </tr>
+  <tr>
+    <td><span class="code">sync_direction</span></td>
+    <td>VARCHAR(10)</td>
+    <td><span class="code">down</span> (1-Wege NC→lokal) oder
+      <span class="code">both</span> (2-Wege bidirektional)</td>
+  </tr>
+  <tr>
+    <td><span class="code">sync_msg</span></td>
+    <td>TEXT</td>
+    <td>Letzte rclone-Ausgabe (max. 800 Zeichen)</td>
+  </tr>
+</table>
+
+<p>
+  Schema anlegen: <span class="filename">works/is_shares.postgresql.sql</span>
+</p>
+
+
+<h3>Fehlersuche</h3>
+
+<table class="table_fine">
+  <tr>
+    <th>Problem</th>
+    <th>Ursache / Lösung</th>
+  </tr>
+  <tr>
+    <td>Ampel dauerhaft grau</td>
+    <td>Sync wurde noch nie ausgeführt. Timer-Status prüfen:
+      <span class="code">systemctl status nc_sync.timer</span></td>
+  </tr>
+  <tr>
+    <td>Ampel rot, rclone meldet „401 Unauthorized"</td>
+    <td>Token oder Passwort falsch. Freigabe in Nextcloud prüfen, Share bearbeiten.
+      Testen: <span class="code">rclone ls :webdav: --webdav-url {url} --webdav-user {token} --webdav-pass $(rclone obscure '{pw}')</span></td>
+  </tr>
+  <tr>
+    <td>Ampel rot, „SSL certificate problem"</td>
+    <td>TLS-Zertifikat des NC-Servers nicht vertrauenswürdig.
+      Ggf. <span class="code">--no-check-certificate</span> temporär
+      in <span class="filename">nc_sync.sh</span> ergänzen (nur zum Testen!).</td>
+  </tr>
+  <tr>
+    <td>bisync schlägt mit „Bisync not possible" fehl</td>
+    <td>Marker-Datei in <span class="filename">tmp/nc_bisync_state/</span>
+      löschen, damit beim nächsten Lauf wieder mit <span class="code">--resync</span>
+      gestartet wird.</td>
+  </tr>
+  <tr>
+    <td>Dateien fehlen lokal</td>
+    <td>Sync per „Jetzt synchronisieren" manuell anstoßen.
+      Log prüfen: <span class="filename">log/nc_sync.log</span></td>
+  </tr>
+  <tr>
+    <td>DB-Abfrage schlägt fehl</td>
+    <td>PostgreSQL-Verbindung prüfen. Credentials in
+      <span class="filename">siteadmin/config/server.ini</span>
+      Sektion <span class="code">[PortalDatabase]</span></td>
+  </tr>
+  <tr>
+    <td>Script nicht ausführbar</td>
+    <td><span class="code">chmod +x /home/portal/#[Variable -id InfoServer.Name]#/siteadmin/config/nc_sync.sh</span></td>
+  </tr>
+</table>
+
+<p>Vollständige Sync-Ausgabe im Logfile:</p>
+
+<div class="code">tail -f /home/portal/#[Variable -id InfoServer.Name]#/log/nc_sync.log</div>
+
+<p>Detaillierte Fehlermeldung aus der Datenbank:</p>
+
+<div class="code">psql -U infoserver -d infoserver \
+  -c "SELECT share_id, localname, last_sync, sync_ok, sync_msg FROM is_shares"</div>
+
+
+<h3>Dateien des Moduls</h3>
+
+<table class="table_fine">
+  <tr>
+    <th>Datei</th>
+    <th>Zweck</th>
+  </tr>
+  <tr>
+    <td><span class="filename">infoserver-base/processors/NcShareAdmin.js</span></td>
+    <td>Admin-Prozessor: CRUD für is_shares, Formular, Statusliste</td>
+  </tr>
+  <tr>
+    <td><span class="filename">siteadmin/config/nc_sync.sh</span></td>
+    <td>Sync-Script (rclone WebDAV, 1-Wege oder 2-Wege je nach sync_direction)</td>
+  </tr>
+  <tr>
+    <td><span class="filename">siteadmin/config/nc_sync.service</span></td>
+    <td>systemd-Service für nc_sync.sh</td>
+  </tr>
+  <tr>
+    <td><span class="filename">siteadmin/config/nc_sync.timer</span></td>
+    <td>systemd-Timer (stündlich)</td>
+  </tr>
+  <tr>
+    <td><span class="filename">works/is_shares.postgresql.sql</span></td>
+    <td>Datenbankschema für is_shares</td>
+  </tr>
+  <tr>
+    <td><span class="filename">works/content/de/portal.admin.nc-shares/_wiki.html</span></td>
+    <td>Portal-Seite mit dem NcShareAdmin-Prozessor</td>
+  </tr>
+  <tr>
+    <td><span class="filename">infoserver-base/processors/NcShareAdmin.js</span> / <span class="code">checkAccess()</span></td>
+    <td>Zugriffskontrolle für den Branch <span class="code">nc</span>:
+      prüft den is_docs-Eintrag des Shares vor jeder Dateiauslieferung</td>
+  </tr>
+</table>

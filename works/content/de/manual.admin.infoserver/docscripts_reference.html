@@ -1,0 +1,39 @@
+      <h2>DocScripts - Referenz</h2>
+
+      <h3>Aufbau</h3>
+      <div>
+      </div>
+
+      <h3>Aufruf</h3>
+      
+      <h3>Standardfunktionen</h3>
+      <div>
+         Die Standardfunktionen werden in der Regel von den Templates verwendet, sie können aber
+         auch in Benutzer-Seiten verwendet werden.
+      </div>
+
+      <h4>NickName</h4>
+      "Sessions::NickName $SID"
+
+      <h4>MessagesList</h4>
+      DocCmd_Eval  "Messages::IndexRendered 000 {}"    
+
+      <h4>NaviDiv1</h4>
+      DocCmd_Eval  "NaviDiv1 $SID"    
+
+      <h4>NaviDiv2</h4>
+      DocCmd_Eval  "NaviDiv2 $SID"    
+
+      <h4>CLIENT</h4>
+      DocCmd_Eval  "ClientNamespace $SID"   
+
+      <h4>SKIN</h4>
+      DocCmd_Eval  "CurrentSkin     $SID"   
+
+      <h4>Footer</h4>
+      DocCmd_Eval  "StandardFooter  $SID"   
+
+      DocCmd_Parameter id xxx  DocID
+      DocCmd_Eval  "Wiki::RenderDoc $SID $Query view"  WikiContent
+
+

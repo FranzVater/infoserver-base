@@ -1,0 +1,230 @@
+<h2>Automatisierte Tests</h2>
+
+<p>
+Das Testgerüst ermöglicht es, Prozessoren isoliert — ohne laufenden Server und ohne echte
+Datenbankverbindung — automatisch zu testen.
+Grundlage ist das in Node.js 18 eingebaute Modul <span class="code">node:test</span> (kein externes
+Test-Framework nötig).
+</p>
+
+
+<h3>Tests ausführen</h3>
+
+<div class="code">cd /home/portal/infoserver-base
+npm test</div>
+
+<p>Die Ausgabe folgt dem TAP-Format. Am Ende erscheint eine Zusammenfassung:</p>
+
+<div class="code"># tests 23
+# pass  23
+# fail   0</div>
+
+<p>Einzelne Testdateien direkt ausführen:</p>
+
+<div class="code">node --experimental-loader ./test/helpers/loader.mjs \
+     --test test/processors/NavTile.test.js</div>
+
+
+<h3>Verzeichnisstruktur</h3>
+
+<div class="code">infoserver-base/
+  test/
+    helpers/
+      loader.mjs        ESM-Loader: ersetzt lib/db.js + lib/config.js durch Mocks
+      ctx.js            makeCtx() — Standard-Context für Tests
+      db-mock.js        Konfigurierbarer DB-Mock (setRow, setRows, resetMocks)
+      config-mock.js    Statische Testkonfiguration
+    lib/
+      parseArgs.test.js Tests für lib/parseArgs.js
+    processors/
+      NavTile.test.js   Tests für processors/NavTile.js
+      DocLink.test.js   Tests für processors/DocLink.js
+      TimeDate.test.js  Tests für processors/TimeDate.js</div>
+
+
+<h3>Wie ein Test aufgebaut ist</h3>
+
+<h4>Prozessor ohne Datenbankzugriff</h4>
+
+<p>
+Prozessoren wie <span class="code">NavTile</span>, <span class="code">TimeDate</span> oder
+<span class="code">NavigationItems</span> benötigen keine DB-Abfragen.
+Sie können direkt importiert und mit einem Mock-Context aufgerufen werden:
+</p>
+
+<div class="code">import { test }      from 'node:test';
+import assert         from 'node:assert/strict';
+import { makeCtx }   from '../helpers/ctx.js';
+import NavTile        from '../../processors/NavTile.js';
+
+const ctx = makeCtx();   // Standard-Session mit content_admin-Privileg
+
+test('NavTile: rendert Link mit href', async () => {
+   const html = await NavTile(ctx, '-href /coop/works/de/wikipage/foo/_wiki.html -text Start -color blue');
+   assert.ok(html.includes('href='));
+   assert.ok(html.includes('navtile_blue'));
+});
+
+test('NavTile: rendert ohne href (kein Link)', async () => {
+   const html = await NavTile(ctx, '-text "Nur Text" -color green');
+   assert.ok(!html.includes('&lt;a '));
+   assert.ok(html.includes('Nur Text'));
+});</div>
+
+
+<h4>Prozessor mit Datenbankzugriff</h4>
+
+<p>
+Prozessoren die <span class="code">query()</span> oder <span class="code">queryOne()</span>
+verwenden, bekommen durch den ESM-Loader automatisch den DB-Mock statt der echten Datenbank.
+Vor jedem Test wird mit <span class="code">setRow()</span> / <span class="code">setRows()</span>
+festgelegt, was die Datenbank zurückgeben soll:
+</p>
+
+<div class="code">import { test, beforeEach } from 'node:test';
+import assert                from 'node:assert/strict';
+import { makeCtx }           from '../helpers/ctx.js';
+import { setRow, setRows, resetMocks } from '../helpers/db-mock.js';
+import DocLink               from '../../processors/DocLink.js';
+
+beforeEach(() => resetMocks());   // Mock nach jedem Test zurücksetzen
+
+test('DocLink: zeigt Link wenn Zugriff erlaubt', async () => {
+   // queryOne() gibt diesen Datensatz zurück → checkAccess = Zugriff ok
+   setRow({ audience: 2005000, contribute: 0, owner: 2005000, publisher: 2005000, observer: 0 });
+
+   const html = await DocLink(makeCtx(),
+      '-href /coop/works/de/wikipage/portal.admin.index/_wiki.html -title Administration');
+   assert.ok(html.includes('Administration'));
+});
+
+test('DocLink: leer wenn kein is_docs-Eintrag', async () => {
+   setRow(null);   // queryOne() → null = kein Zugriff
+
+   const html = await DocLink(makeCtx(),
+      '-href /coop/works/de/wikipage/geheim/_wiki.html -title Geheim');
+   assert.equal(html, '');
+});</div>
+
+
+<h3>Der Mock-Context (makeCtx)</h3>
+
+<p>
+<span class="code">makeCtx(overrides)</span> liefert ein vollständiges
+<span class="code">ctx</span>-Objekt mit sinnvollen Standardwerten:
+</p>
+
+<div class="code">// Standard-Context
+{
+   lang:        'de',
+   docdir:      'test.doc',
+   docfile:     '_wiki.html',
+   url:         '/coop/works/de/wikipage/test.doc/_wiki.html',
+   params:      {},
+   session: {
+      userid:     1234,
+      fullname:   'Test User',
+      groups:     ['1234', '2005000'],
+      privileges: ['content_admin', 'group_admin'],
+   },
+   permissions: 0xFFFF,
+   skin:        'skin.site',
+   fragments:   {},
+   redirect:    null,
+}</div>
+
+<p>
+Einzelne Felder lassen sich überschreiben:
+</p>
+
+<div class="code">// Anonymer Benutzer
+const ctx = makeCtx({ session: null, permissions: 0 });
+
+// Seite im Buchkontext
+const ctx = makeCtx({ docfile: '_book.html' });
+
+// Eigener URL-Parameter
+const ctx = makeCtx({ params: { groups: '2005310' } });</div>
+
+<p>
+<span class="code">makeAnonCtx()</span> ist eine Kurzform für einen nicht eingeloggten Benutzer.
+</p>
+
+
+<h3>Der DB-Mock</h3>
+
+<p>
+Der DB-Mock hat einen globalen Zustand pro Test-Datei.
+<span class="code">resetMocks()</span> sollte daher in einem <span class="code">beforeEach</span>-Hook
+aufgerufen werden, damit sich Tests nicht gegenseitig beeinflussen.
+</p>
+
+<table border="0" cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%;max-width:600px;">
+<tr style="background:#eee;">
+   <th style="padding:0.3em 0.6em;text-align:left;font-family:monospace;">Funktion</th>
+   <th style="padding:0.3em 0.6em;text-align:left;">Wirkung</th>
+</tr>
+<tr style="border-top:1px solid #ddd;">
+   <td style="padding:0.3em 0.6em;font-family:monospace;">setRows(rows)</td>
+   <td style="padding:0.3em 0.6em;">query() gibt dieses Array zurück</td>
+</tr>
+<tr style="border-top:1px solid #ddd;background:#f8f8f8;">
+   <td style="padding:0.3em 0.6em;font-family:monospace;">setRow(row)</td>
+   <td style="padding:0.3em 0.6em;">queryOne() gibt dieses Objekt zurück (null = kein Treffer)</td>
+</tr>
+<tr style="border-top:1px solid #ddd;">
+   <td style="padding:0.3em 0.6em;font-family:monospace;">getCalls()</td>
+   <td style="padding:0.3em 0.6em;">Array aller DB-Aufrufe — zum Prüfen welche SQL-Queries ausgeführt wurden</td>
+</tr>
+<tr style="border-top:1px solid #ddd;background:#f8f8f8;">
+   <td style="padding:0.3em 0.6em;font-family:monospace;">resetMocks()</td>
+   <td style="padding:0.3em 0.6em;">Alle Mocks auf Standardzustand zurücksetzen (leeres Array / null)</td>
+</tr>
+</table>
+
+
+<h3>Neuen Test hinzufügen</h3>
+
+<ol>
+<li>Datei anlegen: <span class="code">test/processors/MeinProzessor.test.js</span></li>
+<li>Vorlage kopieren (s.o.) und Prozessor importieren</li>
+<li>Tests schreiben — <span class="code">npm test</span> läuft alle Dateien in <span class="code">test/**/*.test.js</span></li>
+</ol>
+
+<p>
+Wenn ein Prozessor mehrere DB-Aufrufe hintereinander macht (z.B. erst
+<span class="code">queryOne</span> dann <span class="code">query</span>), können
+<span class="code">setRow</span> und <span class="code">setRows</span> kombiniert werden —
+der Mock gibt immer das zuletzt gesetzte Ergebnis zurück.
+Für komplexere Szenarien lohnt sich eine Test-Datenbank (Ebene 2).
+</p>
+
+
+<h3>Testebenen</h3>
+
+<table border="0" cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%;max-width:600px;">
+<tr style="background:#eee;">
+   <th style="padding:0.3em 0.6em;text-align:left;">Ebene</th>
+   <th style="padding:0.3em 0.6em;text-align:left;">Beschreibung</th>
+   <th style="padding:0.3em 0.6em;text-align:left;">Voraussetzung</th>
+</tr>
+<tr style="border-top:1px solid #ddd;">
+   <td style="padding:0.3em 0.6em;">1 — Unit</td>
+   <td style="padding:0.3em 0.6em;">Prozessoren mit DB-Mock, kein Server</td>
+   <td style="padding:0.3em 0.6em;">nur Node.js</td>
+</tr>
+<tr style="border-top:1px solid #ddd;background:#f8f8f8;">
+   <td style="padding:0.3em 0.6em;">2 — Integration</td>
+   <td style="padding:0.3em 0.6em;">Echte DB-Queries gegen <span class="code">infoserver_test</span></td>
+   <td style="padding:0.3em 0.6em;">PostgreSQL Testdatenbank</td>
+</tr>
+<tr style="border-top:1px solid #ddd;">
+   <td style="padding:0.3em 0.6em;">3 — E2E</td>
+   <td style="padding:0.3em 0.6em;">HTTP-Requests gegen laufenden Server</td>
+   <td style="padding:0.3em 0.6em;">Server aktiv</td>
+</tr>
+</table>
+
+<p>
+Aktuell implementiert: Ebene 1. Ebene 2 und 3 sind vorbereitet aber noch nicht eingerichtet.
+</p>

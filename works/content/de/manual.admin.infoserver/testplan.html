@@ -1,0 +1,285 @@
+<h2>Testplan</h2>
+
+<p>
+  Testplan für alle Funktionen des InfoServers, mit Rechten und Parametern. Die Funktionen, Prozessoren, Routen
+  und die Rechteangaben dazu stehen in der <a href="funktionsuebersicht.html">Funktionsübersicht</a>. Ein Testfall
+  hat eine ID (Bereich + Nummer), die Rolle, mit der getestet wird, die Variante (Parameter, Eingaben) und das
+  erwartete Ergebnis. Ergebnisse werden mit dem Prozessor <span class="code">ManualTests</span> festgehalten
+  (siehe <a href="#durchfuehrung">Durchführung</a>).
+</p>
+
+<h3>1. Testumgebung</h3>
+
+<ul>
+  <li><strong>Nie gegen Produktivdaten schreiben.</strong> Schreibende Tests laufen auf einer Testinstanz mit eigener
+      Datenbank: <span class="code">createdb</span>, <span class="filename">schema/base.sql</span>,
+      <span class="filename">schema/seed.sql</span>, dann <span class="filename">schema/migrate.sh</span>. Für die
+      Testinstanz eine Kopie von <span class="filename">server.ini</span> mit der Testdatenbank, Server mit eigenem
+      <span class="code">INSTANCE_DIR</span> und eigenem Port.</li>
+  <li>Auf der Produktivinstanz nur lesende Tests (Seiten aufrufen, Listen ansehen) und Tests mit Testseiten, die
+      danach gelöscht werden.</li>
+  <li>Vor jedem Testlauf: <span class="filename">schema/check_schema.sh</span> (0 Abweichungen),
+      <span class="code">npm test</span> in infoserver-base (<a href="testing.html">Automatisierte Tests</a>),
+      <span class="code">npm audit --omit=dev</span> in infoserver-node.</li>
+  <li>Während der Tests <span class="filename">log/instance.&lt;instanz&gt;_err</span> mitlesen: kein Testfall darf
+      einen Fehler <span class="code">Processor …:</span> oder einen Stacktrace erzeugen.</li>
+  <li>Browser: aktueller Firefox und Chromium, zusätzlich ein Smartphone (Breite 360 px) für die Anzeige-Tests.</li>
+</ul>
+
+<h3>2. Testrollen</h3>
+
+<p>Für die Testinstanz werden diese Konten und Gruppen angelegt. Die Testseite <span class="code">test.rechte</span>
+hat audience = TG-Lesen, contribute = TG-Schreiben, upload = TG-Upload, publisher = TG-Publisher, owner = TG-Owner.</p>
+
+<table class="table_fine">
+  <tr><th>Rolle</th><th>Konto / Zugang</th><th>Erwartete Seitenrechte auf test.rechte</th></tr>
+  <tr><td>R0 anonym</td><td>keine Anmeldung</td><td>keine (Weiterleitung zum Login); bei audience 1: lesen</td></tr>
+  <tr><td>R1 Gast</td><td>Konto mit <span class="code">is_guest</span></td><td>wie R0, außer audience 3</td></tr>
+  <tr><td>R2 Benutzer</td><td>Konto ohne Gruppen</td><td>keine („nopermission“); bei audience 2 oder 3: lesen</td></tr>
+  <tr><td>R3 Leser</td><td>Mitglied TG-Lesen</td><td>1</td></tr>
+  <tr><td>R4 Mitarbeit</td><td>Mitglied TG-Schreiben</td><td>5 (lesen + contribute)</td></tr>
+  <tr><td>R5 Upload</td><td>Mitglied TG-Upload</td><td>9</td></tr>
+  <tr><td>R6 Publisher</td><td>Mitglied TG-Publisher</td><td>11</td></tr>
+  <tr><td>R7 Owner</td><td>Mitglied TG-Owner</td><td>31</td></tr>
+  <tr><td>R8 Admin</td><td>Mitglied der Admin-Gruppe (2005000)</td><td>31 auf jeder Seite</td></tr>
+  <tr><td>R9 PeerGroup</td><td>Mitglied einer Benutzergruppe, die über eine PeerGroup in TG-Lesen steht</td><td>1</td></tr>
+  <tr><td>S1 Freigabe lesend</td><td>Freigabelink ohne Schreibrecht, ohne Session</td><td>1, Vorlage pt_share_1</td></tr>
+  <tr><td>S2 Freigabe schreibend</td><td>Freigabelink mit Schreibrecht</td><td>13</td></tr>
+  <tr><td>S3 Ordnerfreigabe</td><td>Freigabelink auf einen Unterordner</td><td>nur Dateien dieses Ordners, nie die Seite</td></tr>
+  <tr><td>P-&lt;privileg&gt;</td><td>R2 plus genau ein Privileg (content_admin, group_admin, beleg_erfassung, beleg_edit,
+      may_pay, edit_ou_total, edit_contracts, may_remove_persons, users_create, users_edit, journal_read, admin_page_templates,
+      admin_person_filters, admin_nc_shares, member_edit_personal_data, may_use_user_ai, may_use_admin_ai)</td>
+      <td>wie R2; zusätzlich die Funktionen des Privilegs</td></tr>
+</table>
+
+<h3>3. Allgemeine Tests (gelten für alle Bereiche)</h3>
+
+<table class="table_fine">
+  <tr><th>ID</th><th>Testfall</th><th>Rolle</th><th>Variante</th><th>Erwartung</th></tr>
+  <tr><td>A01</td><td>Seitenaufruf</td><td>R0–R9</td><td>test.rechte/_wiki.html</td>
+      <td>Rechte wie in Tabelle 2; R0/R1 Weiterleitung zum Login mit <span class="code">back=</span>, R2 Seite „nopermission“</td></tr>
+  <tr><td>A02</td><td>Öffentliche Seite</td><td>R0, R1</td><td>audience 1</td><td>Seite ohne Anmeldung sichtbar, keine Bearbeiten-Funktionen</td></tr>
+  <tr><td>A03</td><td>Editor öffnen</td><td>R3, R4, R6, R7</td><td><span class="code">?editor=ace</span>, <span class="code">?editor=tinymce</span></td>
+      <td>R3: normale Anzeige ohne Editor; ab contribute bzw. publisher: Editor</td></tr>
+  <tr><td>A04</td><td>Speichern mit fremdem Editor-Token</td><td>R4</td><td>editID einer anderen Seite in den POST setzen</td><td>nicht gespeichert</td></tr>
+  <tr><td>A05</td><td>Prozessor mit needpriv</td><td>R2, P-&lt;privileg&gt;</td><td>Seite mit z.B. <span class="code">&#35;[ConfigAdmin]#</span></td>
+      <td>ohne Privileg: keine Ausgabe, kein Fehler; mit Privileg: Ausgabe</td></tr>
+  <tr><td>A06</td><td>Ändernde Aktion per GET</td><td>R7</td><td>Link mit <span class="code">?action=save…</span> bzw. <span class="code">deleteConfirmed…</span></td>
+      <td>Aktion wird verworfen, Warnung „GET-Aktion verworfen“ im Log, keine Änderung</td></tr>
+  <tr><td>A07</td><td>Rückfrage per GET</td><td>R7</td><td><span class="code">?action=delete…</span></td><td>nur Rückfrage, Löschen erst nach Bestätigung (POST)</td></tr>
+  <tr><td>A08</td><td>AJAX ohne Session</td><td>R0</td><td><span class="code">GET /ajax/v1.0/issues/issues</span></td><td><span class="code">{"Result":"ERROR","Message":"Nicht angemeldet"}</span></td></tr>
+  <tr><td>A09</td><td>AJAX ohne Rechte auf das Gate</td><td>R2</td><td>Gate <span class="code">data/issues</span> ohne Rechte</td><td>„Keine Berechtigung“</td></tr>
+  <tr><td>A10</td><td>AJAX: fremder Datensatz</td><td>R3</td><td>GET/PUT/DELETE auf eine ID ohne Rechte auf <span class="code">issues/&lt;id&gt;</span></td><td>Fehler, keine Daten, keine Änderung</td></tr>
+  <tr><td>A11</td><td>Escaping von Argumenten und URL-Parametern</td><td>R4</td><td><span class="code">&lt;script&gt;alert(1)&lt;/script&gt;</span> und <span class="code">"&gt;&lt;img src=x onerror=alert(1)&gt;</span> in Titel-, Text- und Suchfeldern, URL-Parametern, Prozessor-Argumenten</td>
+      <td>überall als Text angezeigt; Ausnahme bewusst: <span class="code">HTML</span>, <span class="code">URLParameterText</span>, <span class="code">SetStyle</span> (nur in Seiteninhalt, den nur contribute schreibt)</td></tr>
+  <tr><td>A12</td><td>Ungültige Parameter</td><td>R7</td><td>nicht vorhandene ID, Buchstaben statt Zahl, leere Pflichtargumente</td><td>Meldung („nicht gefunden“, „ungültig“), kein Stacktrace, kein Datenbankfehler im Klartext</td></tr>
+  <tr><td>A13</td><td>-groups</td><td>R3</td><td>Gruppe, in der man Mitglied ist; fremde Gruppe; Mischung</td><td>nur eigene Gruppen wirken, fremde werden ignoriert (TodoList, TaskList, TaskForm, TodoDashboard)</td></tr>
+  <tr><td>A14</td><td>Datei-Routen: Rechte</td><td>R3, R4, R5, S1, S2</td><td><span class="code">/node/files/upload|rename|delete|mkdir|move|copy</span></td><td>nur mit upload bzw. Freigabe schreibend; R3 und S1: abgelehnt</td></tr>
+  <tr><td>A15</td><td>Datei-Routen: Pfade</td><td>R7</td><td><span class="code">../</span>, absolute Pfade, Symlink aus dem Ordner heraus, URL-kodiert (<span class="code">%2e%2e%2f</span>)</td><td>403 bzw. Fehler, nichts außerhalb des Seitenordners lesbar oder schreibbar</td></tr>
+  <tr><td>A16</td><td>Session-Ablauf</td><td>R3</td><td>Cookie löschen bzw. Session ablaufen lassen (24 h)</td><td>Weiterleitung zum Login, danach zurück zur Seite</td></tr>
+  <tr><td>A17</td><td>Meldungen</td><td>R4</td><td>Speichern in einem beliebigen Formular</td><td>einmalige Meldung (SessionMessage), nach Neuladen weg</td></tr>
+  <tr><td>A18</td><td>Mobile Anzeige</td><td>R3</td><td>360 px Breite</td><td>kein waagerechtes Scrollen der Seite, Tabellen scrollen in ihrem Rahmen</td></tr>
+</table>
+
+<h3>4. Testfälle je Bereich</h3>
+
+<h4>Seiten, Navigation und Seitenbausteine</h4>
+
+<table class="table_fine">
+  <tr><th>ID</th><th>Testfall</th><th>Rolle</th><th>Variante</th><th>Erwartung</th></tr>
+  <tr><td>S01</td><td>DocLink, NavTile2, NavImg</td><td>R3</td><td>Ziel lesbar; Ziel nicht lesbar; Ziel existiert nicht</td><td>nur lesbare Ziele erscheinen, sonst nichts</td></tr>
+  <tr><td>S02</td><td>NavigationItems</td><td>R3</td><td><span class="code">-href_1 … -text_1 … -color_1</span> bis _5, Lücken in der Nummerierung</td><td>Kacheln in Reihenfolge, fehlende Nummern übersprungen</td></tr>
+  <tr><td>S03</td><td>DocTree, WikiIndex, LinkCoopDocs</td><td>R3, R8</td><td>Filter Gruppe, Doctype, Pfadmuster</td><td>nur Seiten, die die Rolle sehen darf; Admin sieht alle</td></tr>
+  <tr><td>S04</td><td>DocFiles, WikiFolderIndex</td><td>R3, R5</td><td>leerer Ordner, Umlaute und Leerzeichen in Dateinamen</td><td>Liste und Download funktionieren; Löschen nur mit upload</td></tr>
+  <tr><td>S05</td><td>CloudDocTree</td><td>R3, R5, S3</td><td><span class="code">-subdir cloud -viewer _wiki.html</span>, tiefe Ordner, Passwort-Freigabe</td><td>Navigation per Pfad, Aktionen nur mit Rechten, Schloss-Icon bei Passwort</td></tr>
+  <tr><td>S06</td><td>WikiMultiFolderIndex/-Edit</td><td>R4, R7</td><td>Unterordner anlegen, umbenennen, löschen</td><td>nur mit Rechten; Liste aktualisiert</td></tr>
+  <tr><td>S07</td><td>PageFunctions: Menü</td><td>R3, R4, R6, R7, P-admin_page_templates</td><td>Seitenmenü öffnen</td><td>Bearbeiten, Neue Seite, Freigaben, Eigenschaften nur je nach Recht</td></tr>
+  <tr><td>S08</td><td>Neue Seite anlegen</td><td>R4</td><td>Titel mit Umlauten, Name vorhanden, ungültiger Name, Doctype mit Vorlage, „Link hier einfügen“ an/aus</td><td>Seite mit Rechten der Quellseite; Fehler bei vorhandenem/ungültigem Namen; Link am Ende vor NavigationItems</td></tr>
+  <tr><td>S09</td><td>Freigabelink anlegen und nutzen</td><td>R6, S1, S2</td><td>lesend, schreibend, mit Passwort, mit Ablauf, widerrufen, Unterordner</td><td>Zugriff wie vergeben; abgelaufen/widerrufen: „nicht mehr gültig“; Ordnerfreigabe öffnet nie die Seite</td></tr>
+  <tr><td>S10</td><td>Seite ohne Startseite</td><td>R4</td><td>Ordner ohne _wiki.html</td><td>Hinweis mit Dateien und „Startseite anlegen“ statt 404</td></tr>
+  <tr><td>S11</td><td>IconGallery</td><td>R3</td><td>Suche nach Name und Schlagwort</td><td>Treffer gefiltert, Kopieren des Namens</td></tr>
+  <tr><td>S12</td><td>Hilfsprozessoren</td><td>R3</td><td>Variable/VariableSet, URLParameter mit Default, TimeDate mit Format, GetText mit fehlendem Symbol</td><td>Werte bzw. Default; nichts ungeescaped außer URLParameterText</td></tr>
+  <tr><td>S13</td><td>Platzhalter und Slots</td><td>R3</td><td>Seitenvorlagen mit &#35;[StyleControl]#, &#35;[NavigationDynamic]#, &#35;[Title]#, &#35;[Sidenotes]# (Slots ohne Prozessor)</td><td>leere Ausgabe bzw. Slot-Inhalt (SetStyle, NavigationItems, Seitentitel), keine Warnung</td></tr>
+  <tr><td>S14</td><td>UploadFileLink</td><td>R4, R5, R6</td><td>Datei hochladen mit -subdir, mehrere Dateien, -subdir mit ../</td><td>Formular nur mit upload (R5, R6); Datei im Unterordner; ../ abgelehnt</td></tr>
+  <tr><td>S15</td><td>SQL2Table</td><td>R2, R3, R4, R0</td><td>Blättern, Suche, Sortierung per Spaltenkopf, -needpermN rw, -confirmN, Abfrage mit read-Gruppe</td><td>Spalten mit rw nur mit Schreibrecht; ohne read-Gruppe leer; Link mit -confirmN geht per POST</td></tr>
+</table>
+
+<h4>Seiteneditor</h4>
+
+<table class="table_fine">
+  <tr><th>ID</th><th>Testfall</th><th>Rolle</th><th>Variante</th><th>Erwartung</th></tr>
+  <tr><td>E01</td><td>ACE speichern</td><td>R4</td><td>Änderung, keine Änderung (Knopf gesperrt), _toc.txt (CRLF)</td><td>gespeichert; Zeilenenden erhalten</td></tr>
+  <tr><td>E02</td><td>TinyMCE speichern</td><td>R4</td><td>Formate, Tabelle, Link, Bild</td><td>gespeichert, Prozessor-Aufrufe bleiben unverändert</td></tr>
+  <tr><td>E03</td><td>Geteilte Base-Seite</td><td>R4</td><td>Seite ist Symlink auf infoserver-base</td><td>Hinweis über dem Editor; beim Speichern lokale Kopie, Base unverändert (LocalDocCopies zeigt sie)</td></tr>
+  <tr><td>E04</td><td>Einfügen: Dokument-Link, Kachel</td><td>R4</td><td>Suche im Dialog, Titel ändern, Abbrechen/Esc</td><td>Aufruf an Cursorposition; Abbrechen fügt nichts ein</td></tr>
+  <tr><td>E05</td><td>Einfügen: Neue Seite</td><td>R3, R4</td><td>gültiger Name, vorhandener Name, ungültiger Name</td><td>R4: Seite angelegt, Link eingefügt; Fehler im Dialog; R3 hat keinen Editor</td></tr>
+  <tr><td>E06</td><td>Einfügen: Aufgabenplan</td><td>R4, R8</td><td>Gruppe der Seite vorgewählt, Gruppe wechseln, keine Gruppe</td><td><span class="code">&#35;[TaskList -groups &lt;gid&gt; …]#</span>; ohne Gruppen Hinweis</td></tr>
+  <tr><td>E07</td><td>Einfügen bei Textdatei</td><td>R4</td><td>_toc.txt</td><td>keine Auswahl „Einfügen …“</td></tr>
+</table>
+
+<h4>Bücher</h4>
+
+<table class="table_fine">
+  <tr><th>ID</th><th>Testfall</th><th>Rolle</th><th>Variante</th><th>Erwartung</th></tr>
+  <tr><td>B01</td><td>Buch und Kapitel verwalten</td><td>P-content_admin, R2</td><td>anlegen, Kapitel hinzufügen, verschieben, entfernen</td><td>nur mit content_admin; Reihenfolge gespeichert</td></tr>
+  <tr><td>B02</td><td>BookRenderer</td><td>R3</td><td>Kapitel ohne Leserecht im Buch</td><td>Gesamtansicht ohne dieses Kapitel</td></tr>
+  <tr><td>B03</td><td>PDF-Export</td><td>R3</td><td>Seite und Buch, Bilder, lange Tabellen</td><td>PDF vollständig; ohne Leserecht kein Export</td></tr>
+</table>
+
+<h4>Anmeldung und eigenes Konto</h4>
+
+<table class="table_fine">
+  <tr><th>ID</th><th>Testfall</th><th>Rolle</th><th>Variante</th><th>Erwartung</th></tr>
+  <tr><td>K01</td><td>Login</td><td>R0</td><td>richtig, falsches Passwort, gesperrtes Konto, Gast, Konto ohne login (crawler)</td><td>nur gültige aktive Konten; Meldung ohne Hinweis, ob der Benutzer existiert; Journal-Eintrag</td></tr>
+  <tr><td>K02</td><td>Rücksprung</td><td>R0</td><td><span class="code">back=</span> auf interne Seite und auf fremde Domain</td><td>intern: Rücksprung; extern: Startseite (kein offener Redirect)</td></tr>
+  <tr><td>K03</td><td>Passwort vergessen</td><td>R0</td><td>bekannte und unbekannte Adresse</td><td>Mail nur an bekannte Adresse, gleiche Meldung in beiden Fällen</td></tr>
+  <tr><td>K04</td><td>Passwort ändern</td><td>R3</td><td>altes Passwort falsch, neues zu kurz, gültig</td><td>nur mit richtigem alten Passwort</td></tr>
+  <tr><td>K05</td><td>Eigene Daten</td><td>R3</td><td>UserSelfEditForm, PersonalData, MyGroups, MyPrivileges</td><td>nur eigene Daten sichtbar und änderbar; Gruppe verlassen nur wo erlaubt</td></tr>
+  <tr><td>K06</td><td>Logout</td><td>R3</td><td>Logout, dann Zurück im Browser</td><td>Session beendet, geschützte Seite verlangt Login</td></tr>
+  <tr><td>K07</td><td>UserPage, UserGroupPage</td><td>R3</td><td>erster Aufruf (Seite fehlt), zweiter Aufruf</td><td>Seite einmal angelegt, Rechte der Person bzw. Gruppe</td></tr>
+</table>
+
+<h4>Personen, Benutzer, Gruppen und Rechte</h4>
+
+<table class="table_fine">
+  <tr><th>ID</th><th>Testfall</th><th>Rolle</th><th>Variante</th><th>Erwartung</th></tr>
+  <tr><td>P01</td><td>Person anlegen</td><td>P-group_admin, + users_create</td><td>mit und ohne Benutzerkonto, doppelte E-Mail</td><td>pid aus <span class="code">is_persons_pid_seq</span>; Konto nur mit users_create</td></tr>
+  <tr><td>P02</td><td>Benutzer bearbeiten</td><td>P-group_admin, + users_edit</td><td>Login ändern, sperren, Passwort setzen</td><td>nur mit users_edit; gesperrtes Konto kann sich nicht anmelden</td></tr>
+  <tr><td>P03</td><td>Gruppen und PeerGroups</td><td>P-group_admin</td><td>anlegen, Mitglieder hinzufügen/entfernen, Gruppe in PeerGroup (Whitelist)</td><td>Rechte wirken nach neuer Anmeldung (Session-Gruppen)</td></tr>
+  <tr><td>P04</td><td>Ordnerrechte einer Gruppe</td><td>P-group_admin</td><td>GroupFoldersForm: Recht vergeben/entziehen</td><td>is_docs geändert; Test mit R3 bestätigt</td></tr>
+  <tr><td>P05</td><td>Privilegien</td><td>P-group_admin</td><td>Privileg an Gruppe, Prozessor-Privileg ändern, Server_ReloadTexts</td><td>needpriv wirkt nach Neuladen ohne Neustart</td></tr>
+  <tr><td>P06</td><td>Personenauswahl</td><td>R4, P-admin_person_filters</td><td>Tags kombinieren, Auswahl speichern, Mailing/Mailto</td><td>Filter speichern nur mit admin_person_filters</td></tr>
+  <tr><td>P07</td><td>Mitglieder</td><td>P-group_admin, P-member_edit_personal_data</td><td>MitgliederListe mit Status, MembersEditForm, MemberEditPersonalData</td><td>Mitgliedsdaten nur mit den Privilegien</td></tr>
+  <tr><td>P08</td><td>Organisationseinheiten</td><td>P-content_admin</td><td>anlegen, Hierarchie, Adresse</td><td>gespeichert, in Comlogs als Partner wählbar</td></tr>
+  <tr><td>P09</td><td>Sessions</td><td>P-content_admin</td><td>SessionList</td><td>aktive Sessions ohne Session-IDs im Klartext</td></tr>
+  <tr><td>P10</td><td>Nachricht an Benutzer</td><td>P-group_admin</td><td>Willkommensmail mit Vorlage</td><td>Mail mit ersetzten Platzhaltern</td></tr>
+  <tr><td>P11</td><td>Person löschen</td><td>P-group_admin, P-group_admin + may_remove_persons</td><td>Person mit Benutzerkonto löschen; Aufruf mit <span class="code">action=remove</span> ohne Privileg</td><td>Knopf „Person löschen“ nur mit may_remove_persons; ohne: „Keine Erlaubnis.“, nichts gelöscht; mit: Person, Login und Gruppenmitgliedschaften entfernt</td></tr>
+</table>
+
+<h4>Konfiguration, Stammdaten und Vorlagen</h4>
+
+<table class="table_fine">
+  <tr><th>ID</th><th>Testfall</th><th>Rolle</th><th>Variante</th><th>Erwartung</th></tr>
+  <tr><td>C01</td><td>is_config</td><td>P-content_admin, R4</td><td>Eintrag anlegen, ändern, löschen; Filter kind/symbol</td><td>nur content_admin; Schlüssel wie <span class="code">anthropic_api_key</span> nicht im Klartext angezeigt</td></tr>
+  <tr><td>C02</td><td>Doctypes, Dokumentpfade, Länder, Symbole, Texte</td><td>P-content_admin</td><td>anlegen, ändern, löschen (Rückfrage)</td><td>gespeichert; Texte nach Server_ReloadTexts sichtbar</td></tr>
+  <tr><td>C03</td><td>Seiteneintrag (DocAdminForm)</td><td>P-content_admin</td><td>Rechte ändern, Seitenvorlage, Skin</td><td>wirkt sofort beim nächsten Aufruf</td></tr>
+  <tr><td>C04</td><td>Tags und Kategorien</td><td>P-content_admin</td><td>Farbe, Sortierzahl, Tag löschen, der noch verwendet wird</td><td>Rückfrage bzw. Hinweis; Sortierung in Listen und Dashboard</td></tr>
+  <tr><td>C05</td><td>Sidekicks, Teaser</td><td>P-content_admin, R3</td><td>publisher/viewer, Sprache, Position, ausblenden</td><td>nur für die Zielgruppe sichtbar</td></tr>
+  <tr><td>C06</td><td>Mail-, PDF-, Seitenvorlagen</td><td>P-content_admin, P-admin_page_templates</td><td>anlegen, umbenennen, löschen, Dateiname mit <span class="code">../</span></td><td>nur im Vorlagenordner; Seitenvorlagen nur mit admin_page_templates</td></tr>
+  <tr><td>C07</td><td>Journal</td><td>P-journal_read, R2</td><td>Filter Typ, Referenz, Zeitraum</td><td>nur mit journal_read</td></tr>
+  <tr><td>C08</td><td>ProcessorDocs</td><td>P-content_admin</td><td>Suche</td><td>alle Prozessoren mit Beschreibung</td></tr>
+</table>
+
+<h4>Zusammenarbeit: Protokolle, Issues, Threads, Comlogs</h4>
+
+<table class="table_fine">
+  <tr><th>ID</th><th>Testfall</th><th>Rolle</th><th>Variante</th><th>Erwartung</th></tr>
+  <tr><td>Z01</td><td>Liste</td><td>R3, R8</td><td>MinutesList, IssuesList, ThreadsList mit -group, -kind; GroupBlock</td><td>nur Einträge der eigenen Gruppen</td></tr>
+  <tr><td>Z02</td><td>Anlegen und speichern</td><td>R4</td><td>Titel, Text, Tags, Partner, ToDos, Termine</td><td>gespeichert; is_docs-Eintrag mit audience/contribute/publisher</td></tr>
+  <tr><td>Z03</td><td>Gleichzeitiges Bearbeiten</td><td>R4 in zwei Browsern</td><td>beide öffnen, A speichert, B speichert</td><td>B bekommt „inzwischen von jemand anderem gespeichert“ und Neuladen-Angebot</td></tr>
+  <tr><td>Z04</td><td>Eintrag löschen (Comlog)</td><td>R4</td><td>Eintrag mit ToDo, Termin und Datei; Eintrag, den ein Protokoll mitverwendet</td><td>Eintrag samt ToDos, Terminen und Dateien gelöscht; mitverwendeter bleibt</td></tr>
+  <tr><td>Z05</td><td>Ganzen Datensatz löschen</td><td>R4, R7</td><td>mit und ohne „Kontakt-Einträge ebenfalls löschen“</td><td>nur mit upload/owner (Bits 24)</td></tr>
+  <tr><td>Z06</td><td>Datei-Anhänge</td><td>R3, R4</td><td>hochladen, herunterladen, löschen; großer Upload; Dateiname mit <span class="code">../</span></td><td>Lesen mit Leserecht, Hochladen/Löschen mit Schreibrecht</td></tr>
+  <tr><td>Z07</td><td>ToDo aus Eintrag</td><td>R4</td><td>Status ändern (PATCH), Fälligkeit, Verantwortliche</td><td>in TodoList und Dashboard sichtbar</td></tr>
+  <tr><td>Z08</td><td>Threads</td><td>R3, R4</td><td>Beitrag schreiben, ändern, löschen (eigener, fremder)</td><td>fremde Beiträge nur mit Rechten</td></tr>
+</table>
+
+<h4>ToDos, Aufgabenplan und Termine</h4>
+
+<table class="table_fine">
+  <tr><th>ID</th><th>Testfall</th><th>Rolle</th><th>Variante</th><th>Erwartung</th></tr>
+  <tr><td>T01</td><td>TodoList</td><td>R3</td><td><span class="code">-query ToDo_NachGruppen</span>, <span class="code">-status 1,2</span>, <span class="code">-user</span>, <span class="code">-flat 1</span>, <span class="code">-limit</span> (0, 5000), <span class="code">-groups</span></td><td>Filter wirken; limit 1–1000; nur eigene Gruppen</td></tr>
+  <tr><td>T02</td><td>ToDo bearbeiten</td><td>R3</td><td>eigenes, fremdes, erledigen, löschen (Rückfrage)</td><td>nur mit Rechten; Status-Umschaltung inline</td></tr>
+  <tr><td>T03</td><td>TaskList: Sichtbarkeit</td><td>R3 (Gruppe A), R3 (Gruppe B), R8</td><td>Aufgaben der Gruppen A und B auf derselben Seite</td><td>jede Rolle sieht nur ihre Gruppe, Admin alle</td></tr>
+  <tr><td>T04</td><td>TaskList: Eintragen</td><td>R3 Mitglied, R3 Nichtmitglied</td><td>„Ich übernehme das“, Austragen</td><td>nur Gruppenmitglieder; per GET verworfen</td></tr>
+  <tr><td>T05</td><td>TaskForm</td><td>R3, R4, R8</td><td>anlegen, ändern, duplizieren, löschen; ohne Gruppe; fremde Gruppe im POST; -groups</td><td>nur contribute; fremde Gruppe abgelehnt; nach Speichern zurück zur Liste</td></tr>
+  <tr><td>T06</td><td>Aufgaben-Signal</td><td>ohne Anmeldung</td><td><span class="code">POST /node/api/tasks/&lt;token&gt;/signal</span> gültig, ungültig, Wert, veraltet</td><td>Signal angezeigt; ohne <span class="code">active</span> 400; ungültiger Token 404; nach Ablauf „kein aktuelles Signal“</td></tr>
+  <tr><td>T07</td><td>TodoDashboard</td><td>R3, S1, S1 ohne Ersteller</td><td>-groups, -status, -category, -kurz, -refresh; Fernseher 1920×1080, schmales Fenster, Dunkelmodus</td><td>R3: eigene Gruppen; S1: Gruppen des Link-Erstellers, keine persönlichen ToDos; „+ N weitere“ bei Überlauf</td></tr>
+  <tr><td>T08</td><td>AppointmentList, RemoteCalendar</td><td>R3</td><td>Filter, iCal-Download; ICS-Datei fehlt</td><td>Termine bzw. Hinweis, kein Fehler</td></tr>
+</table>
+
+<h4>Terminverwaltung (infoserver-mod-events)</h4>
+
+<table class="table_fine">
+  <tr><th>ID</th><th>Testfall</th><th>Rolle</th><th>Variante</th><th>Erwartung</th></tr>
+  <tr><td>V01</td><td>Termin anlegen/bearbeiten</td><td>R3, R4 auf events_doc</td><td>Format, Ort, Referent*innen aus vier Quellen, Bild, Tags, Status</td><td>nur mit Rechten auf die Terminverwaltung</td></tr>
+  <tr><td>V02</td><td>Terminliste</td><td>R3</td><td>Filter Datum, Format, Tags, Status; iCal je Zeile</td><td>Filter wirken; iCal importierbar</td></tr>
+  <tr><td>V03</td><td>iCal-Export</td><td>R0, R3</td><td><span class="code">/node/ical/events</span> mit Filtern</td><td>nur veröffentlichte bzw. sichtbare Termine</td></tr>
+  <tr><td>V04</td><td>Listenvorlagen</td><td>R4</td><td>HTML und RTF, Vorschau, Export</td><td>Export entspricht Vorlage</td></tr>
+  <tr><td>V05</td><td>Veröffentlichen</td><td>R4</td><td>Kanal ohne <span class="code">--live</span> (Probelauf), Fehler im Kanal, Zurücksetzen</td><td>Status je Kanal; Zurücksetzen löscht die Signal-Nachricht</td></tr>
+  <tr><td>V06</td><td>Orte</td><td>R4</td><td>anlegen mit Geokoordinaten, löschen eines verwendeten Orts</td><td>Rückfrage bzw. Hinweis</td></tr>
+</table>
+
+<h4>Buchhaltung (infoserver-mod-buchhaltung)</h4>
+
+<table class="table_fine">
+  <tr><th>ID</th><th>Testfall</th><th>Rolle</th><th>Variante</th><th>Erwartung</th></tr>
+  <tr><td>F01</td><td>Beleg erfassen</td><td>P-beleg_erfassung, R2</td><td>mit Scan (PDF, Bild), Pflichtfelder leer, Betrag mit Komma</td><td>nur mit Privileg; Scan im Belegspeicher</td></tr>
+  <tr><td>F02</td><td>Belegliste</td><td>P-beleg_erfassung, P-beleg_edit, P-may_pay</td><td>Filter (in der Session gespeichert), Summen, Seiten</td><td>Bearbeiten nur beleg_edit, Bezahlen nur may_pay</td></tr>
+  <tr><td>F03</td><td>Sammelbearbeitung</td><td>P-beleg_edit</td><td>Status und Buchung für mehrere Belege</td><td>alle gewählten geändert</td></tr>
+  <tr><td>F04</td><td>Export</td><td>P-beleg_erfassung</td><td>ZIP mit belegliste.csv, kontrolliste.csv und PDFs; Leerzeichen im Dateinamen</td><td>Download, Unterstriche statt Leerzeichen</td></tr>
+  <tr><td>F05</td><td>Verträge</td><td>P-edit_contracts, P-edit_contracts_wseg, P-edit_contracts_&lt;kostenstelle&gt;, R2</td><td>Vertrag anlegen, Vertrag anderer Kostenstelle bearbeiten und löschen</td><td>edit_contracts und wseg: alle Kostenstellen; sonst nur die eigene; R2 sieht das Formular nur lesend</td></tr>
+  <tr><td>F06</td><td>Zahlungsmatrix, VertragsListe</td><td>P-beleg_erfassung</td><td>Jahr wechseln</td><td>Monatssummen stimmen mit Verträgen überein</td></tr>
+  <tr><td>F07</td><td>Kreditoren/Lieferanten</td><td>P-beleg_erfassung, P-edit_ou_total</td><td>Kreditorennummer vergeben</td><td>Speichern nur mit edit_ou_total</td></tr>
+</table>
+
+<h4>Bibliothek</h4>
+
+<table class="table_fine">
+  <tr><th>ID</th><th>Testfall</th><th>Rolle</th><th>Variante</th><th>Erwartung</th></tr>
+  <tr><td>L01</td><td>Medienliste</td><td>R2, R3, R4</td><td>Suche nach Titel, Autor, ISBN; Sortierung; Blättern</td><td>Treffer gefiltert; Bearbeiten und Löschen nur mit Schreibrecht (R4)</td></tr>
+  <tr><td>L02</td><td>Titel anlegen und bearbeiten</td><td>R3, R4</td><td>Neu, ohne Titel speichern, zu langer Verlagsort, Bearbeiten</td><td>nur R4; ohne Titel Fehlermeldung; Felder auf Spaltenlänge gekürzt; „Gespeichert.“</td></tr>
+  <tr><td>L03</td><td>ISBN-Suche</td><td>R3, R4</td><td>vorhandene ISBN (10- und 13-stellig), neue ISBN, ISBN mit falscher Prüfziffer, DNB nicht erreichbar</td><td>vorhandener Titel angezeigt; neue: Formular mit DNB-Daten (R4) bzw. Anzeige (R3); Fehlermeldung bei falscher ISBN</td></tr>
+  <tr><td>L04</td><td>Titel löschen</td><td>R3, R4</td><td>Papierkorb in der Liste, Rückfrage abbrechen; Aufruf per GET</td><td>nur R4, nach Rückfrage gelöscht, Journal-Eintrag; per GET nichts gelöscht</td></tr>
+</table>
+
+<h4>Medien, Mail, Suche, KI, Nextcloud, Sonstiges</h4>
+
+<table class="table_fine">
+  <tr><th>ID</th><th>Testfall</th><th>Rolle</th><th>Variante</th><th>Erwartung</th></tr>
+  <tr><td>M01</td><td>Photostock</td><td>R3, R5</td><td>Album anlegen, verschieben, Fotos hochladen, Bildunterschrift, EXIF, Video</td><td>Ändern nur mit upload</td></tr>
+  <tr><td>M02</td><td>MultiShow</td><td>R3, R4</td><td><span class="code">?edit=1</span>, <span class="code">?edit=files</span>, Version prüfen, mehrere Spuren</td><td>Editor nur mit contribute; Show läuft im Vollbild</td></tr>
+  <tr><td>M03</td><td>Kontaktformular</td><td>R0</td><td>Pflichtfelder leer, gültig, Spam (sehr viele Links)</td><td>Mail an Empfänger, Fehlermeldung bei Pflichtfeldern</td></tr>
+  <tr><td>M04</td><td>Mailinglisten</td><td>P-content_admin, externer Absender</td><td>Liste anlegen; Mail eines erlaubten und eines unbekannten Absenders an die Liste</td><td>Verteilung nur bei erlaubtem Absender</td></tr>
+  <tr><td>M05</td><td>Volltextsuche</td><td>R0, R3, R8</td><td>Begriff auf öffentlicher und geschützter Seite; Umlaute</td><td>jede Rolle nur lesbare Treffer</td></tr>
+  <tr><td>M06</td><td>KI-Assistenten</td><td>R3, P-may_use_user_ai, P-may_use_admin_ai</td><td>Frage stellen; Admin-Assistent Datei lesen</td><td>nur mit Privileg; Schlüssel nie in der Ausgabe</td></tr>
+  <tr><td>M07</td><td>Nextcloud-Shares</td><td>P-admin_nc_shares</td><td>anlegen, Abgleich auslösen</td><td>nur mit Privileg</td></tr>
+  <tr><td>M08</td><td>Linux-Checkliste</td><td>R0, P-content_admin</td><td>absenden, Bestätigungslink, ungültiger Token, Liste mit Filter</td><td>erst nach Bestätigung gültig; Liste nur Admin</td></tr>
+  <tr><td>M09</td><td>Collabora</td><td>R3, R4</td><td>Dokument öffnen, bearbeiten, speichern</td><td>Bearbeiten nur mit Schreibrecht</td></tr>
+</table>
+
+<h3>5. Befunde aus der Funktionsübersicht</h3>
+
+<ul>
+  <li>Erledigt (Migration 0024): 15 Privilegien, die kein Code prüfte, sind entfernt.
+      <span class="code">may_remove_persons</span> schützt jetzt das Löschen von Personen,
+      <span class="code">edit_contracts</span> gilt in Liefervertrag für alle Kostenstellen.
+      Zeigt die <a href="funktionsuebersicht.html">Funktionsübersicht</a> wieder ein Privileg als
+      „im Code nicht geprüft“, fehlt die Prüfung oder das Privileg kann weg.</li>
+  <li><span class="code">GetPeerGroupMeberships</span>, <span class="code">GruppenListe</span>,
+      <span class="code">GruppenMitgliederListe</span> sind Aliase; Tests laufen über die Hauptnamen.</li>
+  <li>Erledigt (Migration 0025): Die 14 Platzhalter-Prozessoren sind aufgelöst: 10 gelöscht (Seiten rufen sie nur ohne Argumente
+      oder als Slot auf), CallOS-Aufrufe aus den Server-Seiten entfernt; UploadFileLink, SQL2Table, MediaListFunctions und
+      MediaTitleForm sind neu gebaut (<a href="bibliothek.html">Bibliothek</a>).</li>
+</ul>
+
+<h3>6. Automatisierung</h3>
+
+<ul>
+  <li>Bestehend: <span class="code">npm test</span> (Prozessoren mit DB-Mock, <a href="testing.html">Automatisierte Tests</a>),
+      <span class="filename">schema/check_schema.sh</span>, <span class="filename">schema/migrate.sh --dry-run</span>.</li>
+  <li>Als Nächstes geeignet: A01/A08/A09 als HTTP-Tests gegen die Testinstanz (je Rolle eine Session), A05 als
+      Unit-Test von <span class="filename">lib/expand.js</span>, A06 als Unit-Test von
+      <span class="filename">lib/getActions.js</span>, A11 mit festen Eingaben für alle Listen-Prozessoren.</li>
+</ul>
+
+<h3 id="durchfuehrung">7. Durchführung</h3>
+
+<ol>
+  <li>Testinstanz aufsetzen (Abschnitt 1), Testrollen anlegen (Abschnitt 2).</li>
+  <li>Allgemeine Tests A01–A18, dann die Bereiche. Nach einem Update reichen die allgemeinen Tests und die Bereiche,
+      die das Update betrifft (Tabelle in <a href="instance_update.html">Instanz aktualisieren</a>).</li>
+  <li>Ergebnisse auf einer Seite mit <span class="code">&#35;[ManualTests]#</span> erfassen (Privileg content_admin): je
+      Testfall ID, Rolle, Ergebnis (bestanden, fehlgeschlagen, offen) und bei Fehlern das Verhalten.</li>
+  <li>Fehler als Issue anlegen, mit Testfall-ID, Rolle, Variante und Auszug aus dem Fehlerlog.</li>
+</ol>

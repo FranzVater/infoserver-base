@@ -1,0 +1,117 @@
+<h2>Feature: Editor – Standard-Bausteine einfügen</h2>
+
+<p>
+  Im Quelltext-Editor (ACE, Aufruf einer Seite mit <span class="code">?editor=ace</span>, im Seitenmenü
+  „Quelltext (ACE)") steht neben dem Knopf „Dokument abschicken" die Auswahl
+  <strong>„Einfügen …"</strong>. Sie setzt häufig gebrauchte Prozessor-Aufrufe an der Cursorposition in
+  eine neue Zeile ein, sodass sie nicht von Hand getippt werden müssen. Danach lässt sich der Aufruf wie
+  jeder andere Quelltext weiter bearbeiten.
+</p>
+
+<h3>Bausteine</h3>
+
+<table class="table_fine">
+  <tr><th>Eintrag</th><th>Eingefügt</th><th>Nachfrage</th></tr>
+  <tr>
+    <td>Dokument-Link</td>
+    <td><span class="code">&#35;[DocLink -class doclink -href "../&lt;doc&gt;/_wiki.html" -title "…"]#</span></td>
+    <td>Dokument aus Liste, Linktext</td>
+  </tr>
+  <tr>
+    <td>Neue Seite anlegen und verlinken</td>
+    <td><span class="code">&#35;[DocLink -class doclink -href "../&lt;neue-seite&gt;/_wiki.html" -title "…"]#</span></td>
+    <td>Titel, Seitenname</td>
+  </tr>
+  <tr>
+    <td>Navigationskachel</td>
+    <td><span class="code">&#35;[NavTile -href "/coop/works/de/wikipage/&lt;doc&gt;/_wiki.html" -text "…" -color cyan]#</span></td>
+    <td>Dokument aus Liste, Text der Kachel</td>
+  </tr>
+  <tr>
+    <td>Cloud-Dateibaum</td>
+    <td><span class="code">&#35;[CloudDocTree -subdir "cloud" -viewer "_wiki.html"]#</span></td>
+    <td>–</td>
+  </tr>
+  <tr>
+    <td>Fotos – Verzeichnis</td>
+    <td><span class="code">&#35;[PhotostockDirtree -storage photos -layout levels]#</span></td>
+    <td>–</td>
+  </tr>
+  <tr>
+    <td>Foto-Album</td>
+    <td><span class="code">&#35;[PhotostockAlbum -album &lt;pfad&gt;]#</span></td>
+    <td>Albumpfad im Photostock</td>
+  </tr>
+  <tr>
+    <td>Seitentitel</td>
+    <td><span class="code">&#35;[DocTitle]#</span></td>
+    <td>–</td>
+  </tr>
+  <tr>
+    <td>Aufgabenplan</td>
+    <td><span class="code">&#35;[TaskList -groups &lt;gruppe&gt; -backto "./_wiki.html"]#</span></td>
+    <td>Gruppe aus Liste</td>
+  </tr>
+</table>
+
+<h3>Neue Seite anlegen und verlinken</h3>
+
+<p>
+  Der Dialog fragt Titel und Seitenname ab. Der Seitenname wird aus dem Titel vorbelegt (aktuelle Seite +
+  „.“ + Titel ohne Umlaute und Sonderzeichen) und lässt sich ändern. „Anlegen und einfügen“ legt die Seite
+  sofort an, wie „Neue Seite anlegen“ im Seitenmenü: Typ <span class="code">info</span>, Rechte, Seitenvorlage
+  und Skin von der aktuellen Seite. Danach steht der Link an der Cursorposition; gespeichert wird er erst mit
+  „Dokument abschicken“. Dafür braucht man contribute auf der aktuellen Seite. Existiert der Name schon,
+  erscheint eine Meldung im Dialog.
+</p>
+
+<h3>Gruppe auswählen</h3>
+
+<p>
+  Beim „Aufgabenplan" wählt man im Dialog die Gruppe, deren Aufgaben die Liste zeigt. Angeboten werden die
+  eigenen Benutzer- und PeerGroups (Admins: alle). Vorgewählt ist die Gruppe, die die Seite sehen darf
+  (<span class="code">audience</span>), sofern sie in der Liste steht.
+</p>
+
+<h3>Dokument auswählen</h3>
+
+<p>
+  Bei „Dokument-Link" und „Navigationskachel" öffnet sich ein Dialog mit einer durchsuchbaren Liste aller
+  Dokumente. Man tippt einen Teil des Namens oder des Titels, wählt den Eintrag, passt bei Bedarf den
+  vorbelegten Text (Titel des Dokuments) an und bestätigt mit „Einfügen". Esc oder „Abbrechen" schließt den
+  Dialog, ohne etwas einzufügen.
+</p>
+
+<ul>
+  <li>Der Link ist relativ (<span class="code">../&lt;doc&gt;/_wiki.html</span>). <span class="code">DocLink</span>
+      zeigt ihn nur Benutzern, die das Ziel sehen dürfen.</li>
+  <li>Die Liste enthält Name und Titel <strong>aller</strong> Dokumente der Instanz, auch solcher ohne
+      Leserecht für den Bearbeitenden. Der Inhalt bleibt geschützt. Der Zugriff auf die Liste erfordert eine
+      Anmeldung.</li>
+</ul>
+
+<h3>Geltungsbereich</h3>
+
+<ul>
+  <li>Nur im ACE-Editor, nicht im visuellen Editor (TinyMCE).</li>
+  <li>Nur bei HTML-Dateien (<span class="filename">.html</span>), nicht bei Textdateien wie
+      <span class="filename">_toc.txt</span>.</li>
+</ul>
+
+<h3>Technik</h3>
+
+<ul>
+  <li>Die Auswahl erzeugt <span class="filename">processors/WikiEditorBegin.js</span>. Die Bausteine stehen dort
+      in der Liste <span class="code">SNIPPETS</span>.</li>
+  <li>Einfüge-Logik und Dialog: <span class="filename">processors/WikiEditorBodyScript.js</span>
+      (Konstante <span class="code">ACE_INSERT</span>). Ein neuer Baustein braucht einen Eintrag in beiden Dateien.</li>
+  <li>„Neue Seite“ ruft <span class="code">PUT /node/ajax/pages</span> (<span class="filename">routes/pages.js</span>)
+      mit <span class="code">insertlink: false</span> auf; den Link setzt der Editor selbst.</li>
+  <li>Die Dokumentliste liefert <span class="code">GET /node/docs/list?lang=de</span> (Antwort
+      <span class="code">{ docs: [{ name, title }] }</span>) aus <span class="filename">infoserver-node/server.js</span>.</li>
+  <li>Die Gruppen für den Aufgabenplan setzt <span class="filename">WikiEditorBodyScript.js</span> beim Öffnen
+      des Editors in das Skript ein (<span class="code">taskGroups()</span> aus
+      <span class="filename">lib/taskGroups.js</span>, audience aus <span class="code">is_docs</span>).</li>
+  <li>Die Suche im Dialog nutzt das Chosen-Widget, das <span class="filename">WikiEditorHeadScripts.js</span>
+      zusätzlich lädt.</li>
+</ul>

@@ -1,0 +1,24 @@
+<h2>"Public" Content</h2>
+
+<p>
+  Einige Komponenten, z.B. JavaScript-Scripte, können von Apache selbst ausgeliefert
+  werden. Das ist performanter weil sonst jedes Script durch das Template-System
+  des InfoServer laufen.
+</p>
+
+<p>
+  Aus Gründen der Kompatibilität liegen diese Contents zunächst im Ordner <span class="filename">works/public</span> und
+  werden dort von Installationen ohne Reverse-Proxy verwendet.
+</p>
+
+<p>
+  Kommt der Apache2 Webserver als Reverse-Proxy zum Einsatz kann man diesen Ordner folgendermaßen verlinken:
+</p>
+
+<div class="code">ln -s /home/portal/#[Variable -id InfoServer.Name]#/works/public /home/portal/www/public</div>
+
+<p>
+  Die Apache-Konfigurationsdatei ist entsprechend konfiguriert.
+</p>
+
+

@@ -1,0 +1,294 @@
+<h2>Minutes: TinyMCE-Editor konfigurieren</h2>
+
+<p>
+	Der Freitext-Editor in den Protokoll-Tagesordnungspunkten sowie in Einleitung und Fußzeile
+	verwendet TinyMCE 7 (selbst gehostet, GPL-Lizenz). Die gesamte Konfiguration liegt
+	an einer einzigen Stelle im Page-Template.
+</p>
+
+
+<h3>Konfigurationsdatei</h3>
+
+<div class="code">works/content/de/skin.site/skin/pt_minutes.html</div>
+
+<p>
+	Darin befindet sich die JavaScript-Funktion <span class="code">tinyConfig()</span>,
+	die für alle TinyMCE-Instanzen auf der Seite (Chunk-Editor, Einleitung, Fußzeile)
+	als Basis-Konfiguration gilt:
+</p>
+
+<div class="code">function tinyConfig(extra) {
+  return $.extend({
+    base_url:     TINYMCE_BASE,
+    suffix:       '.min',
+    license_key:  'gpl',
+    promotion:    false,
+    menubar:      false,
+    statusbar:    false,
+    plugins:      'lists link table',
+    toolbar:      'bold italic underline | bullist numlist | blocks styles | link | table | removeformat',
+    block_formats:'Absatz=p; Überschrift 1=h1; Überschrift 2=h2; Überschrift 3=h3; Vorformatiert=pre',
+    style_formats: [ ... ],
+    height:       220,
+    skin:         'oxide',
+    content_css:  [...]
+  }, extra || {});
+}</div>
+
+<p>
+	Der Parameter <span class="code">extra</span> erlaubt es, einzelne Optionen beim
+	Aufruf zu überschreiben — z.B. wird die Höhe für Einleitung und Fußzeile
+	(<span class="code">height: 180</span> bzw. <span class="code">height: 150</span>)
+	so gesetzt, ohne die Basis-Konfiguration zu ändern.
+</p>
+
+
+<h3>Plugins</h3>
+
+<p>
+	Die aktiven Plugins stehen in der Option <span class="code">plugins</span>:
+</p>
+
+<table class="table_fine">
+	<tr><th>Plugin</th><th>Funktion</th></tr>
+	<tr>
+		<td><span class="code">lists</span></td>
+		<td>Aufzählungen und nummerierte Listen (bullist/numlist-Buttons)</td>
+	</tr>
+	<tr>
+		<td><span class="code">link</span></td>
+		<td>Links einfügen und bearbeiten</td>
+	</tr>
+	<tr>
+		<td><span class="code">table</span></td>
+		<td>Tabellen einfügen, Zeilen/Spalten hinzufügen, Zellen verbinden</td>
+	</tr>
+</table>
+
+<p>
+	Weitere verfügbare Plugins (Auswahl aus TinyMCE 7 GPL):
+</p>
+
+<table class="table_fine">
+	<tr><th>Plugin</th><th>Funktion</th></tr>
+	<tr><td><span class="code">image</span></td><td>Bilder einbetten (URL)</td></tr>
+	<tr><td><span class="code">code</span></td><td>HTML-Quelltext direkt bearbeiten</td></tr>
+	<tr><td><span class="code">searchreplace</span></td><td>Suchen &amp; Ersetzen</td></tr>
+	<tr><td><span class="code">wordcount</span></td><td>Wort- und Zeichenzähler (in Statusbar)</td></tr>
+	<tr><td><span class="code">charmap</span></td><td>Sonderzeichen-Tabelle</td></tr>
+	<tr><td><span class="code">fullscreen</span></td><td>Vollbild-Modus</td></tr>
+</table>
+
+<p>
+	Plugins die in <span class="code">plugins</span> stehen, können auch in der
+	<span class="code">toolbar</span> als Buttons erscheinen (falls das Plugin einen
+	Button bereitstellt).
+</p>
+
+
+<h3>Toolbar</h3>
+
+<p>
+	Die Toolbar wird als Zeichenkette angegeben. <span class="code">|</span> erzeugt
+	einen Trenner. Die aktuelle Konfiguration:
+</p>
+
+<div class="code">toolbar: 'bold italic underline | bullist numlist | blocks styles | link | table | removeformat'</div>
+
+<table class="table_fine">
+	<tr><th>Button</th><th>Funktion</th></tr>
+	<tr><td><span class="code">bold italic underline</span></td><td>Fett, Kursiv, Unterstrichen</td></tr>
+	<tr><td><span class="code">bullist numlist</span></td><td>Aufzählungsliste, nummerierte Liste</td></tr>
+	<tr><td><span class="code">blocks</span></td><td>Absatzformat-Dropdown (aus <span class="code">block_formats</span>)</td></tr>
+	<tr><td><span class="code">styles</span></td><td>Zeichenformat-Dropdown (aus <span class="code">style_formats</span>)</td></tr>
+	<tr><td><span class="code">link</span></td><td>Link einfügen/bearbeiten</td></tr>
+	<tr><td><span class="code">table</span></td><td>Tabellen-Menü</td></tr>
+	<tr><td><span class="code">removeformat</span></td><td>Formatierung entfernen</td></tr>
+</table>
+
+<p>
+	Weitere nützliche Toolbar-Buttons: <span class="code">strikethrough</span>,
+	<span class="code">forecolor</span>, <span class="code">hr</span>,
+	<span class="code">indent outdent</span>, <span class="code">undo redo</span>.
+</p>
+
+
+<h3>Absatzformate (block_formats)</h3>
+
+<p>
+	<span class="code">block_formats</span> definiert die Einträge im
+	<strong>Blocks</strong>-Dropdown. Format: <span class="code">Bezeichnung=tag</span>,
+	Einträge durch Semikolon getrennt. Aktuelle Konfiguration:
+</p>
+
+<div class="code">block_formats: 'Absatz=p; Überschrift 1=h1; Überschrift 2=h2; Überschrift 3=h3; Vorformatiert=pre'</div>
+
+<p>
+	Erlaubte Block-Tags: <span class="code">p, h1, h2, h3, h4, h5, h6, pre, blockquote, div</span>.
+</p>
+
+<div class="info">
+	<span class="code">h1</span> konkurriert meist mit der Seitenüberschrift.
+	Wenn das Protokoll-Template bereits ein <span class="code">h1</span> für den Titel verwendet,
+	empfiehlt sich die Entfernung aus den Absatzformaten.
+</div>
+
+
+<h3>Zeichenformate (style_formats)</h3>
+
+<p>
+	<span class="code">style_formats</span> definiert die Einträge im
+	<strong>Styles</strong>-Dropdown. Jeder Eintrag ist ein JavaScript-Objekt.
+	Aktuelle Konfiguration:
+</p>
+
+<div class="code">style_formats: [
+  { title: 'Zeichenformate', items: [
+    { title: 'Code',         inline: 'code' },
+    { title: 'Tastenkürzel', inline: 'kbd' },
+    { title: 'Markiert',     inline: 'mark' },
+    { title: 'Hochgestellt', inline: 'sup' },
+    { title: 'Tiefgestellt', inline: 'sub' },
+    { title: 'Hinweis',      inline: 'span', classes: 'hinweis' },
+    { title: 'Wichtig',      inline: 'span', classes: 'wichtig' },
+    { title: 'OK',           inline: 'span', classes: 'ok' }
+  ]}
+]</div>
+
+<p>
+	Aufbau eines Eintrags:
+</p>
+
+<table class="table_fine">
+	<tr><th>Eigenschaft</th><th>Bedeutung</th></tr>
+	<tr>
+		<td><span class="code">title</span></td>
+		<td>Bezeichnung im Dropdown</td>
+	</tr>
+	<tr>
+		<td><span class="code">inline</span></td>
+		<td>HTML-Element, das um den markierten Text gewickelt wird
+			(<span class="code">span, code, kbd, mark, sup, sub, em, strong, …</span>)</td>
+	</tr>
+	<tr>
+		<td><span class="code">classes</span></td>
+		<td>CSS-Klasse(n), die dem Element gegeben werden —
+			nur bei <span class="code">inline: 'span'</span> sinnvoll</td>
+	</tr>
+	<tr>
+		<td><span class="code">styles</span></td>
+		<td>Inline-Styles als Objekt, z.B. <span class="code">{ color: '#c00' }</span></td>
+	</tr>
+</table>
+
+<p>
+	Einträge können auch gruppiert werden. Ein Objekt ohne <span class="code">inline</span>
+	aber mit <span class="code">items</span> bildet eine Gruppe mit Überschrift:
+</p>
+
+<div class="code">{ title: 'Meine Gruppe', items: [
+    { title: '...', inline: 'span', classes: '...' },
+    ...
+]}</div>
+
+
+<h3>Eigene CSS-Klassen für Zeichenformate</h3>
+
+<p>
+	Wenn <span class="code">inline: 'span'</span> mit <span class="code">classes</span>
+	verwendet wird, muss die Klasse an zwei Stellen definiert werden:
+</p>
+
+<h4>1. CSS-Klasse in minutes.css eintragen</h4>
+
+<div class="code">works/content/de/skin.site/skin/minutes.css</div>
+
+<p>
+	Am Ende der Datei, unter dem Kommentar <span class="code">/* TinyMCE Zeichenformate */</span>:
+</p>
+
+<div class="code">span.meinformat {
+    background: #fef3c7;
+    color: #92400e;
+    padding: 0 3px;
+    border-radius: 3px;
+}</div>
+
+<p>
+	Die Design-Tokens aus <span class="code">:root</span> können verwendet werden,
+	z.B. <span class="code">var(--gold-l)</span>, <span class="code">var(--warm-l)</span>,
+	<span class="code">var(--accent-xl)</span>. Die vorhandenen Formate
+	<span class="code">hinweis</span>, <span class="code">wichtig</span> und
+	<span class="code">ok</span> verwenden die Tokens des Instanz-Designs.
+</p>
+
+<h4>2. content_css prüfen</h4>
+
+<p>
+	Damit TinyMCE die Klasse <strong>im Editor</strong> anzeigt (nicht nur im
+	gespeicherten Text), muss <span class="code">minutes.css</span> in
+	<span class="code">content_css</span> eingetragen sein:
+</p>
+
+<div class="code">content_css: [
+    '/public/js/tinymce/skins/content/default/content.min.css',
+    '/coop/works/de/wikipage/skin.site/skin/minutes.css'
+]</div>
+
+<p>
+	Der erste Eintrag ist das Standard-TinyMCE-Stylesheet. Der zweite lädt
+	<span class="code">minutes.css</span> in den Editor-Iframe.
+</p>
+
+<div class="info">
+	Änderungen an <span class="code">minutes.css</span> und <span class="code">pt_minutes.html</span>
+	werden ohne Server-Neustart wirksam — das Page-Template und die CSS-Datei
+	werden bei jedem Request neu eingelesen.
+</div>
+
+
+<h3>Editorhöhe anpassen</h3>
+
+<p>
+	Die Standard-Höhe für den Chunk-Editor ist <span class="code">height: 220</span>.
+	Für Einleitung und Fußzeile wird beim Aufruf von <span class="code">tinyConfig()</span>
+	ein anderer Wert übergeben:
+</p>
+
+<div class="code">tinymce.init(tinyConfig({ selector: '#mm-intro', height: 180 }))
+tinymce.init(tinyConfig({ selector: '#mm-ftext', height: 150 }))</div>
+
+<p>
+	Der Wert in <span class="code">tinyConfig(extra)</span> überschreibt die
+	Basis-Höhe. Die Einstellung <span class="code">height</span> ist die Gesamthöhe
+	des Editors in Pixeln inklusive Toolbar.
+</p>
+
+
+<h3>TinyMCE-Dateien</h3>
+
+<p>
+	TinyMCE 7 (GPL) liegt lokal unter:
+</p>
+
+<div class="code">www/public/js/tinymce/</div>
+
+<p>
+	Verzeichnisstruktur:
+</p>
+
+<table class="table_fine">
+	<tr><th>Pfad</th><th>Inhalt</th></tr>
+	<tr><td><span class="filename">tinymce.min.js</span></td><td>Haupt-Skript</td></tr>
+	<tr><td><span class="filename">skins/ui/oxide/</span></td><td>Standard-Skin (Hell)</td></tr>
+	<tr><td><span class="filename">skins/ui/oxide-dark/</span></td><td>Dunkler Skin</td></tr>
+	<tr><td><span class="filename">skins/content/default/</span></td><td>Standard-Content-CSS</td></tr>
+	<tr><td><span class="filename">plugins/</span></td><td>Alle mitgelieferten Plugins</td></tr>
+	<tr><td><span class="filename">themes/silver/</span></td><td>Standard-Theme</td></tr>
+</table>
+
+<p>
+	Den Skin wechseln (z.B. auf Dunkel):
+</p>
+<div class="code">skin: 'oxide-dark',
+content_css: ['/public/js/tinymce/skins/content/default/content.min.css', ...]</div>

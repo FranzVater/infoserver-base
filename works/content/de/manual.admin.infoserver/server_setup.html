@@ -1,0 +1,340 @@
+<h2>Server einrichten</h2>
+
+
+<div class="info">
+  Diese Beschreibung bezieht sich auf einen Server, der nur eine InfoServer-Instanz realisiert.
+  Sollen mehrere InfoServer-Instanzen betrieben werden muss der ReverseProxi entsprechend
+  angepasst werden.
+</div>
+
+<div class="info">
+  Für dieses Manual wird das Portal auf einem (virtuellen) Server der Firma Strato AG (www.strato.de)
+  installiert. Die Installation ist bei anderen Providern relativ ähnlich aber natürlich
+  nicht identisch.
+</div>
+
+
+<h3>Voraussetzungen</h3>
+
+<p>
+  Bevor mit der Installation begonnen wird sollten folgende Bedingungen erfüllt sein:
+</p>
+
+<ul>
+  <li>Wenn der Server im Internet betrieben wird muss er einen finalen Host/Domainnamen haben.</li>
+  <li>Zur Verwaltung muss es einen PC geben, dessen SSH-PubKey auf dem Server installiert werden kann.
+     Der Key muss bei Strato bei einer Neuinstallation angegeben werden.</li>
+  <li>Von diesem PC muss eine SSH-Verbindung aufgebaut werden können.</li>
+</ul>
+
+
+<h3>Betriebssystem</h3>
+
+<p>
+  Die Installation des Betriebssystems erfolgt durch den Provider. Installiert wurde #[Variable -id ServerHardware.OS]#.
+</p>
+
+<h3>Domain</h3>
+
+<p>
+  Dem Server muss eine bestehende oder eine neue Domain zugewiesen werden. Eine neue Domain kann online im Vertrag
+  mit Strato beauftragt werden. Eine bestehende Domain bei Strato kann zwischen Verträgen leicht umgezogen werden. Eine bestehende Domain
+  bei einem anderen Provider kann ebenfalls, dann mit etwas administrativem Aufwand, umgezogen werden.
+</p>
+
+<div class="info">Wenn die Domain von Strato bereitgestellt wurde muss sie noch dem Server zugewiesen werden:
+  <ul>
+     <li>unter "Domains" ➜ Domainverwaltung ➜ #[Variable -id Host.Domain]# ➜ ⚙ ➜ DNS ➜ "A-Record" </li>
+     <li>unter "Domains" ➜ "Reverse DNS" ➜ "Eigene Domain"</li>
+  </ul>
+ Offenbar muss man das selbst einstellen obwohl es so aussieht, als seien Domain und Server bereits verbunden.</div>
+
+ <div>
+   Ausserdem können nier noch Subdomains eingerichtet werden:
+  <ul>
+     <li>unter "Domains" ➜ Domainverwaltung ➜ #[Variable -id Host.Domain]# ➜ ⚙ ➜ Webserver ➜ Subdomains </li>
+  </ul>
+ </div>
+
+<h3>Basisinstallation</h3>
+
+<p>Zunächst logt man sich über SSH als "root" ein. Zunächst gilt der Standard-Port für SSH, später werden wir den Port verlegen.</p>
+<p>Wenn dem Server noch kein Domainname zugewiesen wurde muss man statt dessen seine IP-Adresse verwenden.</p>
+
+<div class="code">ssh root@#[Variable -id Host.Domain]#</div>
+oder
+<div class="code">ssh root@#[Variable -id Host.IP]#</div>
+
+
+<h3>Minimale Software installieren</h3>
+<p>
+  Für die Installation sind einige wenige Programme notwendig bzw. sinnvoll:
+</p>
+
+
+<div class="code">apt-get update
+apt-get upgrade  
+apt-get install nano mc openssh-server rsync ufw tree sshfs tcl cron
+</div>
+
+
+<h3>Root-Prompt konfigurieren</h3>
+<p>
+  Damit man besser sieht, ob man als root unterwegs ist kann man die Eingabeaufforderung
+  auf der Konsole farbig machen:
+</p>
+
+<div class="code">nano ~/.bashrc</div>
+
+<p>
+  Hier aktivieren: <span class="code">force_color_prompt=yes</span>.
+</p>
+
+<p>
+  Die Einstellung wird beim nächsten Einloggen aktiv.
+</p>
+
+
+<h3>Den Zugang absichern</h3>
+
+<p>
+  Für administrative Tätigkeiten wird nur der SSH-Zugang verwendet. Um diesen besser gegen zu erwartende
+  Angriffe zu schützen werden zunächst folgende Maßnahmen ergriffen:
+</p>
+
+<ul>
+  <li>Der SSH-Port wird verlegt</li>
+  <li>Die Firewall erlaubt Zugriff nur über den geänderten Port und nur für definierte Benutzer</li>
+  <li>Alle Benutzer müssen sich über Zertifikate ausweisen. Einloggen per Passwort wird abgelehnt.</li>
+</ul>
+
+<div class="warning">
+  Im folgenden Abschnitt werden Schritte unternommen, die ein Einloggen ohne Zertifikat 
+  in Zukunft unmöglich machen. Die bestehende ssh-Verbindung von "root" darf erst beendet
+  werden wenn ein Zugang durch "root" mit Zertifikat erfolgreich getestet wurde.
+</div>
+
+
+<h4>SSH für Root</h4>
+
+<div class="info">
+   Bei aktuellen Servern bei Strato ist der Client-Key jetzt bereits eingerichtet. Man kann dann gleich zum
+   Punkt "SSH Konfigurieren" weitergehen.
+</div>
+
+<div class="code">cd /root
+mkdir .ssh  
+</div>
+
+<p>Der PublicKey mindestens eines Clients muss in /root/.ssh/authorized_keys eingetragen werden:</p>
+
+<div class="code">nano .ssh/authorized_keys</div>
+
+<p>
+  Mit Copy-und-Paste kopieren wir den PublicKey unseres eigenen (Client-)Computers in das Editor-Fenster.
+  Für Linux-Clients ist das z.B. der Inhalt der Datei "~/.ssh/id_rsa.pub" o.ä., für Windows-Clients
+  kann der SSH-Key mit PuTTY erzeugt werden.
+  Dann schliessen wir "nano" und:</p>
+
+<div class="code">chmod go-w .ssh .ssh/authorized_keys</div>
+
+
+<h4>SSH Konfigurieren</h4>
+
+<div class="code">nano /etc/ssh/sshd_config</div>
+
+<p>Dargestellt sind hier nur die zu aktivierenden Einstellungen. Der Rest der Datei bleibt unverändert.</p>
+<p>Es werden neben "root" noch weitere Benutzer vorgesehen, "#[Variable -id InfoServer.User]#" und z.B. "#[Variable -id InfoServer.DB.OS.User]#"</p>
+
+
+<div class="code">Port #[Variable -id Host.SSHPort]# 
+PermitRootLogin prohibit-password
+PubkeyAuthentication yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+UsePAM yes
+X11Forwarding no
+ClientAliveInterval 30
+ClientAliveCountMax 99999
+AllowUsers root #[Variable -id InfoServer.DB.OS.User]# #[Variable -id InfoServer.User]#
+</div>
+
+<p>Die Konfigurationsdatei kann auf Syntaxfehler geprüft werden mit:</p>
+<div class="code">sshd -t</div>
+
+<div class="warning">
+  Ab Ubuntu 24.04 funktioniert die Verlegung des SSH-Ports nur nachdem man folgende Befehle gegeben hat:
+   <div class="code">systemctl daemon-reload
+systemctl restart ssh.socket</div>
+</div>
+
+
+<h4>Firewall einrichten</h4>
+
+<p>
+  Die Firewall wird aktiviert. Zu diesem Zeitpunkt muss nur der neue SSH-Port freigegeben werden.
+  Mit <span class="code">ufw app list</span> kann man sich zunächst ansehen, welche Dienste die
+  Firewall kennt. 
+  <span class="code">ufw status numbered</span> zeigt an, welche Regeln zur Zeit aktiv sind.
+</p>
+
+<p>Der für SSH verwendete Port muss in der Firewall freigegeben werden:</p>
+
+<div class="code">ufw allow #[Variable -id Host.SSHPort]#
+ufw enable
+</div>
+
+<p>Danach den SSH-Dienst neu starten</p>
+<div class="code">service ssh restart</div>
+
+
+<h4>Cron starten</h4>
+
+<div class="code">systemctl enable cron</div>
+
+
+<h5>Testen:</h5>
+
+<p>Wir versuchen, uns von unserem Rechner, dessen PublicKey in <span class="code">/root/.ssh/authorized_keys</span>
+eingetragen wurde, als "root" einzuloggen
+</p>
+
+<div class="code">ssh -p #[Variable -id Host.SSHPort]# root@#[Variable -id Host.Domain]#</div>
+
+<p>Der Login muss ohne Abfrage eines Passworts erfolgen. Nur bei Erfolg die erste SSH-Verbinding von "#[Variable -id InfoServer.User]#" beenden.
+</p>
+
+
+<h4>Installation</h4>
+
+<p>
+  Im Folgenden sind die einzelnen Schritte der manuellen Installation beschrieben.
+</p>
+
+
+<h4>Weitere Zugänge</h4>
+
+<h4>Portal-Benutzer/in</h4>
+
+<p>
+  Der Benutzer "#[Variable -id InfoServer.User]#" verwaltet alle Inhalte, die den InfoServer betreffen.
+</p>
+<p>
+  Er erhält sudo-Rechte damit er bei Bedarf auch auf Systemdateien zugreifen kann.
+</p>
+<p>
+  Der SSH-Zugang zum Home-Ordner dieses Benutzers ist wichtig zur Pflege von Inhalten, unabhängig vom Web-Server.
+  Da viele Dateien dem Benutzer "www-data" gehören müssen damit z.B. Apache darauf zugreifen kann, wird der
+  Benutzer "#[Variable -id InfoServer.User]#" auch in die Gruppe "www-data" aufgenommen.
+</p>
+
+<div class="code">adduser #[Variable -id InfoServer.User]#
+usermod -a -G sudo -G www-data #[Variable -id InfoServer.User]#  
+</div>
+
+<p>
+  Zunächst wird man das selbe Client-Zertifikat für alle User einrichten. Später können weitere Client-Rechner mit unterschiedlichen
+  Rollen in die ".ssh/authorized_keys"-Dateien der verschiedenen User eingetragen werden.
+</p>
+
+<div class="code">cd /home/#[Variable -id InfoServer.User]#
+mkdir .ssh  
+</div>
+
+<p>Die authorisierten Schlüssel können dann einfach vom Root-Account übernommen werden.</p>
+
+<div class="code">cp /root/.ssh/authorized_keys /home/portal/.ssh</div>
+
+<div class="code">chown --recursive #[Variable -id InfoServer.User]#:#[Variable -id InfoServer.User]# .ssh
+chmod go-w .ssh .ssh/authorized_keys  
+</div>
+
+<div class="warning">Wenn es Benutzer mit unterschiedlichen Rollen gibt (Server-Admin, Portal-Admin),
+müssen deren Zertifikate natürlich den jeweiligen Usern (root, portal,portaladmin usw.) zugeordnet werden.
+</div>
+
+
+<div class="info">
+  Ein Administrator mit sudo-Rechten (#[Variable -id InfoServer.Admin]#) kann eingerichtet werden. Es erscheint aber nicht nötig da 
+  der Root-Zugang über SSH sowieso benötigt wird.
+</div>
+
+<h4>PortalAdministrator/in</h4>
+
+<p>
+  Eventuell wird ein administrativer Benutzer "#[Variable -id InfoServer.Admin]#" angelegt und der Gruppe "sudo" zugewiesen. Unter Ubuntu
+  hat er dadurch "sudo"-Rechte.
+</p>
+
+<div class="code">adduser #[Variable -id InfoServer.Admin]#
+usermod -aG sudo #[Variable -id InfoServer.Admin]#  
+</div>
+
+<p>
+  Das Passwort für #[Variable -id InfoServer.Admin]# ist wichtig, da dieser "sudo"-Rechte bekommen soll.<br>
+  Bei der Eingabe des Befehls "sudo" muss das Passwort bekannt sein. 
+</p>
+
+<p>Es wird dann zumindest ein SSH-Zertifikat eingetragen:</p>
+
+<div class="code">cd /home/#[Variable -id InfoServer.Admin]#
+mkdir .ssh  
+</div>
+
+<p>Der PublicKey mindestens eines Clients wird in /home/#[Variable -id InfoServer.Admin]#/.ssh/authorized_keys eingetragen.</p>
+
+<div class="code">nano .ssh/authorized_keys</div>
+
+<p>Mit Copy-und-Paste den PrivateKey eines anderen (Client-)Rechners eintragen, "nano" schliessen und:</p>
+
+<div class="code">chown --recursive #[Variable -id InfoServer.Admin]#:#[Variable -id InfoServer.Admin]# .ssh
+chmod go-w .ssh .ssh/authorized_keys  
+</div>
+
+<p>Ausserdem muss der neue User in die Liste "AllowUsers" in <span class="filename">/etc/ssh/sshd_config</span> eingetragen werden.<p>
+
+<h4>Zugang über sshfs</h4>
+
+<p>Um einfacher Dateien auf den Server kopieren zu können verwenden wir sshfs.</p>
+<p>Auf dem Client wird z.B. ein Mountpoint (für portal) angelegt und mit dem home-Ordner von portal verbunden.</p>
+
+<p>Falls der Mountpoint noch nicht existiert:</p>
+
+<div class="code">sudo mkdir /mnt/#[Variable -id Host.Domain]#.portal
+  sudo chown #[Variable -id Client.User]#:#[Variable -id Client.User]# /mnt/#[Variable -id Host.Domain]#.portal
+</div>
+
+<p>dann:</p>
+
+<div class="code">sshfs -p #[Variable -id Host.SSHPort]# portal@#[Variable -id Host.Domain]#:/home/portal /mnt/#[Variable -id Host.ReverseDomain]#.portal
+</div>
+
+<p>Dann können Dateien, z.B. Installationspakete einfach auf den Server kopiert werden.</p>
+
+
+<h3>Mailempfang einrichten</h3>
+
+<p>
+  Der Betrieb des Servers erfordert in der Regel, dass eMails empfangen werden können, auch wenn er 
+  nicht als Mail-Server verwendet werden soll. So ist z.B. bei der Beauftragung Domain-validierter Zertifikate
+  ein Empfänger wie "webmaster@#[Variable -id Host.Domain]#" für die Validierung nötig (falls nicht die Zertifikate von Strato verwendet werden).
+</p>
+
+<div class="info">
+   <ul>
+     <li>
+        Bei einem neuen Server muss vor der Beauftragung eines Zertifikats zunächst eine Domain konnektiert werden.
+        Warten Sie, bis der Server unter seinem Domain-Namen "#[Variable -id Host.Domain]#" erreichbar ist, was
+        einige Zeit dauern kann. Testen Sie die Domain z.B. über den SSH-Zugang:<br>
+        <span class="code">ssh -p #[Variable -id Host.SSHPort]# portal@#[Variable -id Host.Domain]#</span>
+      </li>
+     <li>
+        Vor der Beauftragung eines Domain-validierten Zertifikats sollte ein Empfänger wie 
+        "webmaster@#[Variable -id Host.Domain]#" für die Validierung zur Verfügung stehen.
+        Es muss also ein funktionierender Mailempfang eingerichtet sein.<br>
+        Siehe <b><a href="../manual.admin.infoserver/mail_setup_simple.html?#[AddURLParameters -which context,switches,outname]#&donotfollow">Einfachen Mailempfang einrichten</a></b>.
+     </li>
+   </ul> 
+  
+</div>
+
