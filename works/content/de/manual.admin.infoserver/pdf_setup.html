@@ -1,31 +1,34 @@
 <h2>PDF Export vorbereiten</h2>
 
+<p>
+  Der PDF-Export der Bücher (Button im Buch, Route <span class="filename">/node/pdf/export</span>) ruft
+  <span class="code">wkhtmltopdf</span> auf. Fehlt das Programm, liefert der Export einen Fehler und im Log der Instanz
+  steht <span class="code">spawn wkhtmltopdf ENOENT</span>.
+</p>
 
+<h3>Installation</h3>
 
-<h3>Abhängigkeiten</h3>
+<p>
+  Nötig ist die Version mit „patched Qt“ aus dem Paket <span class="filename">wkhtmltox</span> des wkhtmltopdf-Projekts.
+  Das Ubuntu-Paket <span class="filename">wkhtmltopdf</span> ist nicht geeignet (ab Ubuntu 25.04 gibt es es gar nicht mehr)
+  und muss ggf. vorher entfernt werden. Das Paket für Ubuntu 22.04 („jammy“) läuft auch unter 24.04 und 26.04; es braucht
+  zusätzlich <span class="filename">libjpeg-turbo8</span>, das ebenfalls aus 22.04 kommt:
+</p>
 
-
-<p>Wenn Funktionen zur Erzeugung von PDFs verwendet werden sollen, ist die Installatation des Pakets 
-<span class="filename">wkhtmltox</span> notwendig.</p>
-
-<p>Die standardmäßig installierte Version ist nicht geeignet und muss ggf. deinstalliert werden.</p>
-<p>Die aktuelle "patchedQt"-Version des Pakets ist weiterhin abhängig von einem Paket "libjpeg-turbo8",
-das ebenfalls unter Ubuntu 24.04 standardmäßig nicht zur Verfügung steht.</p>
-
-<p>https://www.libjpeg-turbo.org/</p>
-
-<div class="code">cd /root/installServer
+<div class="code">sudo apt-get remove wkhtmltopdf      # nur falls installiert
+mkdir -p /root/installServer &amp;&amp; cd /root/installServer
 wget https://github.com/wkhtmltopdf/packaging/releases/download/0.12.6.1-2/wkhtmltox_0.12.6.1-2.jammy_amd64.deb
-
-apt install ./libjpeg-turbo8_2.1.2-0ubuntu1_amd64.deb
-apt install ./wkhtmltox_0.12.6.1-2.jammy_amd64.deb
+wget http://archive.ubuntu.com/ubuntu/pool/main/libj/libjpeg-turbo/libjpeg-turbo8_2.1.2-0ubuntu1_amd64.deb
+sudo apt-get install ./libjpeg-turbo8_2.1.2-0ubuntu1_amd64.deb ./wkhtmltox_0.12.6.1-2.jammy_amd64.deb
+wkhtmltopdf --version                # wkhtmltopdf 0.12.6.1 (with patched qt)
 </div>
 
-<div class="info">Neuere Versionen von wkhtmltox benötigen den Aufrufparameter <span class="code">--enable-local-file-access</span>
-damit sie die temporären Dateien des InfoServers lesen können.</div>
+<p>
+  Kein Neustart von infoserver-node nötig. Die Seitenränder, Kopf- und Fußzeilen stellt die
+  <a href="config_pdf.html">PDF-Konfiguration</a> des Skins ein.
+</p>
 
-
-
-
-
-   
+<div class="info">
+  wkhtmltopdf wird nicht mehr weiterentwickelt. Der Infoserver ruft es nur mit eigenen Seiten auf
+  (<span class="code">--enable-local-file-access</span>, damit Bilder und Stylesheets der Instanz gelesen werden).
+</div>
