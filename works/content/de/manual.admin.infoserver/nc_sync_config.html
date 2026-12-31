@@ -1,94 +1,75 @@
 <h2>Nextcloud-Sync-Script (nc_sync.sh)</h2>
 
 <p>
-  Das Script <span class="filename">siteadmin/config/nc_sync.sh</span> wird vom
-  Prozessor <em>NcShareAdmin</em> aufgerufen, um Nextcloud-Freigaben per
-  <span class="code">rclone</span> mit dem lokalen Server zu synchronisieren.
-  Es ist nur erforderlich, wenn das Feature <em>Nextcloud-Shares</em> verwendet wird.
+  Das Script <span class="filename">siteadmin/config/nc_sync.sh</span> der Instanz holt die Dateien der
+  <a href="nc_shares_admin.html">Nextcloud-Shares</a> per <span class="code">rclone</span> auf den Server
+  (bzw. gleicht sie in beide Richtungen ab). rclone spricht dabei die WebDAV-Schnittstelle von Nextcloud an;
+  das Portal selbst bietet kein WebDAV an. Das Script ist nur nötig, wenn das Feature
+  <em>Nextcloud-Shares</em> verwendet wird; es gehört nicht zu infoserver-base und muss in der Instanz liegen.
 </p>
 
 
-<h3>Aufruf durch den Server</h3>
+<h3>Aufruf</h3>
 
-<p>
-  Der Server ruft das Script mit zwei Argumenten auf:
-</p>
-
-<div class="code">nc_sync.sh &lt;localname&gt; &lt;direction&gt;
+<div class="code">nc_sync.sh              # alle aktivierten Shares (systemd-Timer)
+nc_sync.sh &lt;share_id&gt;   # nur dieser Share ("Jetzt synchronisieren" in der Verwaltung)
 </div>
 
-<table border="0" cellspacing="0" cellpadding="4" style="border-collapse:collapse;margin-bottom:1em">
-  <tr style="background:#f0f0f0">
-    <th style="text-align:left;padding:4px 12px 4px 4px;border-bottom:2px solid #ccc">Argument</th>
-    <th style="text-align:left;padding:4px 4px 4px 4px;border-bottom:2px solid #ccc">Bedeutung</th>
-  </tr>
-  <tr>
-    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><strong>localname</strong></td>
-    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">
-      Name der lokalen Freigabe — entspricht dem Verzeichnis
-      <span class="filename">works/content/de/nc.&lt;localname&gt;/</span>
-      und dem Remote-Pfad in rclone.
-    </td>
-  </tr>
-  <tr>
-    <td style="padding:3px 12px 3px 4px"><strong>direction</strong></td>
-    <td style="padding:3px 4px 3px 4px">
-      <span class="code">down</span> — nur von Nextcloud auf den Server synchronisieren.<br>
-      <span class="code">both</span> — bidirektional synchronisieren.
-    </td>
-  </tr>
+<p>
+  Die Verwaltung (<em>NcShareAdmin</em>) startet das Script im Hintergrund mit der
+  <span class="code">share_id</span>; regelmäßig läuft es über den Timer <span class="filename">nc_sync.timer</span>.
+</p>
+
+
+<h3>Ablauf</h3>
+
+<ol>
+  <li>Liest die Datenbank-Verbindung (<span class="code">host</span>, <span class="code">port</span>,
+      <span class="code">db</span>, <span class="code">user</span>) aus dem Abschnitt
+      <span class="code">[PortalDatabase]</span> von <span class="filename">server.ini</span>. Das Passwort liest es
+      nicht: <span class="code">psql</span> braucht dafür eine <span class="filename">~/.pgpass</span> des
+      Benutzers <span class="code">#[Variable -id InfoServer.User]#</span>.</li>
+  <li>Holt die aktivierten Shares aus <span class="code">is_shares</span>.</li>
+  <li>Synchronisiert jeden Share nach <span class="filename">works/content/de/nc.&lt;localname&gt;/</span>:
+    <ul>
+      <li><span class="code">down</span>: <span class="code">rclone sync</span> von Nextcloud auf den Server
+          (lokale Änderungen werden überschrieben),</li>
+      <li><span class="code">both</span>: <span class="code">rclone bisync</span>; beim ersten Lauf mit
+          <span class="code">--resync</span>, danach merkt sich das Script das in
+          <span class="filename">tmp/nc_bisync_state/</span>.</li>
+    </ul></li>
+  <li>Schreibt Zeitpunkt, Ergebnis und die letzten 800 Zeichen der rclone-Ausgabe zurück
+      (<span class="code">last_sync</span>, <span class="code">sync_ok</span>, <span class="code">sync_msg</span>)
+      und protokolliert in <span class="filename">log/nc_sync.log</span>.</li>
+</ol>
+
+
+<h3>Verbindung zu Nextcloud</h3>
+
+<p>
+  rclone braucht keine Konfigurationsdatei; URL und Zugangsdaten übergibt das Script beim Aufruf
+  (<span class="code">--webdav-url</span>, <span class="code">--webdav-user</span>,
+  <span class="code">--webdav-pass</span>):
+</p>
+
+<table class="table_fine">
+  <tr><th>Typ</th><th>URL</th><th>Benutzer / Passwort</th></tr>
+  <tr><td><span class="code">link</span></td><td><span class="filename">{nc_url}/public.php/webdav/</span></td>
+      <td>Freigabe-Token / Freigabe-Passwort (falls gesetzt)</td></tr>
+  <tr><td><span class="code">user</span></td><td><span class="filename">{nc_url}/remote.php/webdav/{nc_path}/</span></td>
+      <td>Nextcloud-Benutzer / App-Passwort</td></tr>
 </table>
 
 
-<h3>Beispiel-Script</h3>
+<h3>Voraussetzungen</h3>
 
-<div class="code">#!/bin/bash
-# Synchronisation einer Nextcloud-Freigabe
-# Aufruf: nc_sync.sh &lt;localname&gt; &lt;direction&gt;
-
-LOCALNAME="$1"
-DIRECTION="$2"
-RCLONE_REMOTE="nextcloud"
-
-LOCAL="/home/#[Variable -id InfoServer.User]#/#[Variable -id InfoServer.Name]#/works/content/de/nc.${LOCALNAME}"
-
-if [ "$DIRECTION" = "both" ]; then
-  rclone sync "$LOCAL" "${RCLONE_REMOTE}:${LOCALNAME}" --update
-fi
-rclone sync "${RCLONE_REMOTE}:${LOCALNAME}" "$LOCAL" --update
-</div>
-
-<p>Script ausführbar machen:</p>
-
-<div class="code">chmod +x /home/#[Variable -id InfoServer.User]#/#[Variable -id InfoServer.Name]#/siteadmin/config/nc_sync.sh
-</div>
-
-
-<h3>rclone einrichten</h3>
-
-<p>
-  Voraussetzung ist ein konfiguriertes rclone-Remote mit dem Namen
-  <span class="code">nextcloud</span> (oder einem anderen, im Script festgelegten Namen).
-  Die Konfiguration erfolgt interaktiv:
-</p>
-
-<div class="code">rclone config
+<div class="code">sudo apt-get install rclone
+chmod +x /home/#[Variable -id InfoServer.User]#/#[Variable -id InfoServer.Name]#/siteadmin/config/nc_sync.sh
 </div>
 
 <p>
-  Als Remote-Typ <span class="code">webdav</span> wählen und die Nextcloud-WebDAV-URL
-  sowie Zugangsdaten eintragen. Die Konfiguration wird unter
-  <span class="filename">~/.config/rclone/rclone.conf</span> gespeichert.
+  Test von Hand als Portal-Benutzer:
 </p>
 
-<div class="info">
-  Da der Node.js-Server als Systemdienst unter dem Benutzer
-  <span class="code">#[Variable -id InfoServer.User]#</span> läuft, muss die
-  rclone-Konfiguration für diesen Benutzer angelegt sein — nicht für root.
-</div>
-
-
-<h3>Speicherort</h3>
-
-<div class="code">/home/#[Variable -id InfoServer.User]#/#[Variable -id InfoServer.Name]#/siteadmin/config/nc_sync.sh
+<div class="code">sudo -u #[Variable -id InfoServer.User]# /home/#[Variable -id InfoServer.User]#/#[Variable -id InfoServer.Name]#/siteadmin/config/nc_sync.sh &lt;share_id&gt;
 </div>

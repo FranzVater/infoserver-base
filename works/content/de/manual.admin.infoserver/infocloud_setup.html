@@ -77,7 +77,7 @@ setfacl -d -m g:www-data:rwx /home/#[Variable -id MyCloud.Username1]#/data
    Angemeldet wird mit dem Server-Benutzer (hier #[Variable -id MyCloud.Username1]#) und dessen SSH-Schlüssel; der lokale
    Benutzername spielt keine Rolle. Eigentümer, Gruppe und lokale Rechte werden bewusst
    <strong>nicht</strong> übertragen (<span class="code">-rtvh</span> statt <span class="code">-a</span>),
-   beim Hochladen setzt rsync die Rechte, die Portal und WebDAV brauchen:
+   beim Hochladen setzt rsync die Rechte, die das Portal braucht:
 </p>
 
 <div class="code">SSH='ssh -p #[Variable -id Host.SSHPort]# -i ~/.ssh/id_rsa'
@@ -113,7 +113,7 @@ rsync -e "$SSH" --exclude-from=rsync_exclude.txt -rtvh --delete \
    <strong>Zwei einseitige Abgleiche sind keine Synchronisation in beide Richtungen.</strong>
    Jeder Aufruf macht das Ziel zum Spiegel der Quelle: Der Download löscht lokal Neues, das noch
    nicht hochgeladen ist, der Upload löscht auf dem Server, was seit dem letzten Download im Portal oder
-   per WebDAV hinzukam. Sicher ist das nur, wenn zwischen zwei Läufen nur eine Seite geändert wurde.
+   auf anderem Weg hinzukam. Sicher ist das nur, wenn zwischen zwei Läufen nur eine Seite geändert wurde.
    Vor jedem Lauf mit <span class="code">-n</span> (Probelauf) prüfen. Werden beide Seiten parallel
    bearbeitet, ist <span class="code">rclone bisync</span> die bessere Wahl (siehe nächster Abschnitt).
 </div>
@@ -192,7 +192,7 @@ rclone bisync cloud:/home/#[Variable -id MyCloud.Username1]#/data ~/Cloud --filt
 
 <p><strong>Rechte neuer Dateien auf dem Server.</strong> rclone legt Dateien über den SFTP-Server an;
    sie erhalten dessen umask (Standard 022, also <span class="code">rw-r--r--</span>). Die Gruppe
-   <span class="code">www-data</span> erben sie über das Setgid-Bit, dürfen von Portal und WebDAV dann aber
+   <span class="code">www-data</span> erben sie über das Setgid-Bit, dürfen vom Portal dann aber
    nicht geändert oder gelöscht werden. Abhilfe in <span class="filename">/etc/ssh/sshd_config</span>,
    nur für den Cloud-Benutzer:</p>
 
@@ -248,8 +248,8 @@ rclone bisync cloud:/home/#[Variable -id MyCloud.Username1]#/data ~/Cloud --filt
 
 <p>
    Der Infoserver läuft als Benutzer <span class="code">portal</span>, der Mitglied der Gruppe
-   <span class="code">www-data</span> ist; Apache (WebDAV) läuft als <span class="code">www-data</span>.
-   Damit beide den Cloud-Ordner sehen, braucht es Rechte auf <strong>jeder Ebene</strong> des Pfads:
+   <span class="code">www-data</span> ist; die Cloud-Dateien gehören der Gruppe <span class="code">www-data</span>.
+   Damit das Portal den Cloud-Ordner sieht und bearbeiten kann, braucht es Rechte auf <strong>jeder Ebene</strong> des Pfads:
 </p>
 
 <table class="table_fine">
@@ -259,10 +259,10 @@ rclone bisync cloud:/home/#[Variable -id MyCloud.Username1]#/data ~/Cloud --filt
        <td>Durchqueren; der Inhalt des Home-Verzeichnisses (<span class="filename">.ssh</span> usw.) bleibt unsichtbar</td></tr>
    <tr><td><span class="filename">/home/#[Variable -id MyCloud.Username1]#/data</span></td>
        <td><span class="code">drwxrws---</span> (2770), Gruppe <span class="code">www-data</span></td>
-       <td>Auflisten (<span class="code">r</span>), Betreten (<span class="code">x</span>), Hochladen/Umbenennen/Löschen im Portal und per WebDAV (<span class="code">w</span>)</td></tr>
+       <td>Auflisten (<span class="code">r</span>), Betreten (<span class="code">x</span>), Hochladen/Umbenennen/Löschen im Portal (<span class="code">w</span>)</td></tr>
    <tr><td>Unterordner und Dateien</td>
        <td>Ordner <span class="code">rwxrwx---</span>, Dateien <span class="code">rw-rw----</span></td>
-       <td>wie oben; siehe <em>Gemeinsames Schreiben mit dem Portal</em> im Kapitel WebDAV-Setup</td></tr>
+       <td>wie oben; neue Ordner erben die Gruppe über das Setgid-Bit, das Gruppen-Schreibrecht nur bei passender umask (siehe <em>Rechte neuer Dateien auf dem Server</em>)</td></tr>
 </table>
 
 <p>Prüfen, ob das Portal den Ordner lesen kann:</p>
@@ -287,6 +287,8 @@ chmod 2770 /home/#[Variable -id MyCloud.Username1]#/data</div>
       <li><span class="filename">data</span> hat für die Gruppe nur <span class="code">--x</span>
           (z.B. 710): Unterordner per direktem Pfad wären erreichbar, die Liste der obersten Ebene
           aber nicht lesbar.</li>
-      <li>Nach einem SFTP-Upload mit übertragenen Rechten (700/600), siehe WebDAV-Setup.</li>
+      <li>Nach einem SFTP-Upload mit übertragenen Rechten (700/600). Korrigieren mit
+          <span class="code">chgrp -R www-data …/data &amp;&amp; chmod -R u=rwX,g=rwX,o= …/data</span>
+          und für Ordner wieder das Setgid-Bit: <span class="code">find …/data -type d -exec chmod g+s {} +</span>.</li>
    </ul>
 </div>
