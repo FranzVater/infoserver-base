@@ -1,7 +1,7 @@
 <h2>Termine: Listen-Vorlagen (HTML/RTF-Export)</h2>
 
 <p>
-   Aus der gefilterten Terminliste (<span class="filename">zfs.verwaltung.events/_wiki.html</span>,
+   Aus der gefilterten Terminliste (<span class="filename">&lt;prefix&gt;.events/_wiki.html</span>,
    Prozessor <span class="filename">processors/EventList.js</span>) lassen sich beliebig
    formatierte Dokumente erzeugen — z.B. für Aushänge, Newsletter-Textbausteine oder
    Word-Dokumente. Eine Vorlage definiert dabei einen Kopf-, einen Fuß- und einen
@@ -19,10 +19,10 @@
 <h3>Bedienung</h3>
 
 <ul>
-   <li><span class="code">zfs.verwaltung.events/_wiki.html</span> — Filterformular hat zusätzlich
+   <li><span class="code">&lt;prefix&gt;.events/_wiki.html</span> — Filterformular hat zusätzlich
       ein Vorlagen-Dropdown und einen „Erzeugen"-Button (übermittelt die aktuellen Filter plus
       <span class="code">template_id</span> an die Export-Route).</li>
-   <li><span class="code">zfs.verwaltung.events/templates.html</span> — Vorlagenverwaltung
+   <li><span class="code">&lt;prefix&gt;.events/templates.html</span> — Vorlagenverwaltung
       (anlegen/bearbeiten/löschen), Prozessor <span class="filename">ListTemplateEditForm.js</span>.
       Kein eigener <span class="code">is_docs</span>-Eintrag nötig — Rechte gelten pro Docdir und
       werden von <span class="code">edit.html</span>/<span class="code">_wiki.html</span> im
@@ -97,7 +97,7 @@
 <p>
    Export-Route <span class="filename">infoserver-node/server.js</span>,
    <span class="code">GET /node/events/export?template_id=...&amp;filter_...</span>:
-   prüft <span class="code">checkAccess('works/de/zfs.verwaltung.events', session)</span> (dieselbe
+   prüft <span class="code">checkAccess('works/de/&lt;prefix&gt;.events', session)</span> (dieselbe
    Berechtigung wie die Terminverwaltung selbst, strenger als die nur session-geprüfte
    <span class="code">/node/ical/events</span>-Route), rendert <span class="code">header + Σ event_block + footer</span>
    und setzt <span class="code">Content-Type</span>/<span class="code">Content-Disposition</span>

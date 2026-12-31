@@ -178,7 +178,7 @@ ON CONFLICT (path) DO NOTHING;</div>
 <p>
 	Das Page-Template enthält den Platzhalter:
 </p>
-<div class="code">#[MinutesSelectLists]#</div>
+<div class="code">&#35;[MinutesSelectLists]#</div>
 
 <p>
 	Der Prozessor <span class="code">MinutesSelectLists</span> schreibt beim Seitenaufruf
@@ -220,7 +220,7 @@ ON CONFLICT (path) DO NOTHING;</div>
 	Der Prozessor liest <span class="code">group</span> und <span class="code">kind</span>
 	aus dem URL-Parameter, wenn sie nicht als Prozessor-Argument übergeben werden:
 </p>
-<div class="code">#[MinutesSelectLists -group 2005303 -kind sitzung]#</div>
+<div class="code">&#35;[MinutesSelectLists -group 2005303 -kind sitzung]#</div>
 
 <h4>Schritt 4 — URL-Parameter beim Seitenaufruf</h4>
 

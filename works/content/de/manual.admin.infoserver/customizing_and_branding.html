@@ -1,13 +1,74 @@
 <h2>Erscheinungsbild anpassen</h2>
 
 <p>
-    Jede Infoserver-Instanz hat Bestandteile, die auf eine bestimmte Anwendung angepasst werden müssen.
+  Jede Instanz hat ihr eigenes Erscheinungsbild. Alles dazu liegt im Skin <span class="filename">skin.site</span> und in
+  den Seiten der Instanz; beides sind Kopien aus infoserver-instance-template, die die Instanz frei ändern darf.
+  Änderungen an Dateien unter <span class="filename">skin.site</span> wirken sofort (Browser-Cache leeren), ein
+  Neustart des Servers ist nicht nötig.
 </p>
 
-<h3>Mail-Vorlagen</h3>
+<h3>Farben und Schriften</h3>
 
 <p>
-    Mail-Vorlagen liegen im Ordner <span class="filename">works/content/de/site.mailtemplates</span>.
+  <span class="filename">skin.site/skin/corporate.css</span> setzt CSS-Variablen, die alle Seitenvorlagen benutzen, u.a.:
 </p>
 
+<table class="list">
+  <tr><th>Variable</th><th>Wirkung</th></tr>
+  <tr><td><span class="code">--header-bg</span>, <span class="code">--header-color</span></td><td>Kopfzeile</td></tr>
+  <tr><td><span class="code">--footer-bg</span>, <span class="code">--footer-color</span></td><td>Fußzeile</td></tr>
+  <tr><td><span class="code">--leftcol-bg</span>, <span class="code">--rightcol-bg</span></td><td>Seitenspalten</td></tr>
+  <tr><td><span class="code">--content-h1-color</span>, <span class="code">--color-dark</span></td><td>Überschriften, dunkle Akzente</td></tr>
+  <tr><td><span class="code">--applink-bg</span></td><td>Kacheln (z.B. auf der Startseite)</td></tr>
+  <tr><td><span class="code">--standard-font-family</span>, <span class="code">--header-font-family</span></td><td>Schrift für Text und Überschriften</td></tr>
+  <tr><td><span class="code">--accent</span>, <span class="code">--accent-l</span> …</td><td>Protokolle, Vorgänge, Comlogs</td></tr>
+</table>
 
+<p>
+  Webfonts liegen in <span class="filename">skin.site/fonts/</span> und werden in <span class="filename">corporate.css</span>
+  mit <span class="code">@import url(../fonts/…)</span> eingebunden. Die Vorlage bringt Source Sans Pro (SIL Open Font
+  License) mit. Schriften mit eingeschränkter Lizenz gehören nur in die Instanz, nie nach infoserver-base oder in die
+  Vorlage; die Lizenzdatei kommt mit in den Ordner.
+</p>
+
+<h3>Logo, Favicon und Name</h3>
+
+<table class="list">
+  <tr><th>Datei</th><th>Inhalt</th></tr>
+  <tr><td><span class="filename">skin.site/skin/logo.png</span>, <span class="filename">logo.svg</span></td><td>Logo in der Kopfzeile und auf den Deckblättern der Bücher</td></tr>
+  <tr><td><span class="filename">skin.site/skin/favicon.png</span> (64 px), <span class="filename">favicon.ico</span>, <span class="filename">icon.ico</span></td><td>Symbol im Browser-Tab</td></tr>
+  <tr><td><span class="filename">skin.site/skin/apple-touch-icon.png</span> (180 px)</td><td>Symbol auf dem Startbildschirm von Mobilgeräten</td></tr>
+  <tr><td><span class="code">&lt;span class="site-title"&gt;</span> in den Seitenvorlagen <span class="filename">skin.site/skin/pt_*.html</span></td><td>Name des Portals in der Kopfzeile</td></tr>
+  <tr><td><span class="filename">skin.site/skin/copyright.html</span></td><td>Text in der Fußzeile</td></tr>
+</table>
+
+<p>
+  <span class="filename">new_instance.sh</span> setzt den Namen des Portals (Option <span class="code">--title</span>) in
+  Seitenvorlagen, Mail-Vorlagen und Startseite ein. Favicons erzeugt man z.B. aus einer SVG-Datei mit ImageMagick:
+</p>
+
+<div class="code">convert -background none -density 300 logo.svg -resize 64x64 favicon.png
+convert -background none -density 300 logo.svg -define icon:auto-resize=48,32,16 favicon.ico
+</div>
+
+<h3>Icons</h3>
+
+<p>
+  Die Seitenvorlagen und CSS-Dateien benutzen Icons aus <a href="https://lucide.dev">Lucide</a> (ISC-Lizenz) in
+  <span class="filename">skin.site/skin/icons/</span>, die Kacheln der Startseiten <span class="filename">tile-*.svg</span>.
+  Den ganzen Satz zeigt das Doc <span class="filename">material.icons</span> (Admin-Bereich → Icons); für eine neue
+  Kachel eine bestehende <span class="filename">tile-*.svg</span> kopieren und den Pfad des Icons austauschen.
+</p>
+
+<h3>Startseite und Texte</h3>
+
+<ul>
+  <li><span class="filename">site/index.html</span>: öffentliche Startseite mit Teasern und Kacheln
+      (<span class="code">&#35;[NavTile2 … -hideIfInaccessible true]#</span> blendet Kacheln aus, auf die der Besucher
+      keinen Zugriff hat).</li>
+  <li><span class="filename">site/impressum.html</span>, <span class="filename">datenschutz.html</span>,
+      <span class="filename">kontakt.html</span>: rechtliche Angaben und Kontakt.</li>
+  <li><span class="filename">site.mailtemplates/</span>: Mails des Portals (Willkommen, Passwort vergessen, Kontaktformular),
+      <a href="sending_mails.html">Mails versenden</a>.</li>
+  <li>Teaser auf der Startseite: Admin-Bereich → Teasers.</li>
+</ul>

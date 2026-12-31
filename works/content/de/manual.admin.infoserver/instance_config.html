@@ -15,17 +15,16 @@
 <h3>Format</h3>
 
 <p>
-  Die Datei verwendet Shell-Export-Syntax. Kommentare beginnen mit
+  Die Datei besteht aus Zeilen <span class="code">Name=Wert</span>. Kommentare beginnen mit
   <span class="code">#</span>, Leerzeilen werden ignoriert.
 </p>
 
 <div class="code">PWSalt=&lt;16 Hex-Zeichen, siehe „PWSalt erzeugen“&gt;
 ThisDomain=example.org
 AdminAccounts=2005000
-export PWSalt
-export ThisDomain
-export AdminAccounts
 </div>
+
+<p>Ältere Dateien enthalten zusätzlich <span class="code">export …</span>-Zeilen aus der Tcl-Zeit; sie schaden nicht.</p>
 
 
 <h3>Felder</h3>
@@ -50,7 +49,7 @@ export AdminAccounts
     <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd"><strong>ThisDomain</strong></td>
     <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">
       Öffentlicher Domainname des Servers (z.B. <span class="code">example.org</span>).
-      Wird für Cookie-Domain und Redirect-URLs verwendet.
+      Wird für das Session-Cookie und für absolute Links verwendet (Freigabelinks, Mails, iCal); muss mit der Domain im Browser übereinstimmen.
     </td>
   </tr>
   <tr>

@@ -12,86 +12,88 @@
 
 <h3>Konfigurationsdateien</h3>
 
-<table border="0" cellspacing="0" cellpadding="4" style="border-collapse:collapse;margin-bottom:1em">
-  <tr style="background:#f0f0f0">
-    <th style="text-align:left;padding:4px 12px 4px 4px;border-bottom:2px solid #ccc">Datei</th>
-    <th style="text-align:left;padding:4px 4px 4px 4px;border-bottom:2px solid #ccc">Inhalt</th>
-  </tr>
-  <tr>
-    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd">
-      <span class="filename">siteadmin/config/server.ini</span>
-    </td>
-    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">
-      Datenbankverbindung, SMTP, Tokens — <strong>enthält Passwörter, nicht in git</strong>
-    </td>
-  </tr>
-  <tr>
-    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd">
-      <span class="filename">siteadmin/config/docs.xml</span>
-    </td>
-    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">
-      Mapping URL-Pattern → Skin, Page-Template, Dokument-Typ
-    </td>
-  </tr>
-  <tr>
-    <td style="padding:3px 12px 3px 4px;border-bottom:1px solid #ddd">
-      <span class="filename">siteadmin/config/instance</span>
-    </td>
-    <td style="padding:3px 4px 3px 4px;border-bottom:1px solid #ddd">
-      Instanzname und Basis-Pfade (wird von <span class="code">config.js</span> gelesen)
-    </td>
-  </tr>
-  <tr>
-    <td style="padding:3px 12px 3px 4px">
-      <span class="filename">infoserver-node/server.js</span>
-    </td>
-    <td style="padding:3px 4px 3px 4px">
-      Fastify-Routen (fest codiert, nur bei neuen URL-Mustern ändern)
-    </td>
-  </tr>
+<table class="list">
+  <tr><th>Datei</th><th>Inhalt</th></tr>
+  <tr><td><span class="filename">siteadmin/config/instance</span></td><td><span class="code">PWSalt</span>, <span class="code">ThisDomain</span>,
+      <span class="code">AdminAccounts</span> (<a href="instance_config.html">Instanz-Konfiguration</a>) — <strong>geheim, nicht in git</strong></td></tr>
+  <tr><td><span class="filename">siteadmin/config/server.ini</span></td><td>Datenbank, Mailserver, Privilegien, Upload-Grenzen, Anmeldung —
+      <strong>enthält Passwörter, nicht in git</strong></td></tr>
+  <tr><td><span class="filename">siteadmin/config/server_secret</span></td><td>Schlüssel für signierte Bild-Links, Freigaben und WOPI; legt der Server
+      beim ersten Start an — <strong>geheim, nicht in git</strong></td></tr>
+  <tr><td><span class="filename">siteadmin/config/docs.xml</span></td><td>URL-Muster → Seitenvorlage und Skin</td></tr>
+  <tr><td><span class="filename">infoserver-node/instance.conf</span></td><td><span class="code">INSTANCE_DIR=…</span>: welche Instanz dieser Serverprozess bedient</td></tr>
+  <tr><td><span class="filename">modules.json</span> (Instanz)</td><td>Module und ihre Parameter für <span class="filename">deploy.sh</span></td></tr>
 </table>
+
+<p>
+  Die HTTP-Routen stehen im Code (<span class="filename">routes/*.js</span> in infoserver-base, Routen der Module in
+  <span class="filename">lib/routes/</span>); sie werden nicht konfiguriert.
+</p>
 
 
 <h3>server.ini</h3>
 
-<p>
-  Die wichtigsten Sektionen:
-</p>
-
-<div class="code">[Database]
+<div class="code">[PortalDatabase]
 host     = localhost
 port     = 5432
-database = infoserver
+db       = infoserver
 user     = infoserver
 password = <em>...</em>
 
 [MailServer]
-servers  = smtp.strato.de
+servers  = smtp.example.org
 ports    = 587
 username = <em>...</em>
 password = <em>...</em>
 from     = portal@#[Variable -id Host.Domain]#
 
+[Privileges]
+AdminAccounts = 2005000
+OwnerAccount  = 2005000
+
+[Upload]
+MaxImageMB = 50
+MaxVideoMB = 2048
+MaxOtherMB = 200
+
 [Auth]
-SuperPass = <em>on: Master-Passwort für jedes Konto, bei jedem Start zufällig in tmp/superpass (jede Anmeldung damit im Journal); fehlt die Zeile: aus. Kein fester Wert.</em>
-adminAccounts = <em>kommagetrennte Gruppen-IDs mit vollen Rechten</em></div>
+SuperPass    = on
+ServerSecret = <em>(optional, statt siteadmin/config/server_secret)</em></div>
+
+<table class="list">
+  <tr><th>Abschnitt / Schlüssel</th><th>Bedeutung</th></tr>
+  <tr><td><span class="code">[PortalDatabase]</span></td><td>Verbindung zur Datenbank der Instanz (Standard: localhost:5432, Datenbank und Benutzer <span class="code">infoserver</span>)</td></tr>
+  <tr><td><span class="code">[MailServer]</span></td><td>SMTP für ausgehende Mails (<a href="sending_mails.html">Mails versenden</a>); <span class="code">from</span> ist der Standard-Absender</td></tr>
+  <tr><td><span class="code">AdminAccounts</span></td><td>Gruppen mit vollen Rechten; ein Wert in <span class="filename">instance</span> hat Vorrang</td></tr>
+  <tr><td><span class="code">OwnerAccount</span></td><td>Gruppe, die als <span class="code">owner</span> neuer Seiten, Diskussionen, Protokolle usw. eingetragen wird</td></tr>
+  <tr><td><span class="code">[Upload]</span></td><td>Höchstgröße hochgeladener Dateien in MB je Art (Standardwerte wie oben)</td></tr>
+  <tr><td><span class="code">SuperPass = on</span></td><td>Master-Passwort für jedes Konto, bei jedem Start neu und zufällig in <span class="filename">tmp/superpass</span>; jede Anmeldung damit kommt ins Journal (<span class="code">superpass_login</span>) und ins Fehlerlog. Fehlt die Zeile, ist es aus und <span class="filename">tmp/superpass</span> wird gelöscht. Ein fester Wert gilt nicht.</td></tr>
+  <tr><td><span class="code">ServerSecret</span></td><td>nur, wenn der Schlüssel nicht in <span class="filename">siteadmin/config/server_secret</span> stehen soll (mindestens 32 Zeichen). Ein neuer Schlüssel macht Freigabelinks ungültig, bis <span class="filename">tools/rekey_shares.js</span> sie neu verschlüsselt hat.</td></tr>
+</table>
+
+<p>
+  Beim Start schreibt der Server außerdem ein zufälliges Token nach <span class="filename">tmp/noauth</span>, mit dem der
+  Crawler Seiten ohne Anmeldung lesen darf (<a href="search.html">Volltextsuche</a>).
+</p>
 
 
 <h3>docs.xml</h3>
 
 <p>
-  Steuert, welches Skin und Page-Template für einen Dokumentenpfad verwendet wird.
-  Einträge gelten für Pfadmuster der Form <span class="code">works/de/&lt;docdir&gt;</span>:
+  Ordnet URL-Mustern (reguläre Ausdrücke über den Pfad ab <span class="code">coop/</span>) eine Seitenvorlage und einen
+  Skin zu. Der erste passende Eintrag gilt; spezielle Muster stehen deshalb vor allgemeinen:
 </p>
 
-<div class="code">&lt;doc path="works/de/mein.dokument"
-     skin="skin.site"
-     pagetemplate="pt_wiki_1.html"
-     doctype="page" /&gt;</div>
+<div class="code">&lt;doc suffix="coop/[^/]+/[^/]+/wikipage/[^/]+/[^/]+\.html"
+     processor="ct_wikipage.tcl" skin="skin.site" pagetemplate="pt_wiki_1.html"&gt;Wiki Page&lt;/doc&gt;</div>
+
+<p>
+  Das Attribut <span class="code">processor</span> ist ein Überbleibsel der Tcl-Version und wird nicht ausgewertet.
+</p>
 
 <p>
   Priorität: URL-Parameter → <span class="code">is_docs</span>-Eintrag →
-  <span class="code">docs.xml</span>-Eintrag → Defaults aus <span class="code">config.js</span>.
+  <span class="code">docs.xml</span>-Eintrag → Standard (<span class="code">pt_wiki_1</span>, <span class="code">skin.site</span>).
 </p>
 
 <div class="info">

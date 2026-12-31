@@ -1,0 +1,65 @@
+<h2>Der Admin-Bereich</h2>
+
+<p>
+  Der Admin-Bereich (<span class="filename">portal.admin.index</span>, Kachel „Admin-Bereich“ auf der Startseite) fasst die
+  Verwaltungsseiten zusammen. Sie liegen in infoserver-base und sind in jeder Instanz per Symlink eingebunden; nur
+  <span class="filename">portal.admin.index</span> selbst ist eine Kopie, damit eine Instanz eigene Kacheln ergänzen kann.
+  Zugang haben die Portal-Admins (Gruppe 2005000); einzelne Funktionen verlangen zusätzlich ein Privileg
+  (<a href="privileges_permissions.html">Berechtigungen und Privilegien</a>).
+</p>
+
+<h3>Server</h3>
+<table class="list">
+  <tr><th>Seite</th><th>Aufgabe</th></tr>
+  <tr><td>Dashboard (<span class="filename">portal.admin.dashboard</span>)</td><td>Zustand des Servers: Laufzeit, Speicher, Datenbank, Dienste</td></tr>
+  <tr><td>NX-Shares einrichten (<span class="filename">portal.admin.nc-shares</span>)</td><td>Nextcloud-Freigaben als Cloud-Ordner von Seiten (<a href="nc_shares_admin.html">NX-Shares</a>)</td></tr>
+</table>
+
+<h3>Seiten</h3>
+<table class="list">
+  <tr><th>Seite</th><th>Aufgabe</th></tr>
+  <tr><td>Seiten bearbeiten (<span class="filename">portal.admin.pagesadmin</span>)</td><td>alle Docs als Baum: Rechte, Titel, Seitenvorlage, Löschen</td></tr>
+  <tr><td>Neue Seite anlegen (<span class="filename">portal.admin.pages</span>)</td><td>neues Doc nach Dokumenttyp (<a href="howto_new_page.html">Neue Seite anlegen</a>)</td></tr>
+  <tr><td>Bücher bearbeiten (<span class="filename">portal.admin.books</span>)</td><td>Kapitel von Büchern ordnen (<a href="books.html">Bücher</a>)</td></tr>
+  <tr><td>Lokale Kopien (<span class="filename">portal.admin.localcopies</span>)</td><td>Docs, die die Instanz statt eines Symlinks als Kopie aus infoserver-base hat; Vergleich mit der Base</td></tr>
+  <tr><td>Docpaths, Doctypes (<span class="filename">portal.admin.docpaths</span>, <span class="filename">portal.admin.doctypes</span>)</td><td>Ablageorte und Dokumenttypen mit ihren Standardrechten für neue Seiten</td></tr>
+</table>
+
+<h3>Konfiguration</h3>
+<table class="list">
+  <tr><th>Seite</th><th>Aufgabe</th></tr>
+  <tr><td>Server-Konfiguration (<span class="filename">portal.admin.config</span>)</td><td>Laufzeit-Einstellungen in <span class="code">is_config</span>, ohne Neustart wirksam (<a href="configuration.html">Konfiguration (Referenz)</a>)</td></tr>
+  <tr><td>Tags anlegen (<span class="filename">portal.admin.tags</span>)</td><td>Schlagworte und ihre Kategorien</td></tr>
+  <tr><td>Symbole (<span class="filename">portal.admin.symbols</span>)</td><td>Auswahllisten (z.B. Kontaktarten, Aufgabenstatus)</td></tr>
+  <tr><td>Privilegien (<span class="filename">portal.admin.privileges</span>)</td><td>verfügbare Privilegien und ihre Beschreibung</td></tr>
+  <tr><td>Prozessor-Privilegien (<span class="filename">portal.admin.processors</span>)</td><td>welches Privileg ein Prozessor verlangt (<span class="code">is_processors.needpriv</span>)</td></tr>
+  <tr><td>Prozessor-Katalog (<span class="filename">portal.admin.procdocs</span>)</td><td>alle Prozessoren mit Beschreibung, Argumenten und Beispiel</td></tr>
+  <tr><td>Texte (<span class="filename">portal.admin.texts</span>)</td><td>Texte und Übersetzungen der Oberfläche (<span class="code">is_texts</span>)</td></tr>
+  <tr><td>Länder (<span class="filename">portal.admin.countries</span>)</td><td>Länderliste für Adressen</td></tr>
+  <tr><td>Mail-Vorlagen, PDF-Vorlagen (<span class="filename">portal.admin.mailtemplates</span>, <span class="filename">portal.admin.pdftemplates</span>)</td><td>Vorlagen in <span class="filename">site.mailtemplates</span> und <span class="filename">site.pdftemplates</span> bearbeiten</td></tr>
+</table>
+
+<h3>Inhalte</h3>
+<table class="list">
+  <tr><th>Seite</th><th>Aufgabe</th></tr>
+  <tr><td>Teasers (<span class="filename">portal.admin.teasers</span>)</td><td>Hinweise auf der Startseite</td></tr>
+  <tr><td>Sidekicks (<span class="filename">portal.admin.sidekicks</span>)</td><td>kurze Hilfetexte zu einzelnen Seiten</td></tr>
+  <tr><td>Icons (<span class="filename">material.icons</span>)</td><td>alle verfügbaren Icons (<a href="customizing_and_branding.html">Erscheinungsbild anpassen</a>)</td></tr>
+</table>
+
+<h3>Portal: Personen, Benutzer, Gruppen</h3>
+<table class="list">
+  <tr><th>Seite</th><th>Aufgabe</th></tr>
+  <tr><td>Personen-Verwaltung (<span class="filename">portal.admin.persons</span>, <span class="filename">.edit</span>)</td><td>Personen (Kontakte); eine Person kann ein Benutzerkonto haben</td></tr>
+  <tr><td>Personen auswählen, Mail an Auswahl (<span class="filename">portal.admin.persons.select</span>, <span class="filename">.mailto</span>)</td><td>Personen filtern und als Liste oder Mail-Empfänger übernehmen (<a href="person_select.html">Personenauswahl</a>)</td></tr>
+  <tr><td>Organisations-Verwaltung (<span class="filename">portal.admin.ou</span>, <span class="filename">.edit</span>)</td><td>Organisationen und ihre Personen</td></tr>
+  <tr><td>Benutzer-Verwaltung (<span class="filename">portal.admin.users</span>, <span class="filename">.edit</span>)</td><td>Konten: Login, Passwort, Privilegien, Gruppen, Benutzerseite</td></tr>
+  <tr><td>Mailinglisten (<span class="filename">portal.admin.mailings</span>)</td><td>Verteiler für eingehende Mails (<a href="mailer_setup.html">Mailer</a>)</td></tr>
+  <tr><td>Benutzergruppen, PeerGroups (<span class="filename">portal.admin.usergroups</span>, <span class="filename">portal.admin.peergroups</span>)</td><td>Arbeitsgruppen und Interessengruppen mit Mitgliedern und Privilegien (<a href="groups_and_peergroups.html">Groups und Peergroups</a>)</td></tr>
+</table>
+
+<p>
+  Die Tabellen für Personen, Benutzer und Gruppen zeigen nur Konten mit dem Privileg <span class="code">group_admin</span> etwas an.
+  Module bringen eigene Verwaltungsseiten mit (z.B. Buchhaltung, Mitglieder), die eine Instanz als Kachel in ihre Kopie von
+  <span class="filename">portal.admin.index</span> aufnimmt.
+</p>

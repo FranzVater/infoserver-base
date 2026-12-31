@@ -1,24 +1,20 @@
-<h2>"Public" Content</h2>
+<h2>Statische Dateien unter /public</h2>
 
 <p>
-  Einige Komponenten, z.B. JavaScript-Scripte, können von Apache selbst ausgeliefert
-  werden. Das ist performanter weil sonst jedes Script durch das Template-System
-  des InfoServer laufen.
+  JavaScript-Bibliotheken, Bilder und Schriften liefert Apache direkt aus, ohne infoserver-node; das ist schneller,
+  weil sie nicht durch das Template-System laufen. Sie liegen in <span class="filename">works/public/</span> der Instanz,
+  dessen Unterordner Symlinks sind: auf <span class="filename">infoserver-base/works/public/</span> (z.B.
+  <span class="filename">js/jquery</span>, <span class="filename">images</span>, <span class="filename">fonts</span>) und
+  auf <span class="filename">infoserver-node/node_modules/tinymce</span>. <span class="filename">new_instance.sh</span>
+  legt sie an.
 </p>
+
+<p>Apache bindet den Ordner mit einem Alias ein (<a href="apache_config_ssl.html">Apache-Konfiguration</a>):</p>
+
+<div class="code">Alias /public /home/#[Variable -id InfoServer.User]#/#[Variable -id InfoServer.Name]#/works/public
+</div>
 
 <p>
-  Aus Gründen der Kompatibilität liegen diese Contents zunächst im Ordner <span class="filename">works/public</span> und
-  werden dort von Installationen ohne Reverse-Proxy verwendet.
+  infoserver-node selbst liefert <span class="filename">/public</span> nicht aus; ohne Apache (oder einen anderen
+  Webserver davor) fehlen deshalb Skripte und Bilder.
 </p>
-
-<p>
-  Kommt der Apache2 Webserver als Reverse-Proxy zum Einsatz kann man diesen Ordner folgendermaßen verlinken:
-</p>
-
-<div class="code">ln -s /home/portal/#[Variable -id InfoServer.Name]#/works/public /home/portal/www/public</div>
-
-<p>
-  Die Apache-Konfigurationsdatei ist entsprechend konfiguriert.
-</p>
-
-

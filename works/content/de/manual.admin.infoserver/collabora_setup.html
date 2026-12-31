@@ -466,7 +466,7 @@ curl -sk https://<i>hostname</i>/hosting/discovery | head -c 200</div>
     <td>
       Python 3 nicht vorhanden oder <span class="filename">embedOdfImages.py</span>
       nicht erreichbar. Log prüfen:
-      <span class="code">journalctl -u infoserver-node -n 50</span>
+      <span class="code">tail -n 50 log/instance.&lt;name&gt;_err   # im Instanzverzeichnis</span>
     </td>
   </tr>
   <tr>

@@ -11,14 +11,17 @@ Aufbau des Servers
   manual.admin.infoserver/mail_setup_simple.html | Einfacher Mailempfänger
   manual.admin.infoserver/postgresql_setup.html | PostgreSQL installieren
   manual.admin.infoserver/web_static_setup.html | Statische Seiten einrichten
-  manual.admin.infoserver/apache_setup.html | Apache 2.4 Setup
-  manual.admin.infoserver/apache_config_ssl.html | Apache SSL Konfiguration
+  manual.admin.infoserver/apache_setup.html | Apache einrichten
+  manual.admin.infoserver/apache_config_ssl.html | Apache-Konfiguration
   manual.admin.infoserver/ssl_setup.html | SSL Setup
   manual.admin.infoserver/certificate_strato.html | SSL Zertifikate von Strato
   manual.admin.infoserver/localhost_certificates.html | SSL-Zertifikat für localhost
   manual.admin.infoserver/nodejs_setup.html | Komponenten-Installation (Node.js)
   manual.admin.infoserver/infoserver_setup.html | InfoServer Setup
   manual.admin.infoserver/instance_config.html | Instanz-Konfiguration (instance)
+  manual.admin.infoserver/customizing_and_branding.html | Erscheinungsbild anpassen
+  manual.admin.infoserver/admin_area.html | Der Admin-Bereich
+  manual.admin.infoserver/tools.html | Werkzeuge
   manual.admin.infoserver/instance_update.html | Instanz aktualisieren
   manual.admin.infoserver/public_content.html | Public Content
   manual.admin.infoserver/mail_sending.html | Mails versenden
@@ -28,7 +31,7 @@ Aufbau des Servers
   manual.admin.infoserver/photocloud_setup.html | PhotoCloud Setup
   manual.admin.infoserver/caldav_fetch_setup.html | CalDAV Fetch einrichten
   manual.admin.infoserver/nc_sync_config.html | Nextcloud-Sync-Script (nc_sync.sh)
-  manual.admin.infoserver/overlay_filesystem.html | Overlay-Filesystem Setup
+  manual.admin.infoserver/overlay_filesystem.html | Aufbau: Base, Server, Vorlage und Instanz
   manual.admin.infoserver/server_hardening.html | Die Sicherheit erhöhen
   manual.admin.infoserver/git_setup.html | Git und GitHub
   manual.admin.infoserver/works_versionierung.html | Versionierung der Inhalte (works)
@@ -79,12 +82,6 @@ Features
   manual.admin.infoserver/books.html | Feature: Bücher
   manual.admin.infoserver/comlogs_admin.html | Feature: Kommunikationsprotokolle (Admin)
   manual.admin.infoserver/comlogs_user.html | Feature: Kommunikationsprotokolle (Benutzer)
-Smarthome
-  manual.admin.mqtt_mosquitto/mqtt_mosquitto_setup.html | MQTT-Mosquitto Setup
-  manual.admin.tcl_mqtt_logger/tcl_mqtt_logger_setup.html | TCL-MQTT-Logger Setup
-  manual.admin.mqtt_mosquitto/mqtt_solar_use.html | MQTT-Balkonkraftwerk
-Bibliotheken
-Debugging
 Hintergrund-Informationen
   manual.admin.infoserver/ratelimit.html | Rate-Limiting für öffentliche Formulare
   manual.admin.infoserver/sending_mails.html | Mails versenden (intern)

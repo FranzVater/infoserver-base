@@ -185,7 +185,7 @@
   Die Beleg-Ordner selbst sind nicht durchsuchbar (<span class="code">searchable = false</span>).
   Belege kommen aus <span class="code">bb_documents</span> und erhalten als <span class="code">doc_path</span>
   das Doc der Belegliste, also das Doc, dessen <span class="filename">_wiki.html</span>
-  <span class="code">&#35;[BelegListeZentral]#</span> enthält (coop.zfs: <span class="filename">zfs.verwaltung.belegerfassung</span>).
+  <span class="code">&#35;[BelegListeZentral]#</span> enthält (z.B. die Belegerfassung der Buchhaltung).
   Ein Beleg wird damit von allen gefunden, die die Belegliste lesen dürfen.
 </p>
 
@@ -236,7 +236,7 @@
 </p>
 
 <div class="code">&lt;form class="search-form"
-      action="#[URLBase]#/works/de/wikipage/portal.suche/_wiki.html"
+      action="&#35;[URLBase]#/works/de/wikipage/portal.suche/_wiki.html"
       method="get"&gt;
   &lt;input type="text" name="q"&gt;
 &lt;/form&gt;</div>

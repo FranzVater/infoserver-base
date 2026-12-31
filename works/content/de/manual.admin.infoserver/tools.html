@@ -1,0 +1,41 @@
+<h2>Werkzeuge</h2>
+
+<p>
+  Wartungs- und Einrichtungsskripte. Die Node-Skripte laufen als Portal-Benutzer aus
+  <span class="filename">infoserver-node</span>, damit sie <span class="filename">instance.conf</span> und
+  <span class="filename">node_modules</span> finden:
+</p>
+
+<div class="code">cd /home/#[Variable -id InfoServer.User]#/infoserver-node
+node --preserve-symlinks ../infoserver-base/tools/<em>skript</em>.js [Optionen]
+</div>
+
+<p>Die Shell- und Python-Skripte unter <span class="filename">schema/</span> laufen aus dem Instanzverzeichnis.</p>
+
+<h3>infoserver-base/tools</h3>
+<table class="list">
+  <tr><th>Skript</th><th>Aufgabe</th></tr>
+  <tr><td><span class="filename">crawler.js</span></td><td>Volltextindex für die Suche füllen; als systemd-Timer alle 30 Minuten (<a href="search.html">Volltextsuche</a>)</td></tr>
+  <tr><td><span class="filename">caldav_fetch.js</span></td><td>CalDAV-Kalender als ICS-Dateien holen (<a href="caldav_fetch_setup.html">CalDAV-Import</a>)</td></tr>
+  <tr><td><span class="filename">orphan_docs.js</span></td><td>Bericht über Docs, die nirgends erscheinen können: ohne Link, Ordner ohne <span class="code">is_docs</span>-Eintrag oder umgekehrt (nur lesend)</td></tr>
+  <tr><td><span class="filename">photostock_refresh_meta.js</span></td><td><span class="filename">.meta</span>-Dateien eines Fotobestands anlegen bzw. erneuern</td></tr>
+  <tr><td><span class="filename">rekey_shares.js</span></td><td>gespeicherte Freigabelinks mit dem Server-Secret neu verschlüsseln (<a href="instance_config.html">Instanz-Konfiguration</a>); <span class="code">--dry-run</span> zeigt nur an</td></tr>
+  <tr><td><span class="filename">books_to_toc.js</span></td><td>einmalig: Buchstruktur aus den alten Tabellen nach <span class="filename">_toc.txt</span> übertragen</td></tr>
+  <tr><td><span class="filename">gen_funktionsuebersicht.py</span></td><td>die Seite <a href="funktionsuebersicht.html">Funktionsübersicht</a> aus Code und Datenbank neu erzeugen (aus dem Instanzverzeichnis)</td></tr>
+</table>
+
+<h3>infoserver-base/schema</h3>
+<table class="list">
+  <tr><th>Skript</th><th>Aufgabe</th></tr>
+  <tr><td><span class="filename">migrate.sh</span></td><td>ausstehende Migrationen von base und Modulen anwenden (<span class="code">--dry-run</span>)</td></tr>
+  <tr><td><span class="filename">create_admin.sh</span></td><td>Admin-Konto anlegen (Mitglied der Portal-Admins)</td></tr>
+  <tr><td><span class="filename">check_schema.sh</span></td><td>Datenbank der Instanz mit <span class="filename">base.sql</span> vergleichen</td></tr>
+  <tr><td><span class="filename">dump_base.sh</span>, <span class="filename">dump_seed.py</span></td><td>für Entwickler: <span class="filename">base.sql</span> und <span class="filename">seed.sql</span> aus einer Datenbank neu erzeugen</td></tr>
+</table>
+
+<h3>infoserver-instance-template</h3>
+<table class="list">
+  <tr><th>Skript</th><th>Aufgabe</th></tr>
+  <tr><td><span class="filename">new_instance.sh</span></td><td>neue Instanz mit Datenbank und Admin-Konto anlegen (<a href="infoserver_setup.html">InfoServer einrichten</a>)</td></tr>
+  <tr><td><span class="filename">tools/create_examples.js</span></td><td>Beispielgruppe, Diskussion, Protokoll und Comlog anlegen (ruft <span class="filename">new_instance.sh</span> auf)</td></tr>
+</table>

@@ -1,182 +1,93 @@
-<h2>Instanz-Trennung: Base-Layer und App-Layer</h2>
+<h2>Aufbau: Base, Server, Vorlage und Instanz</h2>
 
 <p>
-   Teile des Infoservers sind für alle Anwendungen und Instanzen gleich, andere sind
-   instanzspezifisch. Beide werden getrennt gepflegt, damit Basiskomponenten nicht parallel in
-   mehreren Instanzen gewartet werden müssen und instanzspezifische Inhalte sich nicht
-   in andere Instanzen verirren.
+  Teile des Infoservers sind für alle Instanzen gleich, andere gehören nur einer Instanz. Beide werden getrennt
+  gepflegt, damit gemeinsame Teile nicht in jeder Instanz einzeln gewartet werden müssen und Inhalte einer Instanz
+  nicht in andere geraten. Unter <span class="filename">/home/#[Variable -id InfoServer.User]#</span> liegen
+  nebeneinander:
 </p>
 
-<p>
-   Unter <span class="filename">/home/portal</span> existieren deshalb drei Verzeichnisse:
-</p>
+<table class="list">
+  <tr><th>Verzeichnis</th><th>Inhalt</th><th>Repo</th></tr>
+  <tr><td><span class="filename">infoserver-base</span></td><td>Code und alles, was Instanzen teilen</td><td>öffentlich</td></tr>
+  <tr><td><span class="filename">infoserver-node</span></td><td>HTTP-Server und npm-Abhängigkeiten</td><td>öffentlich</td></tr>
+  <tr><td><span class="filename">infoserver-instance-template</span></td><td>Vorlage für neue Instanzen (<a href="infoserver_setup.html">InfoServer einrichten</a>)</td><td>öffentlich</td></tr>
+  <tr><td><span class="filename">infoserver-mod-*</span></td><td>Module (<a href="mod_concept.html">Modul-Konzept</a>)</td><td>je Modul</td></tr>
+  <tr><td><span class="filename">#[Variable -id InfoServer.Name]#</span></td><td>diese Instanz: Inhalte, Skin, Konfiguration, Logs</td><td>eigenes, privates Repo</td></tr>
+</table>
 
-<ul>
-   <li><strong>infoserver-base</strong> — gemeinsame Bibliotheken und Prozessoren für alle Instanzen</li>
-   <li><strong>infoserver-node</strong> — der Node.js-Anwendungsserver (instanzunabhängig)</li>
-   <li><strong>#[Variable -id InfoServer.Name]#</strong> — instanzspezifische Konfiguration und Inhalte</li>
-</ul>
 
+<h3>infoserver-base</h3>
 
-<h2>Verzeichnisstruktur</h2>
-
-<h5>Base-Layer (infoserver-base)</h5>
-
-<p>Alles was wiederverwendbar und generisch ist:</p>
-
-<div class="code">
-lib/                     # JS-Bibliotheken (db, session, config, formHelper, texts …)
-processors/              # generische JS-Prozessoren
-ct/                      # Content-Templates (wikipage, sitepage)
-works/content/de/
-  skin.site/             # Standard-Skin und Page-Templates
-  manual.admin.*/        # Handbuchseiten
-  portal.admin.*/        # generische Admin-Oberflächen
-package.json
-Doxyfile                 # Doxygen-Konfiguration
+<div class="code">lib/                     # Bibliotheken (db, session, config, expand, formHelper, texts …)
+lib/ajax/                # AJAX-Handler (Protokolle, Diskussionen, Comlogs, Vorgänge …)
+processors/              # Prozessoren, je eine Datei
+routes/                  # HTTP-Routen von infoserver-node
+ct/                      # Content-Types (wikipage, sitepage)
+works/content/de/        # geteilte Docs: portal.admin.*, Handbücher, material.icons, skin.multishow …
+works/public/            # JavaScript-Bibliotheken, Bilder, Schriften
+schema/                  # base.sql, seed.sql, migrations/, migrate.sh, create_admin.sh
+tools/                   # Crawler, CalDAV-Import, Wartungsskripte
+test/                    # Unit-Tests (npm test)
 </div>
 
-<h5>Node.js-Server (infoserver-node)</h5>
+<h3>infoserver-node</h3>
 
-<p>
-   Der Anwendungsserver liegt separat. Er bindet <span class="filename">infoserver-base</span>
-   über Symlinks ein — eigene Kopien gibt es nicht:
-</p>
+<p>Der Server enthält nur den Einstieg und die npm-Pakete; der Code kommt per Symlink aus infoserver-base:</p>
 
-<div class="code">
-server.js                # Haupt-HTTP-Server
-lib        ->  ../infoserver-base/lib          # Symlink
-processors ->  ../infoserver-base/processors   # Symlink
-ct         ->  ../infoserver-base/ct           # Symlink
-skin/                    # Skin-Dateien (instanzunabhängig)
-instance.conf            # zeigt auf INSTANCE_DIR
-</div>
-
-<h5>App-Layer (#[Variable -id InfoServer.Name]#)</h5>
-
-<p>Spezifische Konfiguration und Inhalte dieser Instanz:</p>
-
-<div class="code">
-siteadmin/
-  config/
-    server.ini           # DB-Zugangsdaten, Mail-Config → NICHT in Base!
-    docs.xml             # Dokument-Typen dieser Instanz
-    instance             # Instanz-Parameter (PWSalt, AdminAccounts, ThisDomain)
-    nc_sync.sh           # rclone-Sync-Script für Nextcloud-Shares
-    photostock.ini       # Photostock-Konfiguration
-  processors/            # instanzspezifische Prozessoren
-  ajax/                  # instanzspezifische AJAX-Handler
-  custom_templates/      # instanzspezifische HTML-Vorlagen
-  tools/                 # Hilfswerkzeuge
-works/                   # Content-Seiten, instanzspezifische Skins
-devel  ->  ../infoserver-base/devel            # Symlink
-log/                     # Laufzeit-Logs
-tmp/                     # temporäre Dateien
-</div>
-
-
-<h2>Ansatz 1: Symlinks (aktuelle Praxis)</h2>
-
-<p>
-   Gemeinsam genutzte Verzeichnisse aus <span class="filename">infoserver-base</span> werden
-   als Symlinks in den Instanz-Ordner und in <span class="filename">infoserver-node</span>
-   eingebunden. Alle übrigen Verzeichnisse sind instanzspezifisch:
-</p>
-
-<div class="code">
-# infoserver-node bindet Base-Komponenten ein:
-ln -s ../infoserver-base/lib        /home/portal/infoserver-node/lib
-ln -s ../infoserver-base/processors /home/portal/infoserver-node/processors
-ln -s ../infoserver-base/ct         /home/portal/infoserver-node/ct
-
-# Die Instanz bindet devel ein:
-ln -s ../infoserver-base/devel      /home/portal/#[Variable -id InfoServer.Name]#/devel
+<div class="code">server.js                # Einstieg: Fastify, Routen, Start
+mailer-router.js         # eingehende Mails (<a href="mailer_setup.html">Mailer</a>)
+lib        -> ../infoserver-base/lib
+processors -> ../infoserver-base/processors
+routes     -> ../infoserver-base/routes
+ct         -> ../infoserver-base/ct
+node_modules/            # npm install (u.a. TinyMCE)
+instance.conf            # INSTANCE_DIR=… (nicht in Git)
 </div>
 
 <p>
-   Schreibzugriffe landen immer direkt im richtigen Verzeichnis — symlinked oder nicht.
-   Git-Repositories sind pro Layer getrennt möglich.
+  Der Server läuft deshalb immer mit <span class="code">node --preserve-symlinks</span>: Modul-Dateien, die per
+  Symlink in infoserver-base liegen, finden so <span class="filename">../lib/…</span> in infoserver-base und
+  <span class="filename">node_modules</span> in infoserver-node.
+</p>
+
+<h3>Instanz (#[Variable -id InfoServer.Name]#)</h3>
+
+<div class="code">siteadmin/config/
+  instance               # PWSalt, ThisDomain, AdminAccounts (geheim, nicht in Git)
+  server.ini             # Datenbank, Mailserver, [Auth] (geheim, nicht in Git)
+  server_secret          # Schlüssel für signierte Links (legt der Server an, nicht in Git)
+  docs.xml               # URL-Muster → Seitenvorlage und Skin
+works/content/de/        # Seiten und Skins der Instanz (Kopien) und Symlinks auf geteilte Docs
+works/public/            # Symlinks auf infoserver-base/works/public/* und node_modules/tinymce
+modules.json             # Module und ihre Parameter (deploy.sh)
+log/                     # instance.&lt;name&gt;_msg und _err
+tmp/
+</div>
+
+
+<h2>Wie die Teile zusammenkommen</h2>
+
+<p>
+  Der Server liest Seiten und Skins <strong>nur</strong> aus <span class="filename">works/content/</span> der Instanz;
+  es gibt keinen Rückgriff auf infoserver-base. Docs, die alle Instanzen gemeinsam nutzen (Verwaltungsseiten
+  <span class="filename">portal.admin.*</span>, Handbücher, <span class="filename">material.icons</span>), sind in der
+  Instanz Symlinks auf infoserver-base; Änderungen in base wirken dort sofort. Seiten und Skins, die die Instanz
+  anpasst (<span class="filename">site</span>, <span class="filename">skin.site</span>, Startseiten), sind Kopien aus der
+  Vorlage und gehören der Instanz.
+</p>
+
+<div class="code"># geteiltes Doc einbinden (aus works/content/de der Instanz)
+ln -s ../../../../infoserver-base/works/content/de/portal.admin.books portal.admin.books
+</div>
+
+<p>
+  Module verlinken ihre Prozessoren, Bibliotheken und Routen mit ihrem <span class="filename">install.sh</span> in
+  infoserver-base (die Links stehen dort in <span class="filename">.gitignore</span>) und kopieren ihre Seiten in die
+  Instanz.
 </p>
 
 <div class="info">
-   Vorteil: einfach, kein Kernelmodul erforderlich, leicht verständlich.<br>
-   Nachteil: Verzeichnisse mit gleichem Namen in Base und Instanz können sich nicht
-   transparent überlagern — eine Datei aus dem Base-Layer kann durch eine Kopie
-   in der Instanz überschrieben werden, aber nicht per automatischer Zusammenführung.
-</div>
-
-
-<h2>Ansatz 2: OverlayFS (Kernel-Overlay)</h2>
-
-<div class="info">Das Linux Overlay-System wird hier nicht verwendet. Die folgende Dokumentation ist historisch.</div>
-
-<p>
-   Alternativ kann das Linux-Overlay-Filesystem verwendet werden. Hierbei wird der
-   instanzspezifische Layer (<em>upperdir</em>) transparent über den Base-Layer
-   (<em>lowerdir</em>) gemounted. Der Mount-Point zeigt die zusammengeführte Sicht.
-</p>
-
-<p>Benötigt werden 4 Verzeichnisse:</p>
-
-<div class="code">
-cd /home/portal
-mkdir -p infoserver-base
-mkdir -p infoserver-overlay-#[Variable -id InfoServer.Name]#
-mkdir -p #[Variable -id InfoServer.Name]#          # Mount-Point (zusammengeführte Sicht)
-mkdir -p #[Variable -id InfoServer.Name]#-work     # Kernel-internes Arbeitsverzeichnis
-chown portal:www-data *
-</div>
-
-<p>
-   <span class="filename">#[Variable -id InfoServer.Name]#-work</span> muss auf demselben
-   Dateisystem wie <span class="filename">#[Variable -id InfoServer.Name]#</span> liegen
-   und darf nicht anderweitig verwendet werden.
-</p>
-
-<p>
-   Die systemd-Mount-Unit wird unter
-   <span class="filename">/etc/systemd/system/home-portal-#[Variable -id InfoServer.Name]#.mount</span>
-   angelegt:
-</p>
-
-<div class="code">[Unit]
-Description=Infoserver Overlay Mount #[Variable -id InfoServer.Name]#
-After=local-fs.target
-RequiresMountsFor=/home/portal/infoserver-base /home/portal/infoserver-overlay-#[Variable -id InfoServer.Name]# /home/portal/#[Variable -id InfoServer.Name]#-work
-
-[Mount]
-What=overlay
-Where=/home/portal/#[Variable -id InfoServer.Name]#
-Type=overlay
-Options=lowerdir=/home/portal/infoserver-base,upperdir=/home/portal/infoserver-overlay-#[Variable -id InfoServer.Name]#,workdir=/home/portal/#[Variable -id InfoServer.Name]#-work
-
-[Install]
-WantedBy=multi-user.target
-</div>
-
-<p>Mount aktivieren und starten:</p>
-
-<div class="code">systemctl daemon-reload
-systemctl enable --now home-portal-#[Variable -id InfoServer.Name]#.mount
-</div>
-
-<p>Verhalten des OverlayFS:</p>
-<ul>
-   <li>Lesezugriffe auf den Mount-Point: zuerst Overlay-Layer, dann Base-Layer</li>
-   <li>Schreibzugriffe auf den Mount-Point landen immer im Overlay-Layer (<em>upperdir</em>)</li>
-   <li>Base- und Overlay-Layer sind weiterhin direkt lesbar</li>
-   <li>Git-Repositories sind pro Layer getrennt möglich</li>
-</ul>
-
-<div class="info">
-   Wenn auf den Base-Layer (<span class="filename">infoserver-base</span>) direkt geschrieben
-   wird (z.B. durch <span class="cmd">git pull</span>), werden diese Änderungen am Mount-Point
-   erst sichtbar, wenn das Overlay neu gemounted wird. Dafür muss der Server zuvor angehalten
-   werden:
-</div>
-
-<div class="code">sudo systemctl stop infoserver-node
-sudo umount /home/portal/#[Variable -id InfoServer.Name]#
-sudo systemctl start home-portal-#[Variable -id InfoServer.Name]#.mount
-sudo systemctl start infoserver-node
+  Früher wurde die Instanz mit OverlayFS über infoserver-base gelegt. Das ist abgelöst: Ein Verzeichnis
+  <span class="filename">infoserver-overlay-…</span> oder eine Mount-Unit für die Instanz wird nicht mehr gebraucht.
 </div>

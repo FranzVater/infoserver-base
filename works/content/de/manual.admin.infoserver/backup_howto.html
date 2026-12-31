@@ -1,6 +1,6 @@
 <h2>Server Backup</h2>
 
-<p>In neueren Verträgen (KVM) bietet Strato keinen automatischen Backup mehr an.
+<p>Viele Anbieter virtueller Server sichern nicht automatisch (z.B. Strato bei KVM-Verträgen), Snapshots sind kein Ersatz für eine Sicherung außerhalb des Servers.
 Eine Backup-Lösung muss also komplett selbst realisiert werden.
 Eine Neuinstallation (Restore) erfordert immer eine externe Sicherung.
 </p>
@@ -90,4 +90,30 @@ Eine Neuinstallation (Restore) erfordert immer eine externe Sicherung.
 
 <p>
    Der Datenbestand des Backup-Systems kann wiederum auf externen Datenträgern gesichert werden.
+</p>
+
+
+<h3>Was gesichert werden muss</h3>
+
+<table class="list">
+  <tr><th>Was</th><th>Wie</th><th>Warum</th></tr>
+  <tr><td>Datenbank der Instanz</td><td><span class="code">pg_dump -Fc</span> (vor dem rsync, z.B. vom Backup-Rechner per SSH)</td>
+      <td>alle Konten, Rechte, Protokolle, Diskussionen, Termine, Buchhaltung …</td></tr>
+  <tr><td>Instanzverzeichnis</td><td>ganz, mit <span class="code">rsync -a</span> (Symlinks bleiben Symlinks)</td>
+      <td>Seiten, hochgeladene Dateien, Skin, Konfiguration</td></tr>
+  <tr><td><span class="filename">siteadmin/config/instance</span></td><td>mit dem Instanzverzeichnis, zusätzlich getrennt und sicher aufbewahren</td>
+      <td>enthält den <span class="code">PWSalt</span>: ohne ihn passt kein gespeichertes Passwort mehr</td></tr>
+  <tr><td><span class="filename">siteadmin/config/server.ini</span>, <span class="filename">server_secret</span></td><td>mit dem Instanzverzeichnis</td>
+      <td>Zugangsdaten; ohne <span class="filename">server_secret</span> werden Freigabelinks und signierte Bild-Links ungültig</td></tr>
+  <tr><td>Cloud-Ordner außerhalb der Instanz</td><td>die Ziele der Symlinks unter <span class="filename">works/content/de/*/cloud</span></td>
+      <td>liegen oft unter anderen Benutzern</td></tr>
+  <tr><td>Systemkonfiguration</td><td><span class="filename">/etc/apache2</span>, <span class="filename">/etc/systemd/system/infoserver-*</span>,
+      <span class="filename">/etc/letsencrypt</span>, crontabs</td><td>erleichtert den Neuaufbau</td></tr>
+</table>
+
+<p>
+  infoserver-base, infoserver-node und die Module liegen auf GitHub und lassen sich neu klonen; zu sichern ist dort nur,
+  was nicht gepusht ist. Für den Restore: Repos klonen, <span class="code">npm install</span>, Instanzverzeichnis
+  zurückkopieren, Datenbank mit <span class="code">pg_restore</span> einspielen, Dienste einrichten
+  (<a href="infoserver_setup.html">InfoServer einrichten</a>).
 </p>

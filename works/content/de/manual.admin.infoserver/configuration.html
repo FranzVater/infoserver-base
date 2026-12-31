@@ -29,7 +29,7 @@ gesetzt werden.</p>
    <dt>PWSalt</dt>
    <dd>Salt für die Passwort-Hashfunktion. Einmalig festlegen — Änderung macht alle Passwörter ungültig. Ohne gültigen PWSalt startet der Server nicht.</dd>
    <dt>ThisDomain</dt>
-   <dd>Externer Domainname der Instanz, z.B. <span class="code">#[Variable -id InfoServer.Name]#-darmstadt.de</span></dd>
+   <dd>Externer Domainname der Instanz, z.B. <span class="code">portal.example.org</span></dd>
    <dt>AdminAccounts</dt>
    <dd>Kommagetrennte Gruppen-IDs mit vollen Owner-Rechten auf alle Dokumente</dd>
 </dl>
@@ -42,22 +42,21 @@ gesetzt werden.</p>
    und ist deshalb nicht in der Versionsverwaltung (<span class="code">.gitignore</span>).
 </p>
 
-<div class="code">[Database]
+<div class="code">[PortalDatabase]
 host     = localhost
 port     = 5432
-database = infoserver
+db       = infoserver
 user     = infoserver
-password = <em>...</em>
+password = ...
 
 [MailServer]
-servers  = smtp.strato.de
+servers  = smtp.example.org
 ports    = 587
-username = <em>...</em>
-password = <em>...</em>
-from     = portal@<em>domain</em>
+username = ...
+password = ...
+from     = portal@example.org</div>
 
-[BackOffice]
-document_store = verwaltung.belege</div>
+<p>Alle Abschnitte und Schlüssel: <a href="config.html">Konfiguration (Übersicht)</a>.</p>
 
 <p>Node.js-Prozessoren lesen Werte aus <span class="code">server.ini</span> über
 <span class="code">config.serverIni</span> (Pfad zur Datei) oder direkt über

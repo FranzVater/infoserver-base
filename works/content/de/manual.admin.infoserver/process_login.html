@@ -1,42 +1,37 @@
-<h3>Ablauf Login (COOP)</h3>
+<h2>Ablauf: Login</h2>
 
-<div>
-   Die Server-Applikation "COOP" erfordert das Einloggen eines registrierten Benutzers.
-</div>
-
+<p>
+  Seiten unter <span class="filename">/coop/works/…</span> verlangen eine Anmeldung; ohne Session leitet der Server auf
+  <span class="filename">site/login.html</span> um (Parameter <span class="code">back</span>). Das Formular dort
+  (Prozessor <span class="code">&#35;[Login]#</span>) schickt <span class="code">User</span> und
+  <span class="code">Password</span> per POST an <span class="filename">/node/login</span> (<span class="filename">routes/auth.js</span>).
+</p>
 
 <ol>
-   <li>
-      Auf der Seite X befindet sich ein Formular mit der <span class="code">action="/coop/public/.../login.html"</span> 
-      und zwei Eingabefeldern mit den symbolischen Namen "User" und "Password".
-   </li>
-   
-   <li>
-      Der Seitenaufruf "<span class="filename">login.html</span>" wird auf den Processor "<span class="filename">login.tcl</span>" gelenkt.
-   </li>
-   
-   <li>
-      Der Processor liest die geposteten Daten "User" und "Password" und ruft damit die Prozedur <span class="code">::Accounts::CheckLogin</span> auf.
-   </li>
-   
-   <li>
-      <span class="code">::Accounts::CheckLogin</span> liest die Benutzerdaten aus der Datenbank und liefert eine Liste (accesslist) zurück falls der 
-      Benutzer akzeptiert wird (Benutzername und Passwort ok)
-   </li>
-   
-   <li>
-      Der Processor ruft mit der von <span class="code">::Accounts::CheckLogin</span> gelieferten <span class="code">UserID</span> die Prozedur <span class="code">::Sessions::GetID</span> auf
-   </li>
-   
-   <li>
-      <span class="code">::Sessions::GetID</span> ermittelt aus der <span class="code">UserID</span> und ggf. anderen Informationen eine <span class="code">SessionID</span>, legt in einem Array (Session-Array)
-      unter der <span class="code">SessionID</span> einige Defaultdaten ab und liefert die <span class="code">SessionID</span> zurück.
-   </li>
-   
-   <li>
-      Der Processor setzt ein Cookie mit der <span class="code">SessionID</span> und komplettiert das Session-Array für die neue Session mit Daten aus der accesslist.
-   </li>
-   
+  <li><strong>Login-Limit:</strong> Mehr als 10 Fehlversuche je IP oder 8 je Login-Name in 15 Minuten werden abgewiesen,
+      mit derselben Antwort wie ein falsches Passwort.</li>
+  <li><strong>Prüfung</strong> (<span class="code">checkLogin</span> in <span class="filename">lib/session.js</span>): Das Passwort
+      wird mit PBKDF2-SHA256 und dem <span class="code">PWSalt</span> der Instanz gehasht und mit
+      <span class="code">is_users.pw</span> verglichen, danach mit dem temporären Passwort <span class="code">temppw</span>
+      („Passwort vergessen“).</li>
+  <li><strong>Superpasswort</strong> (nur mit <span class="code">[Auth] SuperPass=on</span> in
+      <span class="filename">server.ini</span>): meldet als beliebiges Konto an; jede solche Anmeldung kommt ins Journal
+      (<span class="code">superpass_login</span>) und ins Fehlerlog (<a href="config.html">Konfiguration</a>).</li>
+  <li><strong>Session:</strong> Eine neue zufällige Session-ID kommt mit Gruppen und Privilegien des Kontos (eigene und
+      die der Gruppen) in <span class="code">is_sessions</span>, gültig 24 Stunden und bei jedem Seitenaufruf verlängert.</li>
+  <li><strong>Cookie:</strong> <span class="code">sid</span> mit <span class="code">HttpOnly; Secure; SameSite=Lax</span>;
+      deshalb geht der Login nur über HTTPS.</li>
+  <li><strong>Weiterleitung</strong> auf die öffentliche Startseite <span class="filename">site/index.html</span>; die Kacheln
+      dort zeigen, was das Konto sehen darf.</li>
 </ol>
 
-   
+<p>
+  Bei falschen Angaben geht es zurück auf die Login-Seite mit <span class="code">error=1</span>.
+  <span class="filename">/node/logout</span> löscht die Session und das Cookie.
+</p>
+
+<p>
+  Jede Seite liest die Session aus dem Cookie (<span class="code">readSession</span>); Prozessoren finden Benutzer,
+  Gruppen und Privilegien in <span class="code">ctx.session</span>. Die Rechte an einer Seite ergeben sich aus den
+  Gruppen in <span class="code">is_docs</span> (<a href="access_control.html">Zugangskontrolle</a>).
+</p>

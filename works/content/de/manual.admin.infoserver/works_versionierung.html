@@ -1,7 +1,7 @@
 <h2>Versionierung der Inhalte (works) mit Git</h2>
 
 <p>
-  Der Ordner einer Instanz (z.&nbsp;B. <span class="filename">coop.zfs</span>) ist ein Git-Repository.
+  Der Ordner einer Instanz (z.&nbsp;B. <span class="filename">#[Variable -id InfoServer.Name]#</span>) ist ein Git-Repository.
   Unter <span class="filename">works/content/de/</span> liegen alle Docs (Seiten). Die meisten davon sind
   <strong>Inhalte</strong>, die sich laufend ändern (Termine, Verwaltungsseiten, Präsentationen,
   Protokolle). Sie werden deshalb <strong>nicht</strong> standardmäßig versioniert; dafür sorgt das
@@ -24,7 +24,7 @@
   <tr><td><span class="code">template.*</span></td><td>Vorlagen für neue Seiten</td></tr>
   <tr><td><span class="code">*.book</span></td><td>Bücher (<span class="filename">_toc.txt</span>, Cover)</td></tr>
   <tr><td><span class="code">manual.admin.*</span>, <span class="code">devel.*</span></td><td>Administrations- und Entwicklerhandbücher</td></tr>
-  <tr><td><span class="code">portal.admin.*</span>, <span class="code">bund.admin.*</span>, <span class="code">zfs.admin.*</span></td><td>Verwaltungsseiten (Gruppen, Rechte, Tabellen)</td></tr>
+  <tr><td><span class="code">portal.admin.*</span>, <span class="code">&lt;prefix&gt;.admin.*</span></td><td>Verwaltungsseiten (Gruppen, Rechte, Tabellen); geteilte meist als Symlink</td></tr>
 </table>
 
 <p>
@@ -43,7 +43,7 @@
   <span class="code">git add</span> lehnt Git bei ignorierten Pfaden ab.
 </p>
 
-<div class="code"><pre>cd /home/portal/coop.zfs
+<div class="code"><pre>cd /home/#[Variable -id InfoServer.User]#/#[Variable -id InfoServer.Name]#
 git add -f works/content/de/mein.doc
 git commit -m "Doc mein.doc aufgenommen"
 git push</pre></div>
