@@ -46,7 +46,9 @@ function deriveLocalname(authType, token, ncPath) {
 function runSyncBackground(shareId) {
    if (!existsSync(SYNCSCRIPT)) return;
    const args = shareId ? [String(shareId)] : [];
-   const child = spawn(SYNCSCRIPT, args, { detached: true, stdio: 'ignore' });
+   const child = spawn(SYNCSCRIPT, args, {
+      detached: true, stdio: 'ignore', env: { ...process.env, INSTANCE_DIR: config.instanceDir },
+   });
    child.unref();
 }
 

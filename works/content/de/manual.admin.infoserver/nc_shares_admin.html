@@ -29,8 +29,9 @@
 </ul>
 
 <p>
-  Das Sync-Skript <span class="filename">siteadmin/config/nc_sync.sh</span>
-  synchronisiert die Dateien per <a href="https://rclone.org">rclone</a> (WebDAV)
+  Das Sync-Skript <span class="filename">infoserver-base/tools/nc_sync.sh</span>
+  (<a href="nc_sync_config.html">Beschreibung</a>) synchronisiert die Dateien per
+  <a href="https://rclone.org">rclone</a> über die WebDAV-Schnittstelle von Nextcloud
   und schreibt Status und Fehlermeldungen in die Datenbank zurück.
   Die Admin-Oberfläche zeigt den Status als Ampel-Punkt.
 </p>
@@ -72,24 +73,29 @@
 <div class="code">sudo apt install rclone</div>
 
 <p>
-  Kein Konfigurationsfile nötig — rclone wird mit Inline-Parametern
-  (<span class="code">--webdav-url</span> usw.) aufgerufen.
+  Keine rclone-Konfiguration nötig: Das Script legt die Verbindung bei jedem Lauf selbst an.
 </p>
 
-<h4>2 — Datenbanktabelle anlegen</h4>
-
-<div class="code">psql -U infoserver -d infoserver \
-  -f /home/portal/#[Variable -id InfoServer.Name]#/works/is_shares.postgresql.sql</div>
+<h4>2 — Datenbank</h4>
 
 <p>
-  Die SQL-Datei erzeugt die Tabelle <span class="code">is_shares</span>
-  mit <span class="code">IF NOT EXISTS</span> — sie ist also idempotent.
+  Die Tabelle <span class="code">is_shares</span> und der <span class="code">is_docs</span>-Eintrag der Admin-Seite
+  <span class="filename">portal.admin.nc-shares</span> sind in <span class="filename">schema/base.sql</span> bzw.
+  <span class="filename">schema/seed.sql</span> enthalten; die Gruppe <span class="code">portal.admins</span> hat das
+  Recht <span class="code">admin_nc_shares</span> bereits (siehe Schritt 4 für weitere Gruppen).
 </p>
 
 <h4>3 — systemd-Timer einrichten</h4>
 
-<div class="code">sudo cp /home/portal/#[Variable -id InfoServer.Name]#/siteadmin/config/nc_sync.service \
-        /home/portal/#[Variable -id InfoServer.Name]#/siteadmin/config/nc_sync.timer \
+<p>
+  Die Unit-Dateien liegen in <span class="filename">infoserver-base/tools/</span>. Sie gehen vom Benutzer
+  <span class="code">portal</span> und den Verzeichnissen unter <span class="filename">/home/portal</span> aus (sonst nach
+  dem Kopieren anpassen); die Instanz kommt wie beim Server aus
+  <span class="filename">infoserver-node/instance.conf</span>.
+</p>
+
+<div class="code">sudo cp /home/#[Variable -id InfoServer.User]#/infoserver-base/tools/nc_sync.service \
+        /home/#[Variable -id InfoServer.User]#/infoserver-base/tools/nc_sync.timer \
         /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now nc_sync.timer</div>
@@ -103,19 +109,7 @@ sudo systemctl enable --now nc_sync.timer</div>
 <div class="code">systemctl status nc_sync.timer
 journalctl -u nc_sync.service -n 50</div>
 
-<h4>4 — Admin-Seite in is_docs eintragen</h4>
-
-<p>
-  Die Admin-Seite (<span class="filename">admin.nc.shares</span>) braucht
-  einen Eintrag in <span class="code">is_docs</span>.
-  Gruppen-ID auf die tatsächliche Admin-Gruppe anpassen:
-</p>
-
-<div class="code">INSERT INTO is_docs (path, doctype, audience, contribute, upload, owner, publisher, observer)
-SELECT 'works/de/portal.admin.nc-shares', 'page', 0, 3000136, 0, 3000136, 3000136, 0
-WHERE NOT EXISTS (SELECT 1 FROM is_docs WHERE path = 'works/de/portal.admin.nc-shares');</div>
-
-<h4>5 — Berechtigung vergeben</h4>
+<h4>4 — Berechtigung für weitere Gruppen</h4>
 
 <p>
   Die Admin-Oberfläche verlangt das Session-Privilege
@@ -313,7 +307,7 @@ WHERE pid = <i>pid_des_admins</i>;</div>
 
 <p>
   Der Timer <span class="code">nc_sync.timer</span> ruft das Script
-  <span class="filename">siteadmin/config/nc_sync.sh</span> periodisch auf.
+  <span class="filename">infoserver-base/tools/nc_sync.sh</span> periodisch auf.
   Das Script:
 </p>
 <ol>
@@ -344,7 +338,7 @@ WHERE pid = <i>pid_des_admins</i>;</div>
   <tr>
     <td><span class="code">link</span></td>
     <td><span class="code">{nc_url}/public.php/webdav/</span><br>
-      Token als Benutzername, Freigabe-Passwort oder „null"</td>
+      Token als Benutzername, Freigabe-Passwort (falls gesetzt)</td>
   </tr>
   <tr>
     <td><span class="code">user</span></td>
@@ -368,11 +362,15 @@ WHERE pid = <i>pid_des_admins</i>;</div>
 
 <p>Manueller Aufruf auf der Kommandozeile:</p>
 
-<div class="code"># Alle aktiven Shares
-sudo su portal -c "/home/portal/#[Variable -id InfoServer.Name]#/siteadmin/config/nc_sync.sh"
+<div class="code"># Alle aktiven Shares (Instanz aus infoserver-node/instance.conf)
+sudo -u portal /home/#[Variable -id InfoServer.User]#/infoserver-base/tools/nc_sync.sh
 
-# Einzelnen Share (share_id aus is_shares-Tabelle)
-sudo su portal -c "/home/portal/#[Variable -id InfoServer.Name]#/siteadmin/config/nc_sync.sh 42"</div>
+# Einzelnen Share (share_id aus is_shares), Instanz ausdrücklich angeben
+sudo -u portal INSTANCE_DIR=/home/#[Variable -id InfoServer.User]#/#[Variable -id InfoServer.Name]# /home/#[Variable -id InfoServer.User]#/infoserver-base/tools/nc_sync.sh 42</div>
+
+<p>
+  Der Rückgabewert ist 0, wenn alle Shares fehlerfrei synchronisiert wurden, sonst 1.
+</p>
 
 
 <h3>Zugriffskontrolle</h3>
@@ -488,7 +486,7 @@ sudo su portal -c "/home/portal/#[Variable -id InfoServer.Name]#/siteadmin/confi
 </table>
 
 <p>
-  Schema anlegen: <span class="filename">works/is_shares.postgresql.sql</span>
+  Schema: <span class="filename">infoserver-base/schema/base.sql</span>
 </p>
 
 
@@ -507,17 +505,16 @@ sudo su portal -c "/home/portal/#[Variable -id InfoServer.Name]#/siteadmin/confi
   <tr>
     <td>Ampel rot, rclone meldet „401 Unauthorized"</td>
     <td>Token oder Passwort falsch. Freigabe in Nextcloud prüfen, Share bearbeiten.
-      Testen: <span class="code">rclone ls :webdav: --webdav-url {url} --webdav-user {token} --webdav-pass $(rclone obscure '{pw}')</span></td>
+      Testen: <span class="code">rclone ls :webdav: --webdav-vendor nextcloud --webdav-url {url} --webdav-user {token} --webdav-pass $(rclone obscure '{pw}')</span></td>
   </tr>
   <tr>
     <td>Ampel rot, „SSL certificate problem"</td>
     <td>TLS-Zertifikat des NC-Servers nicht vertrauenswürdig.
-      Ggf. <span class="code">--no-check-certificate</span> temporär
-      in <span class="filename">nc_sync.sh</span> ergänzen (nur zum Testen!).</td>
+      Zertifikat des Nextcloud-Servers in Ordnung bringen (z.B. Let's Encrypt); der Sync prüft Zertifikate immer.</td>
   </tr>
   <tr>
-    <td>bisync schlägt mit „Bisync not possible" fehl</td>
-    <td>Marker-Datei in <span class="filename">tmp/nc_bisync_state/</span>
+    <td>bisync meldet „Must run --resync to recover"</td>
+    <td>Marker-Datei <span class="filename">tmp/nc_bisync_state/resync_done_<i>share_id</i></span>
       löschen, damit beim nächsten Lauf wieder mit <span class="code">--resync</span>
       gestartet wird.</td>
   </tr>
@@ -534,7 +531,7 @@ sudo su portal -c "/home/portal/#[Variable -id InfoServer.Name]#/siteadmin/confi
   </tr>
   <tr>
     <td>Script nicht ausführbar</td>
-    <td><span class="code">chmod +x /home/portal/#[Variable -id InfoServer.Name]#/siteadmin/config/nc_sync.sh</span></td>
+    <td><span class="code">chmod +x /home/#[Variable -id InfoServer.User]#/infoserver-base/tools/nc_sync.sh</span></td>
   </tr>
 </table>
 
@@ -560,19 +557,19 @@ sudo su portal -c "/home/portal/#[Variable -id InfoServer.Name]#/siteadmin/confi
     <td>Admin-Prozessor: CRUD für is_shares, Formular, Statusliste</td>
   </tr>
   <tr>
-    <td><span class="filename">siteadmin/config/nc_sync.sh</span></td>
+    <td><span class="filename">infoserver-base/tools/nc_sync.sh</span></td>
     <td>Sync-Script (rclone WebDAV, 1-Wege oder 2-Wege je nach sync_direction)</td>
   </tr>
   <tr>
-    <td><span class="filename">siteadmin/config/nc_sync.service</span></td>
+    <td><span class="filename">infoserver-base/tools/nc_sync.service</span></td>
     <td>systemd-Service für nc_sync.sh</td>
   </tr>
   <tr>
-    <td><span class="filename">siteadmin/config/nc_sync.timer</span></td>
+    <td><span class="filename">infoserver-base/tools/nc_sync.timer</span></td>
     <td>systemd-Timer (stündlich)</td>
   </tr>
   <tr>
-    <td><span class="filename">works/is_shares.postgresql.sql</span></td>
+    <td><span class="filename">infoserver-base/schema/base.sql</span></td>
     <td>Datenbankschema für is_shares</td>
   </tr>
   <tr>

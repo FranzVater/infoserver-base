@@ -32,7 +32,6 @@ INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES (
 INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('DoctypesForm', 'content_admin', 'Dokumenttyp-Formular') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('DoctypesList', 'content_admin', 'Dokumenttypen-Liste') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('Formvalidator', '', NULL) ON CONFLICT DO NOTHING;
-INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('GetPeerGroupMeberships', '', '') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('GetPeerGroupMemberships', '', NULL) ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('GetProcessingInfo', '', NULL) ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('GetText', '', NULL) ON CONFLICT DO NOTHING;

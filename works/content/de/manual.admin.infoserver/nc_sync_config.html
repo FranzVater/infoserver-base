@@ -1,11 +1,11 @@
 <h2>Nextcloud-Sync-Script (nc_sync.sh)</h2>
 
 <p>
-  Das Script <span class="filename">siteadmin/config/nc_sync.sh</span> der Instanz holt die Dateien der
+  Das Script <span class="filename">infoserver-base/tools/nc_sync.sh</span> holt die Dateien der
   <a href="nc_shares_admin.html">Nextcloud-Shares</a> per <span class="code">rclone</span> auf den Server
   (bzw. gleicht sie in beide Richtungen ab). rclone spricht dabei die WebDAV-Schnittstelle von Nextcloud an;
   das Portal selbst bietet kein WebDAV an. Das Script ist nur nötig, wenn das Feature
-  <em>Nextcloud-Shares</em> verwendet wird; es gehört nicht zu infoserver-base und muss in der Instanz liegen.
+  <em>Nextcloud-Shares</em> verwendet wird.
 </p>
 
 
@@ -16,8 +16,15 @@ nc_sync.sh &lt;share_id&gt;   # nur dieser Share ("Jetzt synchronisieren" in der
 </div>
 
 <p>
+  Die Instanz bestimmt die Umgebungsvariable <span class="code">INSTANCE_DIR</span>; fehlt sie, gilt wie beim Server
+  <span class="filename">infoserver-node/instance.conf</span> (neben infoserver-base). Der Rückgabewert ist 0, wenn alle
+  Shares fehlerfrei synchronisiert wurden, sonst 1.
+</p>
+
+<p>
   Die Verwaltung (<em>NcShareAdmin</em>) startet das Script im Hintergrund mit der
-  <span class="code">share_id</span>; regelmäßig läuft es über den Timer <span class="filename">nc_sync.timer</span>.
+  <span class="code">share_id</span> und setzt dabei <span class="code">INSTANCE_DIR</span>; regelmäßig läuft es über den
+  Timer <span class="filename">nc_sync.timer</span> (<a href="nc_shares_admin.html">Einrichtung</a>).
 </p>
 
 
@@ -25,10 +32,8 @@ nc_sync.sh &lt;share_id&gt;   # nur dieser Share ("Jetzt synchronisieren" in der
 
 <ol>
   <li>Liest die Datenbank-Verbindung (<span class="code">host</span>, <span class="code">port</span>,
-      <span class="code">db</span>, <span class="code">user</span>) aus dem Abschnitt
-      <span class="code">[PortalDatabase]</span> von <span class="filename">server.ini</span>. Das Passwort liest es
-      nicht: <span class="code">psql</span> braucht dafür eine <span class="filename">~/.pgpass</span> des
-      Benutzers <span class="code">#[Variable -id InfoServer.User]#</span>.</li>
+      <span class="code">db</span>, <span class="code">user</span>, <span class="code">password</span>) aus dem Abschnitt
+      <span class="code">[PortalDatabase]</span> von <span class="filename">server.ini</span>.</li>
   <li>Holt die aktivierten Shares aus <span class="code">is_shares</span>.</li>
   <li>Synchronisiert jeden Share nach <span class="filename">works/content/de/nc.&lt;localname&gt;/</span>:
     <ul>
@@ -40,16 +45,19 @@ nc_sync.sh &lt;share_id&gt;   # nur dieser Share ("Jetzt synchronisieren" in der
     </ul></li>
   <li>Schreibt Zeitpunkt, Ergebnis und die letzten 800 Zeichen der rclone-Ausgabe zurück
       (<span class="code">last_sync</span>, <span class="code">sync_ok</span>, <span class="code">sync_msg</span>)
-      und protokolliert in <span class="filename">log/nc_sync.log</span>.</li>
+      und protokolliert in <span class="filename">log/nc_sync.log</span> der Instanz. Ein Fehler bei einem Share
+      setzt <span class="code">sync_ok</span> auf <span class="code">false</span>; die übrigen Shares laufen weiter.</li>
 </ol>
 
 
 <h3>Verbindung zu Nextcloud</h3>
 
 <p>
-  rclone braucht keine Konfigurationsdatei; URL und Zugangsdaten übergibt das Script beim Aufruf
-  (<span class="code">--webdav-url</span>, <span class="code">--webdav-user</span>,
-  <span class="code">--webdav-pass</span>):
+  rclone braucht keine eingerichtete Konfiguration. Das Script schreibt je Share eine temporäre Konfiguration mit dem
+  Remote <span class="code">nc_&lt;share_id&gt;</span> (Typ <span class="code">webdav</span>, Vendor
+  <span class="code">nextcloud</span>, Rechte 600) nach <span class="filename">tmp/nc_bisync_state/</span> und löscht sie
+  nach dem Lauf. So steht das Passwort nicht in der Prozessliste, und bisync findet seine Listen beim nächsten Lauf
+  wieder. Die Adresse hängt vom Typ ab:
 </p>
 
 <table class="table_fine">
@@ -64,12 +72,17 @@ nc_sync.sh &lt;share_id&gt;   # nur dieser Share ("Jetzt synchronisieren" in der
 <h3>Voraussetzungen</h3>
 
 <div class="code">sudo apt-get install rclone
-chmod +x /home/#[Variable -id InfoServer.User]#/#[Variable -id InfoServer.Name]#/siteadmin/config/nc_sync.sh
+chmod +x /home/#[Variable -id InfoServer.User]#/infoserver-base/tools/nc_sync.sh       # falls nicht ausführbar
 </div>
 
 <p>
   Test von Hand als Portal-Benutzer:
 </p>
 
-<div class="code">sudo -u #[Variable -id InfoServer.User]# /home/#[Variable -id InfoServer.User]#/#[Variable -id InfoServer.Name]#/siteadmin/config/nc_sync.sh &lt;share_id&gt;
+<div class="code">sudo -u #[Variable -id InfoServer.User]# INSTANCE_DIR=/home/#[Variable -id InfoServer.User]#/#[Variable -id InfoServer.Name]# /home/#[Variable -id InfoServer.User]#/infoserver-base/tools/nc_sync.sh &lt;share_id&gt;
+</div>
+
+<div class="info">
+  <span class="code">rclone bisync</span> gilt in rclone selbst als experimentell. Für Ordner, die nur in Nextcloud
+  bearbeitet werden, ist <span class="code">down</span> die sicherere Wahl.
 </div>

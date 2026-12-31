@@ -16,11 +16,10 @@ node --preserve-symlinks ../infoserver-base/tools/<em>skript</em>.js [Optionen]
 <table class="list">
   <tr><th>Skript</th><th>Aufgabe</th></tr>
   <tr><td><span class="filename">crawler.js</span></td><td>Volltextindex für die Suche füllen; als systemd-Timer alle 30 Minuten (<a href="search.html">Volltextsuche</a>)</td></tr>
+  <tr><td><span class="filename">nc_sync.sh</span>, <span class="filename">nc_sync.service</span>, <span class="filename">nc_sync.timer</span></td><td>Nextcloud-Shares per rclone synchronisieren; als systemd-Timer stündlich (<a href="nc_sync_config.html">Nextcloud-Sync-Script</a>)</td></tr>
   <tr><td><span class="filename">caldav_fetch.js</span></td><td>CalDAV-Kalender als ICS-Dateien holen (<a href="caldav_fetch_setup.html">CalDAV-Import</a>)</td></tr>
   <tr><td><span class="filename">orphan_docs.js</span></td><td>Bericht über Docs, die nirgends erscheinen können: ohne Link, Ordner ohne <span class="code">is_docs</span>-Eintrag oder umgekehrt (nur lesend)</td></tr>
   <tr><td><span class="filename">photostock_refresh_meta.js</span></td><td><span class="filename">.meta</span>-Dateien eines Fotobestands anlegen bzw. erneuern</td></tr>
-  <tr><td><span class="filename">rekey_shares.js</span></td><td>gespeicherte Freigabelinks mit dem Server-Secret neu verschlüsseln (<a href="instance_config.html">Instanz-Konfiguration</a>); <span class="code">--dry-run</span> zeigt nur an</td></tr>
-  <tr><td><span class="filename">books_to_toc.js</span></td><td>einmalig: Buchstruktur aus den alten Tabellen nach <span class="filename">_toc.txt</span> übertragen</td></tr>
   <tr><td><span class="filename">gen_funktionsuebersicht.py</span></td><td>die Seite <a href="funktionsuebersicht.html">Funktionsübersicht</a> aus Code und Datenbank neu erzeugen (aus dem Instanzverzeichnis)</td></tr>
 </table>
 

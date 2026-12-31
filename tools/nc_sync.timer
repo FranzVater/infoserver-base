@@ -1,0 +1,10 @@
+[Unit]
+Description=Infoserver: Nextcloud-Shares stündlich synchronisieren
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=1h
+RandomizedDelaySec=3min
+
+[Install]
+WantedBy=timers.target

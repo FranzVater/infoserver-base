@@ -10,16 +10,16 @@
 
 <p>
   Nötig ist die Version mit „patched Qt“ aus dem Paket <span class="filename">wkhtmltox</span> des wkhtmltopdf-Projekts.
-  Das Ubuntu-Paket <span class="filename">wkhtmltopdf</span> ist nicht geeignet (ab Ubuntu 25.04 gibt es es gar nicht mehr)
-  und muss ggf. vorher entfernt werden. Das Paket für Ubuntu 22.04 („jammy“) läuft auch unter 24.04 und 26.04; es braucht
-  zusätzlich <span class="filename">libjpeg-turbo8</span>, das ebenfalls aus 22.04 kommt:
+  Das Ubuntu-Paket <span class="filename">wkhtmltopdf</span> ist nicht geeignet (ab Ubuntu 25.04 nicht enthalten)
+  und muss ggf. vorher entfernt werden. Das Paket für Ubuntu 22.04 („jammy“) läuft auch unter 24.04 und 26.04; seine
+  Abhängigkeiten (z.B. <span class="filename">libjpeg-turbo8</span>) installiert <span class="code">apt-get</span> aus den
+  Paketquellen:
 </p>
 
 <div class="code">sudo apt-get remove wkhtmltopdf      # nur falls installiert
 mkdir -p /root/installServer &amp;&amp; cd /root/installServer
 wget https://github.com/wkhtmltopdf/packaging/releases/download/0.12.6.1-2/wkhtmltox_0.12.6.1-2.jammy_amd64.deb
-wget http://archive.ubuntu.com/ubuntu/pool/main/libj/libjpeg-turbo/libjpeg-turbo8_2.1.2-0ubuntu1_amd64.deb
-sudo apt-get install ./libjpeg-turbo8_2.1.2-0ubuntu1_amd64.deb ./wkhtmltox_0.12.6.1-2.jammy_amd64.deb
+sudo apt-get install ./wkhtmltox_0.12.6.1-2.jammy_amd64.deb
 wkhtmltopdf --version                # wkhtmltopdf 0.12.6.1 (with patched qt)
 </div>
 
@@ -29,6 +29,6 @@ wkhtmltopdf --version                # wkhtmltopdf 0.12.6.1 (with patched qt)
 </p>
 
 <div class="info">
-  wkhtmltopdf wird nicht mehr weiterentwickelt. Der Infoserver ruft es nur mit eigenen Seiten auf
+  wkhtmltopdf ist ein abgeschlossenes Projekt ohne Weiterentwicklung. Der Infoserver ruft es nur mit eigenen Seiten auf
   (<span class="code">--enable-local-file-access</span>, damit Bilder und Stylesheets der Instanz gelesen werden).
 </div>

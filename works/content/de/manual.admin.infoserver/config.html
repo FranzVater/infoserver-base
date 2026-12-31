@@ -68,7 +68,7 @@ ServerSecret = <em>(optional, statt siteadmin/config/server_secret)</em></div>
   <tr><td><span class="code">OwnerAccount</span></td><td>Gruppe, die als <span class="code">owner</span> neuer Seiten, Diskussionen, Protokolle usw. eingetragen wird</td></tr>
   <tr><td><span class="code">[Upload]</span></td><td>Höchstgröße hochgeladener Dateien in MB je Art (Standardwerte wie oben)</td></tr>
   <tr><td><span class="code">SuperPass = on</span></td><td>Master-Passwort für jedes Konto, bei jedem Start neu und zufällig in <span class="filename">tmp/superpass</span>; jede Anmeldung damit kommt ins Journal (<span class="code">superpass_login</span>) und ins Fehlerlog. Fehlt die Zeile, ist es aus und <span class="filename">tmp/superpass</span> wird gelöscht. Ein fester Wert gilt nicht.</td></tr>
-  <tr><td><span class="code">ServerSecret</span></td><td>nur, wenn der Schlüssel nicht in <span class="filename">siteadmin/config/server_secret</span> stehen soll (mindestens 32 Zeichen). Ein neuer Schlüssel macht Freigabelinks ungültig, bis <span class="filename">tools/rekey_shares.js</span> sie neu verschlüsselt hat.</td></tr>
+  <tr><td><span class="code">ServerSecret</span></td><td>nur, wenn der Schlüssel nicht in <span class="filename">siteadmin/config/server_secret</span> stehen soll (mindestens 32 Zeichen). Ein neuer Schlüssel macht bestehende Freigabelinks ungültig.</td></tr>
 </table>
 
 <p>
@@ -88,7 +88,7 @@ ServerSecret = <em>(optional, statt siteadmin/config/server_secret)</em></div>
      processor="ct_wikipage.tcl" skin="skin.site" pagetemplate="pt_wiki_1.html"&gt;Wiki Page&lt;/doc&gt;</div>
 
 <p>
-  Das Attribut <span class="code">processor</span> ist ein Überbleibsel der Tcl-Version und wird nicht ausgewertet.
+  Das Attribut <span class="code">processor</span> wird nicht ausgewertet.
 </p>
 
 <p>

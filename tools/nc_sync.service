@@ -1,0 +1,14 @@
+[Unit]
+Description=Infoserver: Nextcloud-Shares synchronisieren (nc_sync.sh)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=portal
+# Instanz aus instance.conf in infoserver-node, wie beim Server
+WorkingDirectory=/home/portal/infoserver-node
+ExecStart=/home/portal/infoserver-base/tools/nc_sync.sh
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=1h

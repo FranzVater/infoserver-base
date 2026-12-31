@@ -7,8 +7,7 @@
    zeigt oben rechts einen <strong>PDF</strong>-Button. Er ruft serverseitig
    <span class="code">wkhtmltopdf</span> auf und liefert das ganze Buch (Cover +
    alle Kapitel) als eine paginierte PDF-Datei mit echten Kopf-/Fußzeilen,
-   Seitenzahlen und hoher Bildauflösung — deutlich näher am Ergebnis der
-   früheren Tcl-basierten PDF-Erzeugung als ein reiner Browser-Druck.
+   Seitenzahlen und hoher Bildauflösung — besser als ein reiner Browser-Druck.
 </p>
 
 <p>Route: <span class="code">GET /node/pdf/export?lang=de&amp;docdir=&lt;docdir&gt;&amp;docfile=_wiki.html</span></p>
@@ -19,7 +18,7 @@
        <span class="filename">&lt;skin&gt;/skin/config_pdfdoc.ini</span> des jeweiligen Buch-Skins
        (<span class="filename">skin.site</span> bzw. ein eigener Handbuch-Skin)</li>
    <li>Implementierung: <span class="filename">lib/pdfExport.js</span> (INI-Parsing + wkhtmltopdf-Aufruf),
-       Route in <span class="filename">infoserver-node/server.js</span></li>
+       Route in <span class="filename">routes/pdf.js</span></li>
 </ul>
 
 <div class="info">
@@ -33,16 +32,7 @@
 
 <h3>Voraussetzung: wkhtmltox installieren</h3>
 
-<p>Die standardmäßig unter Ubuntu verfügbare Version ist nicht geeignet (kein "patched Qt").</p>
-
-<div class="code">cd /root/installServer
-wget https://github.com/wkhtmltopdf/packaging/releases/download/0.12.6.1-2/wkhtmltox_0.12.6.1-2.jammy_amd64.deb
-apt-get install -y ./wkhtmltox_0.12.6.1-2.jammy_amd64.deb</div>
-
-<div class="info">
-   Unter Ubuntu 24.04 ist <span class="filename">libjpeg-turbo8</span> bereits über die
-   Standard-Paketquellen vorhanden, ein separater Download entfällt.
-</div>
+<p>Siehe <a href="pdf_setup.html">PDF Export vorbereiten</a>.</p>
 
 <h3>Browser-Druck (Alternative ohne Server-Abhängigkeit)</h3>
 

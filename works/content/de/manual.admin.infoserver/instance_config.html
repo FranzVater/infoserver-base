@@ -24,7 +24,7 @@ ThisDomain=example.org
 AdminAccounts=2005000
 </div>
 
-<p>Ältere Dateien enthalten zusätzlich <span class="code">export …</span>-Zeilen aus der Tcl-Zeit; sie schaden nicht.</p>
+<p>Zeilen, die mit <span class="code">export</span> oder <span class="code">#</span> beginnen, werden ignoriert.</p>
 
 
 <h3>Felder</h3>
@@ -77,13 +77,8 @@ AdminAccounts=2005000
 
 <p>
   Ein neues Secret macht die Bild-Verknüpfungen in Collabora-Dokumenten ungültig, und gespeicherte
-  Freigabelinks lassen sich nicht mehr anzeigen (sie funktionieren weiter). Bis 2026-12 wurden diese Schlüssel aus
-  <span class="code">PWSalt</span> abgeleitet; die gespeicherten Links bringt danach einmalig
-  <span class="filename">tools/rekey_shares.js</span> auf das Secret (aus <span class="filename">infoserver-node</span>):
+  Freigabelinks lassen sich nicht mehr anzeigen (sie funktionieren weiter).
 </p>
-
-<div class="code">node --preserve-symlinks ../infoserver-base/tools/rekey_shares.js [--dry-run]
-</div>
 
 
 <h3>PWSalt erzeugen</h3>

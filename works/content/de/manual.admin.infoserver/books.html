@@ -85,25 +85,6 @@ Features
 	nicht nötig.
 </p>
 
-<h4>Frühere Datenbank-Struktur</h4>
-
-<p>
-	Früher stand die Struktur in den Tabellen <span class="code">is_books</span> und
-	<span class="code">is_book_items</span>; diese Tabellen entfallen (Migration
-	<span class="filename">0005_drop_books_tables.sql</span>). Instanzen mit eigenen Büchern führen
-	<strong>vor</strong> <span class="filename">schema/migrate.sh</span> einmalig aus dem Verzeichnis
-	<span class="filename">infoserver-node/</span> aus:
-</p>
-<div class="code">node --preserve-symlinks ../infoserver-base/tools/books_to_toc.js [--dry-run] [--force]</div>
-<p>
-	Das Skript schreibt für jedes Buch mit vorhandenem Dokumentverzeichnis eine
-	<span class="filename">_toc.txt</span> (vorhandene Dateien bleiben, außer mit
-	<span class="code">--force</span>). Bücher ohne Dokumentverzeichnis werden nur gemeldet und gehen mit
-	dem Löschen der Tabellen verloren. Ohne <span class="filename">_toc.txt</span> zeigt
-	<span class="code">BookRenderer</span> „Buch nicht gefunden“.
-	Die Verwaltungsseiten arbeiten nur noch mit der Datei.
-</p>
-
 
 <h3>Admin-Oberfläche</h3>
 

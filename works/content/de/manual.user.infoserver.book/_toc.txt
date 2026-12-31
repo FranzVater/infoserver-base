@@ -12,7 +12,6 @@ Berechtigungen
   manual.admin.infoserver/privileges_permissions.html | Berechtigungen und Privilegien
 Suche
   manual.admin.infoserver/search.html | Volltextsuche
-  manual.admin.infoserver/searchindex.html | Suchindex erstellen
 Cloud
   manual.admin.infoserver/cloud_integration.html | Cloud-Ordner einbinden
 Tickets

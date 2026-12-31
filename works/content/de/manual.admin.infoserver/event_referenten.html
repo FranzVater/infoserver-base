@@ -12,8 +12,7 @@
 </p>
 
 <div class="info">
-   Der Tag heißt technisch <span class="code">person.referent</span> (historisch aus
-   der Kategorie "person"), ist aber trotzdem auf alle vier Entitätstypen anwendbar —
+   Der Tag heißt technisch <span class="code">person.referent</span>, ist aber auf alle vier Entitätstypen anwendbar —
    Tags sind in diesem System nicht auf einen Entitätstyp beschränkt.
 </div>
 
@@ -35,10 +34,9 @@
 </table>
 
 <p>
-   Das Tags-Feld in <span class="filename">OuEditForm.js</span> ist neu — OUs hatten
-   vorher keine Tag-Unterstützung. Die Spalte <span class="code">is_ou.tags</span>
-   wurde eigens dafür angelegt (<span class="code">text[]</span>, analog zu den
-   bereits bestehenden Tag-Spalten von Personen/Nutzergruppen/Peergroups).
+   Tags einer OU pflegt das Tags-Feld in <span class="filename">OuEditForm.js</span>; sie stehen in der Spalte
+   <span class="code">is_ou.tags</span> (<span class="code">text[]</span>, wie die Tag-Spalten von
+   Personen, Nutzergruppen und Peergroups).
 </p>
 
 <p>
@@ -79,12 +77,6 @@
 </p>
 
 <div class="code">{person:4171,usergroup:2005293,peergroup:12,ou:7}</div>
-
-<div class="info">
-   Vor dieser Umstellung war die Spalte <span class="code">bigint[]</span> und
-   enthielt ausschließlich Personen-IDs. Bestehende Termine wurden beim Umbau
-   automatisch auf das Präfix <span class="code">person:</span> migriert.
-</div>
 
 <p>
    Auflösung der Anzeigenamen für <span class="code">$event(speakers)</span>
