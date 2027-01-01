@@ -17,7 +17,7 @@ export default async function PageFunctions(ctx) {
    const isContentAdmin = ctx.session?.privileges?.includes('content_admin') ?? false;
    const isOwner        = !!(ctx.permissions & 16);
    const currentDoctype   = ctx.docInfo?.doctype ?? 'info';
-   const canShare         = !!(ctx.permissions & 2);
+   const canShare         = !!(ctx.permissions & 2) && !!ctx.session?.privileges?.includes('may_share');
 
    const urlBase   = url.split('?')[0];
    const backtoUrl = urlP.backto || url;

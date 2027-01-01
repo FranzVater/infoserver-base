@@ -6,6 +6,7 @@
 import { query, queryOne } from '../lib/db.js';
 import { checkAccess }    from '../lib/session.js';
 import { parseArgs }      from '../lib/parseArgs.js';
+import { mayUsePublic } from '../lib/docRights.js';
 
 const esc = s => JSON.stringify(String(s ?? ''));
 
@@ -43,11 +44,11 @@ export default async function IssuesSelectLists(ctx, argsStr) {
       const ugm = await query(
          `SELECT ugid::text AS id, nickname AS name FROM is_usergroups WHERE ugid = ANY($1::bigint[]) ORDER BY nickname`,
          [intGroups]);
-      for (const r of ugm) permGroups.push({ symbol: r.id, name: r.name ?? '' });
+      for (const r of ugm) if (r.id !== '1' || mayUsePublic(ctx.session)) permGroups.push({ symbol: r.id, name: r.name ?? '' });
       const pgm = await query(
          `SELECT pgid::text AS id, nickname AS name FROM is_peergroups WHERE pgid = ANY($1::bigint[]) ORDER BY nickname`,
          [intGroups]);
-      for (const r of pgm) permGroups.push({ symbol: r.id, name: r.name ?? '' });
+      for (const r of pgm) if (r.id !== '1' || mayUsePublic(ctx.session)) permGroups.push({ symbol: r.id, name: r.name ?? '' });
    }
 
    const stateRows = await query(

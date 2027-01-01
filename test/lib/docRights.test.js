@@ -15,7 +15,7 @@ test('the creator of a page can change its properties', () => {
 
 test('owners only pick their own groups, and nobody anonymous may write', () => {
    assert.ok(!allowedGroups('audience', user, null).includes('1'));
-   assert.ok(allowedGroups('audience', { ...user, privileges: ['content_admin'] }, null).includes('1'));
+   assert.ok(allowedGroups('audience', { ...user, privileges: ['may_openfor_public'] }, null).includes('1'));
    assert.ok(allowedGroups('audience', user, '1').includes('1'));                   // already public stays
    assert.ok(!allowedGroups('contribute', user, null).includes('1'));
    assert.ok(!allowedGroups('upload', user, null).includes('3'));

@@ -5,7 +5,7 @@ import path from 'node:path';
 import * as wikipage from '../ct/wikipage.js';
 import * as sitepage from '../ct/sitepage.js';
 import { buildSidCookie, checkAccess } from '../lib/session.js';
-import { rightsForNewPage } from '../lib/docRights.js';
+import { rightsForNewPage, withoutPublic } from '../lib/docRights.js';
 import { query, queryOne } from '../lib/db.js';
 import { config } from '../lib/config.js';
 import { localUrl } from '../lib/redirect.js';
@@ -212,7 +212,7 @@ async function createPageFromSource(req, reply) {
    const srcRow = await queryOne(
       'SELECT audience, contribute, upload, publisher, owner, observer, pagetemplate, skin FROM is_docs WHERE path = $1',
       [srcPath]) ?? {};
-   const rights = rightsForNewPage(srcRow, session);
+   const rights = withoutPublic(rightsForNewPage(srcRow, session), session);
 
    // Verzeichnis + Dateien anlegen
    await mkdir(docDir, { recursive: true });

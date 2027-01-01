@@ -3262,3 +3262,19 @@ INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('docprops_denie
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('docprops_hint', 'de', 'Zielgruppe: wer die Seite sieht. Mitwirkung: wer sie bearbeitet. Wem die Seite gehört, behält immer alle Rechte.') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('docprops_hint', 'en', 'Audience: who sees the page. Contribution: who edits it. The owner always keeps all rights.') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_docs (path, title, contribute, owner, doctype, publisher, audience, uuid, pagetemplate, skin) VALUES ('works/de/portal.page.properties', 'Eigenschaften der Seite', 2005000, 2005000, 'wikipage', 2005000, 2, gen_random_uuid()::text, 'pt_wiki_1', 'skin.site') ON CONFLICT DO NOTHING;
+
+-- Privileg may_openfor_public (Migration 0040); die Admin-Gruppe bekommt es
+INSERT INTO infoserver.is_privileges (name, descr)
+SELECT 'may_openfor_public', 'Darf Inhalte öffentlich (ohne Anmeldung) freigeben'
+ WHERE NOT EXISTS (SELECT 1 FROM infoserver.is_privileges WHERE name = 'may_openfor_public');
+UPDATE infoserver.is_usergroups SET privileges = array_append(coalesce(privileges, '{}'), 'may_openfor_public')
+ WHERE ugid = 2005000 AND NOT coalesce('may_openfor_public' = ANY(privileges), false);
+INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('public_denied', 'de', '„Öffentlich“ darf nur mit dem Recht may_openfor_public vergeben werden.') ON CONFLICT DO NOTHING;
+INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('public_denied', 'en', '“Public” may only be assigned with the privilege may_openfor_public.') ON CONFLICT DO NOTHING;
+
+-- Privileg may_share (Migration 0041); die Admin-Gruppe bekommt es
+INSERT INTO infoserver.is_privileges (name, descr)
+SELECT 'may_share', 'Darf Freigabe-Links anlegen (Zugriff ohne Anmeldung)'
+ WHERE NOT EXISTS (SELECT 1 FROM infoserver.is_privileges WHERE name = 'may_share');
+UPDATE infoserver.is_usergroups SET privileges = array_append(coalesce(privileges, '{}'), 'may_share')
+ WHERE ugid = 2005000 AND NOT coalesce('may_share' = ANY(privileges), false);

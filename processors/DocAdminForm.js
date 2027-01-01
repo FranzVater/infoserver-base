@@ -10,9 +10,13 @@ import { rename, mkdir, readdir, copyFile, writeFile } from 'fs/promises';
 import path                             from 'path';
 import { config }                       from '../lib/config.js';
 import { t }                            from '../lib/texts.js';
+import { publicDenied }                 from '../lib/docRights.js';
 
 const esc  = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const escA = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+const formRights = p => Object.fromEntries(
+   ['audience', 'contribute', 'upload', 'publisher', 'owner', 'observer'].map(k => [k, p[`f_${k}`]]));
 
 // ── Helper: all groups for select dropdowns ───────────────────────────────────
 // users: optional array of {id, label} for the current session user
@@ -217,8 +221,11 @@ export default async function DocAdminForm(ctx, argsStr) {
    if (action === 'updatePage') {
       if (!uuid) return `<div class="error">${t('docadmin_no_uuid', lang)}</div>`;
       const doc = await queryOne(
-         `SELECT path, doctype FROM is_docs WHERE uuid = $1`, [uuid]).catch(()=>null);
+         `SELECT path, doctype, audience::text, contribute::text, upload::text, publisher::text,
+                 owner::text, observer::text FROM is_docs WHERE uuid = $1`, [uuid]).catch(()=>null);
       if (!doc) return `<div class="error">${t('docadmin_not_found', lang)}</div>`;
+      if (publicDenied(formRights(params), doc, session))
+         return `<div class="error">${t('public_denied', lang)}</div>`;
 
       const skinpt    = params.f_skinpt ?? '';
       const [fSkin, fPt] = skinpt.includes('#') ? skinpt.split('#') : [params.f_skin ?? '', params.f_pagetemplate ?? ''];
@@ -291,6 +298,9 @@ export default async function DocAdminForm(ctx, argsStr) {
       if (availableTemplates.length && !availableTemplates.some(t => t.uuid === templateUuidCheck)) {
          return `<div class="error">${t('docadmin_select_template', lang)}</div>`;
       }
+
+      if (publicDenied(formRights(params), null, session))
+         return `<div class="error">${t('public_denied', lang)}</div>`;
 
       const skinpt = params.f_skinpt ?? '';
       const [fSkin, fPt] = skinpt.includes('#') ? skinpt.split('#') : ['skin.site', 'pt_wiki_1'];

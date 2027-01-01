@@ -533,7 +533,8 @@ export default async function CloudDocTree(ctx, argsStr) {
 
    const baseurl = `/coop/works/${lang}/${guipage}/${docdir}`;
    const viewurl = shareView ? shareView.url : `${baseurl}/${encodeURIComponent(viewer)}`;
-   const canShare = !shareView && ((ctx.permissions ?? 0) & SHARE_BIT) !== 0;
+   const canShare = !shareView && ((ctx.permissions ?? 0) & SHARE_BIT) !== 0
+      && !!ctx.session?.privileges?.includes('may_share');
    const pathurl = p => `${viewurl}${viewurl.includes('?') ? '&' : '?'}path=${encodeURIComponent(p)}`;
    const hereurl = subPath.length ? pathurl(subPath.join('/')) : viewurl;
 

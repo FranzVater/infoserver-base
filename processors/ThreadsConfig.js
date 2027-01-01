@@ -7,6 +7,7 @@ import { query, queryOne } from '../lib/db.js';
 import { checkAccess }    from '../lib/session.js';
 import { parseArgs }      from '../lib/parseArgs.js';
 import { t }               from '../lib/texts.js';
+import { mayUsePublic }    from '../lib/docRights.js';
 
 const j = s => JSON.stringify(String(s ?? '')) ;
 
@@ -44,7 +45,7 @@ export default async function ThreadsConfig(ctx, argsStr) {
 
    // Perm-groups: user- and peer-groups the session user belongs to
    const permGroups = [
-      { symbol: '1', name: t('doctype_sys_public', lang) },
+      ...(mayUsePublic(session) ? [{ symbol: '1', name: t('doctype_sys_public', lang) }] : []),
       { symbol: '2', name: t('doctype_sys_users', lang) },
       { symbol: '3', name: t('doctype_sys_users_guests', lang) },
    ];

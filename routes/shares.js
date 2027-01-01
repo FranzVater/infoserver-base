@@ -118,6 +118,9 @@ app.post('/node/ajax/page-share', async (req, reply) => {
    if (!session) return reply.send({ Result: 'ERROR', Message: 'Nicht angemeldet' });
    const { docPath = '', expiresInDays = null, writable = false, password = '', subpath = '', label = '' } = req.body ?? {};
    if (!docPath) return reply.send({ Result: 'ERROR', Message: 'docPath fehlt' });
+   // A share link opens content without login: privilege may_share plus the page right
+   if (!session.privileges?.includes('may_share'))
+      return reply.send({ Result: 'ERROR', Message: 'Freigabe-Links darf nur anlegen, wer das Recht may_share hat' });
    const access = await checkAccess(docPath, session);
    if (typeof access !== 'number' || !(access & 2))
       return reply.send({ Result: 'ERROR', Message: 'Keine Berechtigung' });
