@@ -323,7 +323,7 @@ INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('help_belege_te
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('help_belege_team', 'en', 'Select if a working group initiated the purchase, e.g. also for stock keeping or for a specific repair.') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('help_contract_begindate', 'de', 'Möglichst Datum des Vertragsbegins, im Zweifel irgend ein Datum in der Vergangenheit') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('help_contract_begindate', 'en', 'If possible the start date of the contract, in case of doubt any date in the past') ON CONFLICT DO NOTHING;
-INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('help_contract_contract', 'de', 'Vertragsnummer o.Ã¤.') ON CONFLICT DO NOTHING;
+INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('help_contract_contract', 'de', 'Vertragsnummer o.ä.') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('help_contract_contract', 'en', 'Contract number or similar') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('help_contract_contractid', 'de', 'Irgendein eindeutiger Text, der auf allen Rechnungen für diesen Vertrag erscheint, z.B. das Kassenzeichen, die Vertragsnummer, eine Gerätenummer o.ä') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('help_contract_contractid', 'en', 'Any unique text that appears on all invoices for this contract, e.g. the reference code, the contract number, a device number or similar') ON CONFLICT DO NOTHING;
@@ -350,7 +350,7 @@ INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('help_groupedit
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('help_groupedit_name', 'de', 'Der Name der Gruppe sollte in Kleinbuchstaben und ohne Leerzeichen und ohne Sonderzeichen ausser "-_.:" geschrieben werden.\nFür Peergroups muss hinter diesem Kürzel noch "pg." stehen.') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('help_groupedit_name', 'en', 'The group name should be written in lower case, without spaces and without special characters other than "-_.:".
 For peer groups, "pg." must follow this code.') ON CONFLICT DO NOTHING;
-INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('help_groupedit_nickname', 'de', 'Der Spitzname soll fÃ¼r sich sprechen und die Funktion der Gruppe bezeichnen. Er darf beliebig gebildet werden.') ON CONFLICT DO NOTHING;
+INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('help_groupedit_nickname', 'de', 'Der Spitzname soll für sich sprechen und die Funktion der Gruppe bezeichnen. Er darf beliebig gebildet werden.') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('help_groupedit_nickname', 'en', 'The nickname should speak for itself and describe the function of the group. It can be chosen freely.') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('help_groupedit_privileges', 'de', 'Eine Gruppe kann ein oder mehrere besondere Privilegien haben. Da diese Privilegien sehr weitreichend sein können dürfen sie nur von wenigen Gruppen (z.B. Admins) geändert werden.\nWenn die Privilegien hier nur angezeigt werden aber keine Auswahlliste erscheint, hast du nicht das Recht, die Privilegien zu ändern.') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('help_groupedit_privileges', 'en', 'A group can have one or more special privileges. As these privileges can be very far-reaching, only a few groups (e.g. admins) may change them.
@@ -467,7 +467,7 @@ INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('label_title', 
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('label_title', 'en', 'Title:') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('mail_alreadysent', 'de', 'Diese Nachricht wurde bereits verschickt:') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('mail_alreadysent', 'en', 'This message has already been sent:') ON CONFLICT DO NOTHING;
-INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('mail_ask_send', 'de', 'Jetzt abschicken falls alle Angaben vollstÃ¤ndig?') ON CONFLICT DO NOTHING;
+INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('mail_ask_send', 'de', 'Jetzt abschicken falls alle Angaben vollständig?') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('mail_ask_send', 'en', 'Send now, if all details are complete?') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('mail_contact_s_account', 'de', 'Zugang gewünscht') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('mail_contact_s_account', 'en', 'Access requested') ON CONFLICT DO NOTHING;
@@ -494,7 +494,7 @@ INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('mail_messagese
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('mail_notemplate', 'de', 'Keine Vorlage gefunden') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('mail_notemplate', 'en', 'No template found') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('mail_originator', 'de', 'Infoserver') ON CONFLICT DO NOTHING;
-INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('mail_originator', 'en', 'WohnSinn-Portal') ON CONFLICT DO NOTHING;
+INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('mail_originator', 'en', 'Infoserver') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('mail_sendmessage', 'de', 'Nachricht senden:') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('mail_sendmessage', 'en', 'Send message:') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('mailing_but_cancel', 'de', 'Abbrechen') ON CONFLICT DO NOTHING;
@@ -1264,7 +1264,7 @@ INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('user_removed_g
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('user_removed_groups', 'en', 'The user was removed from all groups') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('user_title', 'de', 'Benutzerdaten:') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('user_title', 'en', 'User data:') ON CONFLICT DO NOTHING;
-INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('useredit_confirm', 'de', '<p>Soll der/die BenutzerIn <strong>%DISPLAYNAME%</strong> wirklich gelÃ¶scht werden?</p><p>Die Aktion kann nicht rÃ¼ckgÃ¤ngig gemacht werden!</p><p>Trotzdem lÃ¶schen?</p>') ON CONFLICT DO NOTHING;
+INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('useredit_confirm', 'de', '<p>Soll der/die BenutzerIn <strong>%DISPLAYNAME%</strong> wirklich gelöscht werden?</p><p>Die Aktion kann nicht rückgängig gemacht werden!</p><p>Trotzdem löschen?</p>') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('useredit_confirm', 'en', '<p>Really delete the user <strong>%DISPLAYNAME%</strong>?</p><p>This action cannot be undone!</p><p>Delete anyway?</p>') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('useredit_confirm_delete', 'en', '<p>Do you really want to delete the user <strong>%DISPLAYNAME%</strong>?</p>
 <p>This action cannot be taken back</p>
@@ -2141,7 +2141,7 @@ INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('personsadm_col
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('personsadm_col_email2', 'en', 'E-mail 2') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('personsadm_col_fax1', 'de', 'Fax1') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('personsadm_col_fax1', 'en', 'Fax 1') ON CONFLICT DO NOTHING;
-INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('personsadm_col_firstname', 'de', 'Name') ON CONFLICT DO NOTHING;
+INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('personsadm_col_firstname', 'de', 'Vorname') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('personsadm_col_firstname', 'en', 'First name') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('personsadm_col_middlename', 'de', 'Mittelname') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('personsadm_col_middlename', 'en', 'Middle name') ON CONFLICT DO NOTHING;
@@ -2149,7 +2149,7 @@ INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('personsadm_col
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('personsadm_col_mobile1', 'en', 'Mobile 1') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('personsadm_col_mobile2', 'de', 'Handy2') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('personsadm_col_mobile2', 'en', 'Mobile 2') ON CONFLICT DO NOTHING;
-INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('personsadm_col_name', 'de', 'Vorname') ON CONFLICT DO NOTHING;
+INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('personsadm_col_name', 'de', 'Nachname') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('personsadm_col_name', 'en', 'Last name') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('personsadm_col_note', 'de', 'Notiz') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('personsadm_col_note', 'en', 'Note') ON CONFLICT DO NOTHING;
