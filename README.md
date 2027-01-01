@@ -64,6 +64,9 @@ A running portal consists of these parts, side by side in one directory:
 
 ## Quick Setup
 
+This is the **alternative** to [`setup_server.sh`](#install-on-a-new-server), for a server that already
+runs other things or another system than Ubuntu 26.04. Skip it if you have run the script.
+
 Clone base, server and the instance template side by side, install the dependencies and create an
 instance with the template's script:
 
