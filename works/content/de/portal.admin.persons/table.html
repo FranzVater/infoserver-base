@@ -1,14 +1,14 @@
 <h2>#[DocTitle]#</h2>
 
 
-<button id="PersonTable_LoadButton">Neu Laden</button>
-<button id="PersonTable_SaveButton">Speichern</button>
+<button id="PersonTable_LoadButton">#[GetText -textsym adm_reload]#</button>
+<button id="PersonTable_SaveButton">#[GetText -textsym but_save]#</button>
 
 
 <div id="PersonTable" style="width:90%;"></div>
 
 #[handsonTable -id PersonTable -data portal.admin.persons/table 
-         -title "Personen"
+         -title "$(text:nav_persons)"
          -columnheaders "pid,Name,Vorname,Mittelname,Titel,Anzeige Name,Postfach,Geburtstag,Tel.,Mobil1,Fax1,eMail1,WWW,Anmerkung,Straße,PLZ,Stadt,Land,Tel2,Mobil2,eMail2,Geschlecht,guid"
          -columns "pid,name,firstname,middlename,title,displayname,postbox,birthdate,phone1,mobile1,fax1,email1,www,note,street,zipcode,city,country,phone2,mobile2,email2,sex,guid"
 

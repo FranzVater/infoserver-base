@@ -4,8 +4,7 @@
       #[SessionMessage]#
 
       <div class="info">
-         Hier werden nur aktive Benutzer angezeigt. Alle anderen (z.B. "Aufnahme beantragt")
-         müssen über die Person ausgewählt werden.
+         #[GetText -textsym adm_users_intro]#
       </div>
 
       <h2>#[DocTitle]#</h2>
@@ -13,8 +12,7 @@
       #[UsersAdminTable -sort nickname -editlink 1 -columns "nickname Spitzname login LoginName" -status 1]#
 
       <div class="info">
-         Zum Anlegen neuer BenutzerInnen bitte über "Personen" gehen. Nur bekannte Personen können auch
-         BenutzerInnen sein.
+         #[GetText -textsym adm_users_new_hint]#
       </div>
    </div>
 </div>
@@ -25,9 +23,9 @@
 </div>
 
 #[NavigationItems>NavigationDynamic
-                     -href_1 "../portal.admin.index/_wiki.html"          -text_1 "Portal<br />Verwaltung"    -color_1 cyan
-                     -href_2 "../portal.admin.persons/_wiki.html"        -text_2 "Personen"    -color_2 cyan
-                     -href_3 "../portal.admin.users/_wiki.html"          -text_3 "Benutzer"    -color_3 cyan
-                     -href_4 "../portal.admin.usergroups/_wiki.html"     -text_4 "Gruppen"     -color_4 cyan
+                     -href_1 "../portal.admin.index/_wiki.html"          -text_1 "$(text:nav_portal_admin)"    -color_1 cyan
+                     -href_2 "../portal.admin.persons/_wiki.html"        -text_2 "$(text:nav_persons)"    -color_2 cyan
+                     -href_3 "../portal.admin.users/_wiki.html"          -text_3 "$(text:nav_users)"    -color_3 cyan
+                     -href_4 "../portal.admin.usergroups/_wiki.html"     -text_4 "$(text:nav_groups)"     -color_4 cyan
                      -href_5 "../portal.admin.peergroups/_wiki.html"     -text_5 "PeerGroups"  -color_5 cyan
 ]#

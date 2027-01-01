@@ -118,7 +118,7 @@ export default async function OuEditForm(ctx, argsStr) {
       return '';
    }
 
-   let out = `<h3>${isNew ? 'Neue Organisation' : 'Organisation bearbeiten'}</h3>\n`;
+   let out = `<h3>${t(isNew ? 'nav_new_ou' : 'ou_edit_head', lang)}</h3>\n`;
    if (filled && somethingmissing) {
       out += `<div class="form_label_undef">${t('form_pleasecomplete', lang)}</div>\n`;
    }

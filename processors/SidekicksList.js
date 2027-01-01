@@ -12,15 +12,16 @@ export default async function SidekicksList(ctx, argsStr) {
    const rows = await query(
       `SELECT s.id, s.h1, s.h2, s.language, s.active, s.position, s.selector,
               COALESCE(pub_ug.nickname,  pub_pg.nickname,
-                       CASE s.publisher WHEN 1 THEN 'öffentlich' WHEN 2 THEN 'Registrierte User' END) AS publisher_name,
+                       CASE s.publisher WHEN 1 THEN $1 WHEN 2 THEN $2 END) AS publisher_name,
               COALESCE(view_ug.nickname, view_pg.nickname,
-                       CASE s.viewer    WHEN 1 THEN 'öffentlich' WHEN 2 THEN 'Registrierte User' END) AS viewer_name
+                       CASE s.viewer    WHEN 1 THEN $1 WHEN 2 THEN $2 END) AS viewer_name
        FROM is_sidekicks s
        LEFT JOIN is_usergroups pub_ug ON pub_ug.ugid = s.publisher
        LEFT JOIN is_peergroups pub_pg ON pub_pg.pgid = s.publisher
        LEFT JOIN is_usergroups view_ug ON view_ug.ugid = s.viewer
        LEFT JOIN is_peergroups view_pg ON view_pg.pgid = s.viewer
-       ORDER BY s.language, s.position, s.id`);
+       ORDER BY s.language, s.position, s.id`,
+      [t('doctype_sys_public', lang), t('doctype_sys_users', lang)]);
 
    let out = `<div style="margin-bottom:0.75em;">
   <a href="./edit.html?action=new"><button class="action_button">+ ${t('sidekick_new', lang)}</button></a>

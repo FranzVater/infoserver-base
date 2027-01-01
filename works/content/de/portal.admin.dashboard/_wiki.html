@@ -1,13 +1,13 @@
 <h2>#[DocTitle]#</h2>
 
-<h3>Aktive Sitzungen</h3>
+<h3>#[GetText -textsym adm_sessions_head]#</h3>
 
 #[SessionList]#
 
-<h3>Entwicklung</h3>
+<h3>#[GetText -textsym adm_dev_head]#</h3>
 
 <div class="navtile_row">
-   #[NavTile -href "../portal.admin.dashboard/reload_texts.html" -text "Texte nachladen" -color blue]#
+   #[NavTile -href "../portal.admin.dashboard/reload_texts.html" -text "$(text:nav_reload_texts)" -color blue]#
 </div>
 
 
@@ -15,7 +15,7 @@
 #[ResizeColumns>StyleControl -leftnavi var(--left-width) -content auto -sidekicks 40%]#
 
 <div style="margin-top: 2em;">
-Inhalt des Test-Textes auf deutsch: <span class="code" style="background-color:lime">#[GetText -lang de -textsym test_text]#</span> und englisch: <span class="code" style="background-color:lime">#[GetText -lang en -textsym test_text]#</span>
+#[GetText -textsym adm_testtext_de]# <span class="code" style="background-color:lime">#[GetText -lang de -textsym test_text]#</span> #[GetText -textsym adm_testtext_en]# <span class="code" style="background-color:lime">#[GetText -lang en -textsym test_text]#</span>
 </div>
 
 <!-- Content for Sidekick column -->
@@ -23,7 +23,7 @@ Inhalt des Test-Textes auf deutsch: <span class="code" style="background-color:l
 #[Server_Connections>Sidekicks]#
 
 #[NavigationItems>NavigationDynamic
-                     -href_1 "../portal.admin.index/_wiki.html"              -text_1 "Portal<br />Verwaltung"   -color_1 cyan
+                     -href_1 "../portal.admin.index/_wiki.html"              -text_1 "$(text:nav_portal_admin)"   -color_1 cyan
 ]#
 
    

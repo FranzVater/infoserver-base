@@ -4,7 +4,7 @@
 <div id="PersonTableContainer" style="width:90%;"></div>
 
 #[jTable -id PersonTableContainer -data portal.admin.persons/table 
-         -title "Personen"
+         -title "$(text:nav_persons)"
          -columns "{pid: {key:true, list:false}, name: {title:'Name'}, firstname: {title:'Vorname'}, phone1: {title:'Tel.'}, mobile1: {title:'Mobil1'}, email1: {title:'eMail1'}}"
 ]#
 

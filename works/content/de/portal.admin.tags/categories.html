@@ -4,20 +4,20 @@
    <div class="content">
 
       <div class="info">
-         Kategorien fassen Tags thematisch zusammen und bestimmen deren Farbe in der Chip-Darstellung.
+         #[GetText -textsym adm_tagcat_intro]#
       </div>
 
       #[TagCategoriesAdminTable -editlink "edit_category.html"]#
 
       <div class="navtile_row">
-         #[NavTile -href "edit_category.html" -text "Neue\nKategorie" -color green]#
+         #[NavTile -href "edit_category.html" -text "$(text:nav_new_category)" -color green]#
       </div>
 
    </div>
 </div>
 
 #[NavigationItems>NavigationDynamic
-   -href_1 "../portal.admin.index/_wiki.html"   -text_1 "Portal<br />Verwaltung"  -color_1 cyan
-   -href_2 "../portal.admin.tags/_wiki.html"    -text_2 "Tag-Katalog"             -color_2 cyan
-   -href_3 "../portal.admin.tags/categories.html" -text_3 "Kategorien"            -color_3 cyan
+   -href_1 "../portal.admin.index/_wiki.html"   -text_1 "$(text:nav_portal_admin)"  -color_1 cyan
+   -href_2 "../portal.admin.tags/_wiki.html"    -text_2 "$(text:nav_tag_catalog)"             -color_2 cyan
+   -href_3 "../portal.admin.tags/categories.html" -text_3 "$(text:nav_categories)"            -color_3 cyan
 ]#

@@ -6,15 +6,15 @@
    <div class="content">
       #[PeergroupsAdminTable  -nameprefix portal -columns "pgid ID name Name descr Beschreibung"]#
       <div class="navtile_row">
-         #[NavTile -href "edit.html?pgid=0&action=newPeerGroup" -text "Neue Gruppe\nanlegen" -color green]#
+         #[NavTile -href "edit.html?pgid=0&action=newPeerGroup" -text "$(text:nav_new_group)" -color green]#
       </div>
    </div>
 </div>
 
 #[NavigationItems>NavigationDynamic
-                     -href_1 "../portal.admin.index/_wiki.html"        -text_1 "Portal<br />Verwaltung"    -color_1 cyan
-                     -href_2 "../portal.admin.usergroups/_wiki.html"   -text_2 "Portal<br>Gruppen"     -color_2 cyan
-                     -href_3 "../portal.admin.peergroups/_wiki.html"   -text_3 "Portal<br>PeerGroups"  -color_3 cyan
+                     -href_1 "../portal.admin.index/_wiki.html"        -text_1 "$(text:nav_portal_admin)"    -color_1 cyan
+                     -href_2 "../portal.admin.usergroups/_wiki.html"   -text_2 "$(text:nav_portal_groups)"     -color_2 cyan
+                     -href_3 "../portal.admin.peergroups/_wiki.html"   -text_3 "$(text:nav_portal_peergroups)"  -color_3 cyan
 ]#
 
 

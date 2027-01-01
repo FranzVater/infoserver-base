@@ -126,7 +126,7 @@ function postAction(urlWithQuery){
    form.submit();
 }
 function pteRename(fname, pageUrl){
-   var to = prompt('Neuer Dateiname:', fname);
+   var to = prompt(${JSON.stringify(t('tpl_new_filename', lang))}, fname);
    if (!to || to === fname) return;
    var sep = pageUrl.indexOf('?') >= 0 ? '&' : '?';
    postAction('/node/files/rename' + sep + 'lang=${esc(lang)}&docdir=${TEMPLATE_DOCDIR}&subdir=${TEMPLATE_SUBDIR}'

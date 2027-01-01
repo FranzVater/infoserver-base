@@ -1,12 +1,12 @@
 #[PersonEditForm]#
 
 #[NavigationItems>NavigationDynamic 
-                     -href_1 "../portal.admin.users.edit/_wiki.html?id=$(id)"       -text_1 "Als<br />Benutzer"       -color_1 red
-                     -href_3 "../portal.admin.users.edit/message.html?id=$(id)"     -text_3 "Nachricht<br />senden"   -color_3 red
-                     -href_4 "../portal.admin.index/_wiki.html"                     -text_4 "Portal<br />Verwaltung"  -color_4 cyan
-                     -href_5 "../portal.admin.persons/_wiki.html"                   -text_5 "Personen"                -color_5 cyan
-                     -href_6 "../portal.admin.users/_wiki.html"                     -text_6 "Benutzer"                -color_6 cyan
-                     -href_7 "../portal.admin.usergroups/_wiki.html"                -text_7 "Gruppen"                 -color_7 cyan
+                     -href_1 "../portal.admin.users.edit/_wiki.html?id=$(id)"       -text_1 "$(text:nav_as_user)"       -color_1 red
+                     -href_3 "../portal.admin.users.edit/message.html?id=$(id)"     -text_3 "$(text:nav_send_message)"   -color_3 red
+                     -href_4 "../portal.admin.index/_wiki.html"                     -text_4 "$(text:nav_portal_admin)"  -color_4 cyan
+                     -href_5 "../portal.admin.persons/_wiki.html"                   -text_5 "$(text:nav_persons)"                -color_5 cyan
+                     -href_6 "../portal.admin.users/_wiki.html"                     -text_6 "$(text:nav_users)"                -color_6 cyan
+                     -href_7 "../portal.admin.usergroups/_wiki.html"                -text_7 "$(text:nav_groups)"                 -color_7 cyan
                      -href_8 "../portal.admin.peergroups/_wiki.html"                -text_8 "PeerGroups"              -color_8 cyan
 ]#
    

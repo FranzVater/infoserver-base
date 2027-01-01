@@ -8,13 +8,13 @@
 
 #[SetStyle>StyleControl -style "main {grid-template-columns: var(--left-width) auto 40%;}"]#
 
-#[HTML>Sidekicks -text "<h4>Seiten, auf die diese Gruppe Zugang hat oder die ihr gehören</h4>"]#
+#[HTML>Sidekicks -text "$(text:nav_h_group_pages)"]#
 #[DocTree>Sidekicks -languages de,en -adminlink 1 -group @pgid]#
 
 #[NavigationItems>NavigationDynamic
-                     -href_1 "../portal.admin.index/_wiki.html"    -text_1 "Portal<br>Verwaltung"    -color_1 cyan
-                     -href_2 "../portal.admin.usergroups/_wiki.html"   -text_2 "Portal<br>Gruppen"     -color_2 cyan
-                     -href_3 "../portal.admin.peergroups/_wiki.html"   -text_3 "Portal<br>PeerGroups"  -color_3 cyan
+                     -href_1 "../portal.admin.index/_wiki.html"    -text_1 "$(text:nav_portal_admin)"    -color_1 cyan
+                     -href_2 "../portal.admin.usergroups/_wiki.html"   -text_2 "$(text:nav_portal_groups)"     -color_2 cyan
+                     -href_3 "../portal.admin.peergroups/_wiki.html"   -text_3 "$(text:nav_portal_peergroups)"  -color_3 cyan
 ]#
 
       

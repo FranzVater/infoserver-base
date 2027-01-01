@@ -16,15 +16,16 @@ export default async function TeasersList(ctx, argsStr) {
    const rows = await query(
       `SELECT t.id, t.h1, t.h2, t.language, t.active, t.position, t.selector,
               COALESCE(pub_ug.nickname,  pub_pg.nickname,
-                       CASE t.publisher WHEN 1 THEN 'öffentlich' WHEN 2 THEN 'Registrierte User' END) AS publisher_name,
+                       CASE t.publisher WHEN 1 THEN $1 WHEN 2 THEN $2 END) AS publisher_name,
               COALESCE(view_ug.nickname, view_pg.nickname,
-                       CASE t.viewer    WHEN 1 THEN 'öffentlich' WHEN 2 THEN 'Registrierte User' END) AS viewer_name
+                       CASE t.viewer    WHEN 1 THEN $1 WHEN 2 THEN $2 END) AS viewer_name
        FROM is_teasers t
        LEFT JOIN is_usergroups pub_ug  ON pub_ug.ugid  = t.publisher
        LEFT JOIN is_peergroups pub_pg  ON pub_pg.pgid  = t.publisher
        LEFT JOIN is_usergroups view_ug ON view_ug.ugid = t.viewer
        LEFT JOIN is_peergroups view_pg ON view_pg.pgid = t.viewer
-       ORDER BY t.language, t.position, t.id`);
+       ORDER BY t.language, t.position, t.id`,
+      [t('doctype_sys_public', lang), t('doctype_sys_users', lang)]);
 
    let out = `<div style="margin-bottom:0.75em;">
   <a href="./edit.html?action=new"><button class="action_button">+ ${t('teaser_new', lang)}</button></a>

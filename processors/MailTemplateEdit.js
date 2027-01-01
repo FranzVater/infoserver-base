@@ -245,7 +245,7 @@ function postAction(urlWithQuery){
    form.submit();
 }
 function mteRename(fname, pageUrl){
-   var to = prompt('Neuer Dateiname:', fname);
+   var to = prompt(${JSON.stringify(t('tpl_new_filename', lang))}, fname);
    if (!to || to === fname) return;
    var sep = pageUrl.indexOf('?') >= 0 ? '&' : '?';
    postAction(pageUrl + sep + 'mte_rename_from=' + encodeURIComponent(fname) + '&mte_rename_to=' + encodeURIComponent(to));

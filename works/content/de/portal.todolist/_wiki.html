@@ -1,9 +1,9 @@
-<h3>Aktuell zu tun (Stand: #[TimeDate -time 0 -date 1 -ts now]#)</h3>
+<h3>#[GetText -textsym todo_current_head]# #[TimeDate -time 0 -date 1 -ts now]#)</h3>
 
 #[TodoList]# 
                                                                                                                             
 
-#[DocLink -class downnavigation -title "Neuer offener Punkt" -href "../portal.todos.edit/_wiki.html?groups=$(groups)&backto=..%2Fportal.todolist%2F_wiki.html%3Fgroups%3D$(groups)"]#
+#[DocLink -class downnavigation -title "$(text:nav_new_open_item)" -href "../portal.todos.edit/_wiki.html?groups=$(groups)&backto=..%2Fportal.todolist%2F_wiki.html%3Fgroups%3D$(groups)"]#
 
 
 <div>
