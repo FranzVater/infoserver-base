@@ -1,0 +1,53 @@
+<h2>Neuen Server mit setup_server.sh einrichten</h2>
+
+<p>
+  <span class="filename">setup_server.sh</span> aus infoserver-instance-template macht aus einem frisch installierten
+  <strong>Ubuntu 26.04</strong> (amd64) in einem Lauf ein laufendes Portal. Die folgenden Seiten dieses Buchs
+  beschreiben dieselben Schritte einzeln.
+</p>
+
+<h3>Voraussetzungen</h3>
+<ul>
+  <li>Root-Zugang auf dem neuen Server.</li>
+  <li>Der DNS-Eintrag der Domain zeigt auf den Server. Zum Testen ohne eigene Domain:
+      <span class="code">&lt;IP-mit-Bindestrichen&gt;.sslip.io</span>.</li>
+</ul>
+
+<h3>Aufruf (als root auf dem neuen Server)</h3>
+<pre class="code">
+curl -fsSLO https://raw.githubusercontent.com/FranzVater/infoserver-instance-template/main/setup_server.sh
+bash setup_server.sh --domain portal.example.org --title "Mein Portal" \
+     --email admin@example.org --first Ada --last Admin
+</pre>
+
+<h3>Optionen</h3>
+<table class="list">
+  <tr><th>Option</th><th>Bedeutung</th></tr>
+  <tr><td><span class="code">--admin</span></td><td>Login des Admin-Kontos (Standard: admin)</td></tr>
+  <tr><td><span class="code">--instance</span></td><td>Name von Instanzverzeichnis und Datenbank (Standard: portal)</td></tr>
+  <tr><td><span class="code">--pubkey</span></td><td>SSH-Schlüssel, der zusätzlich für root eingetragen wird (freiwillig)</td></tr>
+  <tr><td><span class="code">--timezone</span></td><td>Standard: Europe/Berlin</td></tr>
+  <tr><td><span class="code">--no-examples</span></td><td>ohne Beispielinhalte</td></tr>
+  <tr><td><span class="code">--staging</span></td><td>Testzertifikat von Let's Encrypt; ein späterer Aufruf ohne die Option holt ein gültiges</td></tr>
+  <tr><td><span class="code">--no-firewall</span></td><td>ufw nicht einrichten</td></tr>
+</table>
+
+<h3>Was eingerichtet wird</h3>
+<p>
+  Pakete (Node.js, PostgreSQL, Apache, wkhtmltopdf), Benutzer <span class="code">portal</span>, die Repositories unter
+  <span class="filename">/home/portal/</span>, Instanz und Datenbank, Dienst <span class="code">infoserver-node</span>,
+  Crawler-Timer, Firewall, Zertifikat und Apache. Am Ende stehen eine Prüfliste und das erzeugte Admin-Passwort.
+</p>
+
+<h3>Danach</h3>
+<ul>
+  <li>Anmelden, Passwort ändern und <span class="filename">/root/infoserver-setup.txt</span> löschen.</li>
+  <li>Impressum, Datenschutz und Kontakt ausfüllen.</li>
+  <li>Mailserver in <span class="filename">siteadmin/config/server.ini</span> eintragen.</li>
+  <li>Module bei Bedarf installieren (<a href="mod_concept.html">Modul-Konzept</a>); das Skript richtet keine ein.</li>
+</ul>
+
+<div class="info">
+  Das Protokoll steht in <span class="filename">/var/log/infoserver-setup.log</span>. Nach einem Abbruch kann das Skript
+  erneut aufgerufen werden.
+</div>

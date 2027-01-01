@@ -3,6 +3,22 @@
 A community portal framework built with Node.js and PostgreSQL.
 Developed by Franz Vater since 2010. Licensed under Apache 2.0.
 
+## Install on a new server
+
+One script turns a freshly installed **Ubuntu 26.04** server (amd64) into a running portal with HTTPS.
+Point the DNS entry of your domain at the server (for a test, `<ip-with-dashes>.sslip.io` works), then
+run as root on that server:
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/FranzVater/infoserver-instance-template/main/setup_server.sh
+bash setup_server.sh --domain portal.example.org --title "My Portal" \
+     --email admin@example.org --first Ada --last Admin
+```
+
+It installs everything, creates the portal and prints the admin password.
+[All options and details](https://github.com/FranzVater/infoserver-instance-template#install-on-a-new-server).
+To set up the parts by hand, see [Quick Setup](#quick-setup).
+
 ## What is Infoserver?
 
 Infoserver is a server-side rendering framework for community and organisation

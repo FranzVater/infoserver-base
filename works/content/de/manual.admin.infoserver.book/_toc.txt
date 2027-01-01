@@ -7,6 +7,7 @@ title: InfoServer — Administrations-Handbuch
 manual.admin.infoserver/features_overview.html | Was kann der InfoServer?
 manual.admin.infoserver/funktionsuebersicht.html | Funktionsübersicht: Features, Prozessoren und Routen
 Aufbau des Servers
+  manual.admin.infoserver/server_setup_script.html | Neuer Server mit einem Skript (setup_server.sh)
   manual.admin.infoserver/server_setup.html | Server Basisinstallation
   manual.admin.infoserver/mail_setup_simple.html | Einfacher Mailempfänger
   manual.admin.infoserver/postgresql_setup.html | PostgreSQL installieren
