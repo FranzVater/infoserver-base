@@ -3,6 +3,7 @@
  * @args  -href <url>  Target URL.  -title <string>  Link text.  [-groups <string>  Comma-separated required group IDs.]  [-format <tag>  HTML wrapper tag.]  [-span 1  Wrap in span instead of div.]
  * @example  #[DocLink -href /coop/works/de/wikipage/portal.admin.index/_wiki.html -title Administration]#
  */
+import { worksDocPath } from '../lib/linkTarget.js';
 import { parseArgs }  from '../lib/parseArgs.js';
 import { checkAccess } from '../lib/session.js';
 import path from 'path';
@@ -26,9 +27,9 @@ export default async function DocLink(ctx, argsStr) {
 
    // Access check for internal works links
    if (href) {
-      const m = href.match(/^\/coop\/works\/([^/]+)\/[^/]+\/([^/]+)\//);
-      if (m) {
-         const access = await checkAccess(`works/${m[1]}/${m[2]}`, ctx.session);
+      const docPath = worksDocPath(href, ctx.url);
+      if (docPath) {
+         const access = await checkAccess(docPath, ctx.session);
          if (access === 'nosession' || access === 'nopermission') return '';
       }
    }

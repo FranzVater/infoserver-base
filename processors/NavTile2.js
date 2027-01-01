@@ -3,6 +3,7 @@
  * @args  [-href <url>  Link target.]  -text <string>  Tile label.  [-img <url>  Tile image.]  [-class <string>  CSS class.]  [-width <int>  Image width in px.]  [-hideIfInaccessible <bool>  Render nothing instead of a disabled tile when the target is inaccessible (default false).]
  * @example  #[NavTile2 -href /coop/works/de/wikipage/portal.admin.index/_wiki.html -text Admin -img /public/img/admin.png]#
  */
+import { worksDocPath } from '../lib/linkTarget.js';
 import { parseArgs }  from '../lib/parseArgs.js';
 import path            from 'path';
 import { checkAccess } from '../lib/session.js';
@@ -31,9 +32,9 @@ export default async function NavTile2(ctx, argsStr) {
    // Check accessibility for internal works links
    let accessible = !!href;
    if (href) {
-      const m = href.match(/^\/coop\/works\/([^/]+)\/[^/]+\/([^/]+)\//);
-      if (m) {
-         const access = await checkAccess(`works/${m[1]}/${m[2]}`, ctx.session);
+      const docPath = worksDocPath(href, ctx.url);
+      if (docPath) {
+         const access = await checkAccess(docPath, ctx.session);
          accessible = access !== 'nosession' && access !== 'nopermission';
       }
    }

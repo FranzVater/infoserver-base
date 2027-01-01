@@ -3,6 +3,7 @@
  * @args  -img <url>  Image URL.  [-href <url>  Link target.]  [-alt <string>  Alt text.]  [-class <string>  CSS class.]
  * @example  #[NavImg -img /public/img/logo.png -href /coop/works/de/wikipage/site/index.html -alt Home]#
  */
+import { worksDocPath } from '../lib/linkTarget.js';
 import { parseArgs }  from '../lib/parseArgs.js';
 import { checkAccess } from '../lib/session.js';
 
@@ -17,9 +18,9 @@ export default async function NavImg(ctx, argsStr) {
    // Check accessibility for internal works links
    let accessible = !!href;
    if (href) {
-      const m = href.match(/^\/coop\/works\/([^/]+)\/[^/]+\/([^/]+)\//);
-      if (m) {
-         const access = await checkAccess(`works/${m[1]}/${m[2]}`, ctx.session);
+      const docPath = worksDocPath(href, ctx.url);
+      if (docPath) {
+         const access = await checkAccess(docPath, ctx.session);
          accessible = access !== 'nosession' && access !== 'nopermission';
       }
    }
