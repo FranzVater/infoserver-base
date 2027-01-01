@@ -190,6 +190,10 @@ for seq, tab, col, low in [('is_persons_pid_seq', 'is_persons', 'pid', 999),
                            ('is_usergroups_ugid_seq', 'is_usergroups', 'ugid', ADMINS),
                            ('is_peergroups_pgid_seq', 'is_peergroups', 'pgid', 3000000)]:
     out.append(f"SELECT setval('infoserver.{seq}', GREATEST((SELECT max({col}) FROM infoserver.{tab}), {low}));")
+# Systemkonto des Crawlers: Daten, die nur eine Migration anlegt, fehlen sonst in neuen Instanzen
+# (dort gelten alle Migrationen als angewendet). Nach den Sequenzen, weil es eine pid braucht.
+with open(os.path.join(BASE, 'schema', 'migrations', '0016_add_crawler_user.sql'), encoding='utf-8') as f:
+    out.append('\n' + f.read().rstrip('\n'))
 write(os.path.join(BASE, 'schema', 'seed.sql'), out)
 
 # ── Module ──────────────────────────────────────────────────────────────────────
