@@ -5,7 +5,7 @@
   <div id="cl-nav">
 
     <div id="cl-ctx-bar">
-      <span class="cl-bar-label">Kommuniziere als:</span>
+      <span class="cl-bar-label">#[GetText -textsym comlog_act_as]#</span>
       <div id="cl-ctx-chips"></div>
     </div>
 
@@ -13,12 +13,12 @@
 
       <div id="cl-left">
         <div id="cl-tabs">
-          <span class="cl-tab active" data-tab="person">Personen</span>
-          <span class="cl-tab" data-tab="ou">Organisationen</span>
-          <span class="cl-tab" data-tab="group">Gruppen</span>
+          <span class="cl-tab active" data-tab="person">#[GetText -textsym comlog_tab_person]#</span>
+          <span class="cl-tab" data-tab="ou">#[GetText -textsym comlog_tab_ou]#</span>
+          <span class="cl-tab" data-tab="group">#[GetText -textsym comlog_tab_group]#</span>
         </div>
         <div id="cl-search-wrap">
-          <input id="cl-q" type="text" placeholder="Suchen&#x2026;">
+          <input id="cl-q" type="text" placeholder="#[GetText -textsym comlog_search]#">
         </div>
         <div id="cl-partner-list"></div>
       </div>
@@ -52,8 +52,8 @@
     </div>
     <div id="modal-body"></div>
     <div id="modal-foot">
-      <button id="modal-cancel" class="btn btn-ghost">Abbrechen</button>
-      <button id="modal-ok"     class="btn btn-primary">Speichern</button>
+      <button id="modal-cancel" class="btn btn-ghost">#[GetText -textsym but_cancel]#</button>
+      <button id="modal-ok"     class="btn btn-primary">#[GetText -textsym but_save]#</button>
     </div>
   </div>
 </div>
@@ -76,7 +76,7 @@ $(document).ready(function() {
     } catch(e) {}
   }
   if (backUrl) $('#cl-ctx-bar').prepend(
-    $('<a class="btn btn-ghost btn-sm iv-back-btn">&#8592; Zurück</a>').attr('href', backUrl));
+    $('<a class="btn btn-ghost btn-sm iv-back-btn">&#8592; #[GetText -textsym ui_back]#</a>').attr('href', backUrl));
   if (id) {
     showEditor();
     loadById(id);

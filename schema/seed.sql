@@ -3286,3 +3286,15 @@ UPDATE infoserver.is_docs SET
    publisher  = CASE WHEN publisher  IN (1, 2, 3) THEN NULL ELSE publisher  END
  WHERE path ~ '^works/[a-z]{2}/(site|help\.site|portal\.(threads|minutes|issues|todos|todos\.edit|admin\.comlogs))$'
    AND (contribute IN (1, 2, 3) OR upload IN (1, 2, 3) OR publisher IN (1, 2, 3));
+
+-- (Migration 0043) Feste Texte der Comlog-Seite als Textbausteine (die englische Seite nutzt dieselbe Datei)
+INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('comlog_act_as', 'de', 'Kommuniziere als:') ON CONFLICT DO NOTHING;
+INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('comlog_act_as', 'en', 'Communicate as:') ON CONFLICT DO NOTHING;
+INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('comlog_tab_person', 'de', 'Personen') ON CONFLICT DO NOTHING;
+INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('comlog_tab_person', 'en', 'People') ON CONFLICT DO NOTHING;
+INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('comlog_tab_ou', 'de', 'Organisationen') ON CONFLICT DO NOTHING;
+INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('comlog_tab_ou', 'en', 'Organisations') ON CONFLICT DO NOTHING;
+INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('comlog_tab_group', 'de', 'Gruppen') ON CONFLICT DO NOTHING;
+INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('comlog_tab_group', 'en', 'Groups') ON CONFLICT DO NOTHING;
+INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('comlog_search', 'de', 'Suchen…') ON CONFLICT DO NOTHING;
+INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('comlog_search', 'en', 'Search…') ON CONFLICT DO NOTHING;
