@@ -22,9 +22,9 @@ A running portal consists of these parts, side by side in one directory:
 
 ## Features
 
-- **Processor system** — about 180 built-in processors for navigation, user/group
+- **Processor system** — about 170 built-in processors for navigation, user/group
   management, documents, minutes, threads, issues, to-dos, calendars, books,
-  mailings, file uploads, page shares, AI assistant, and more
+  mailings, file uploads, page shares, and more
 - **Access control** — per-document permission bitmasks, session-based privilege
   system, group membership aggregation, share links for pages and folders
 - **Template engine** — `#[Processor args]#` syntax, slot redirection
@@ -45,7 +45,6 @@ A running portal consists of these parts, side by side in one directory:
 | Reverse proxy | Apache 2 (HTTPS → port 3001) |
 | Mail | SMTP (nodemailer) |
 | PDF | Playwright (Chromium) |
-| AI | Anthropic Claude API (optional) |
 
 ## Quick Setup
 
