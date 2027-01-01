@@ -57,15 +57,23 @@ ProxyPreserveHost On
       ProxyPass        /node                     http://127.0.0.1:3001/node
       ProxyPassReverse /node                     http://127.0.0.1:3001/node
       ProxyPass        /coop/works/de/wikipage   http://127.0.0.1:3001/coop/works/de/wikipage
+      ProxyPass        /coop/works/en/wikipage   http://127.0.0.1:3001/coop/works/en/wikipage
       ProxyPassReverse /coop/works/de/wikipage   http://127.0.0.1:3001/coop/works/de/wikipage
+      ProxyPassReverse /coop/works/en/wikipage   http://127.0.0.1:3001/coop/works/en/wikipage
       ProxyPass        /coop/public/de/pages     http://127.0.0.1:3001/coop/public/de/pages
+      ProxyPass        /coop/public/en/pages     http://127.0.0.1:3001/coop/public/en/pages
       ProxyPassReverse /coop/public/de/pages     http://127.0.0.1:3001/coop/public/de/pages
+      ProxyPassReverse /coop/public/en/pages     http://127.0.0.1:3001/coop/public/en/pages
       ProxyPass        /coop/public/de/wikipage  http://127.0.0.1:3001/coop/public/de/wikipage
+      ProxyPass        /coop/public/en/wikipage  http://127.0.0.1:3001/coop/public/en/wikipage
       ProxyPassReverse /coop/public/de/wikipage  http://127.0.0.1:3001/coop/public/de/wikipage
+      ProxyPassReverse /coop/public/en/wikipage  http://127.0.0.1:3001/coop/public/en/wikipage
       ProxyPass        /coop/nc                  http://127.0.0.1:3001/coop/nc
       ProxyPassReverse /coop/nc                  http://127.0.0.1:3001/coop/nc
       ProxyPass        /coop/members/de/temp     http://127.0.0.1:3001/coop/members/de/temp
+      ProxyPass        /coop/members/en/temp     http://127.0.0.1:3001/coop/members/en/temp
       ProxyPassReverse /coop/members/de/temp     http://127.0.0.1:3001/coop/members/de/temp
+      ProxyPassReverse /coop/members/en/temp     http://127.0.0.1:3001/coop/members/en/temp
       ProxyPass        /ajax                     http://127.0.0.1:3001/ajax
       ProxyPassReverse /ajax                     http://127.0.0.1:3001/ajax
       ProxyPass        /s                        http://127.0.0.1:3001/s
@@ -73,6 +81,9 @@ ProxyPreserveHost On
 
       # Seiten, die in einem iframe des Portals erscheinen
       &lt;Location /coop/works/de/wikipage/portal.todos.edit&gt;
+         Header set X-Frame-Options "SAMEORIGIN"
+      &lt;/Location&gt;
+      &lt;Location /coop/works/en/wikipage/portal.todos.edit&gt;
          Header set X-Frame-Options "SAMEORIGIN"
       &lt;/Location&gt;
       &lt;Location /public/js/videt/todo_saved.html&gt;
