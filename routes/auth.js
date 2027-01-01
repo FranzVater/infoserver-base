@@ -11,6 +11,12 @@ import { warn } from '../lib/log.js';
 // ── Login / Logout routes ────────────────────────────────────────────────────
 
 
+// Das Anmeldeformular schickt kein ?lang mit: die Sprache ist die der Seite, auf der
+// das Formular steht (loginpage) bzw. von der aus angemeldet wird (back).
+const loginLang = (req, ...urls) =>
+   urls.map(u => /^\/coop\/(?:public|works)\/([a-z]{2})\//.exec(String(u ?? ''))?.[1]).find(Boolean)
+   ?? queryLang(req);
+
 // GET  /node/login  → show login form (plain HTML, no template)
 app.get('/node/login', async (req, reply) => {
    const lang  = queryLang(req);
@@ -70,7 +76,7 @@ function recordLoginFailure(map, key) {
 // POST /node/login  → authenticate and set cookie
 app.post('/node/login', async (req, reply) => {
    const { User = '', Password = '', back = '', loginpage = '' } = req.body ?? {};
-   const lang   = queryLang(req);
+   const lang   = loginLang(req, loginpage, back);
    const ip     = (req.headers['x-forwarded-for']?.split(',')[0]?.trim()) || req.ip;
    const loginKey = User.trim().toLowerCase();
 
