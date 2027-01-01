@@ -69,6 +69,14 @@ infoserver-restore /var/backups/infoserver/JJJJMMTT-HHMMSS # zurückspielen
   <span class="code">--instance</span> ausführen, dann den Sicherungsordner dorthin kopieren und zurückspielen.
 </p>
 
+<h3>In der Verwaltung</h3>
+<p>
+  Unter „Admin“ pflegt die Seite „Mailversand“ die SMTP-Angaben und verschickt eine Testmail; die Seite „Sicherung“
+  zeigt den Stand der Sicherungen an. Beide brauchen das Privileg <span class="code">server_admin</span>, das die
+  Gruppe der Portal-Admins hat. Das gespeicherte Passwort wird nie angezeigt; nach einem Wechsel von Server, Port
+  oder Benutzer muss es neu eingegeben werden.
+</p>
+
 <div class="info">
   Das Protokoll steht in <span class="filename">/var/log/infoserver-setup.log</span>. Nach einem Abbruch kann das Skript
   erneut aufgerufen werden.

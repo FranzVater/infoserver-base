@@ -45,7 +45,7 @@
   <tr><td><a href="#buecher">Bücher (Handbücher)</a></td><td>Bücher aus Kapiteln (_toc.txt bzw. Datenbank), Verwaltung von Büchern und Kapiteln, Gesamtansicht und PDF-Export.</td><td>4</td></tr>
   <tr><td><a href="#konto">Anmeldung und eigenes Konto</a></td><td>Login, Logout, Passwort vergessen/ändern, eigene Daten, Gruppen und Privilegien, persönliche Seite und Gruppenseiten.</td><td>15</td></tr>
   <tr><td><a href="#personen">Personen, Benutzer, Gruppen und Rechte</a></td><td>Personen und Benutzerkonten, Benutzergruppen und PeerGroups, Mitgliedschaften, Ordnerrechte der Gruppen, Privilegien und Prozessor-Privilegien, Organisationseinheiten, Mitgliederverwaltung, Personenauswahl nach Tags, aktive Sessions.</td><td>34</td></tr>
-  <tr><td><a href="#config">Konfiguration, Stammdaten und Vorlagen</a></td><td>is_config, Länder, Doctypes und Dokumentpfade, Seiteneinträge (is_docs), Symbole, Texte, Tags und Tag-Kategorien, Sidekicks und Teaser, Mail-, PDF- und Seitenvorlagen, lokale Kopien geteilter Seiten, Prozessor-Katalog, Journal, manuelle Tests.</td><td>32</td></tr>
+  <tr><td><a href="#config">Konfiguration, Stammdaten und Vorlagen</a></td><td>is_config, Länder, Doctypes und Dokumentpfade, Seiteneinträge (is_docs), Symbole, Texte, Tags und Tag-Kategorien, Sidekicks und Teaser, Mail-, PDF- und Seitenvorlagen, lokale Kopien geteilter Seiten, Prozessor-Katalog, Journal, manuelle Tests.</td><td>34</td></tr>
   <tr><td><a href="#zusammenarbeit">Zusammenarbeit: Protokolle, Issues, Threads, Comlogs</a></td><td>AJAX-Anwendungen mit eigenen Seitenvorlagen (pt_minutes, pt_issues, pt_threads, pt_comlogs); Einträge mit ToDos, Terminen, Tags und Datei-Anhängen; Rechte je Datensatz über is_docs (minutes/…, issues/…, comlogs/…) und das Gate data/&lt;bereich&gt;.</td><td>15</td></tr>
   <tr><td><a href="#aufgaben">ToDos, Aufgabenplan und Termine</a></td><td>ToDo-Listen (auch über benannte Abfragen), ToDo-Bearbeitung, Dashboard „Zu tun nach Zielen“, Aufgabenplan nach Gruppen mit Eintragen und Signal-Token, Termine aus Protokollen/Comlogs, externer Kalender (ICS).</td><td>8</td></tr>
   <tr><td><a href="#events">Terminverwaltung (Modul infoserver-mod-events)</a></td><td>Termine, Orte, Listenvorlagen (HTML/RTF), iCal-Export, Veröffentlichung auf Kanälen (publish_targets.ini).</td><td>5</td></tr>
@@ -57,7 +57,7 @@
   <tr><td><a href="#bibliothek">Bibliothek</a></td><td>Medienliste mit Suche, Titel anzeigen, anlegen und bearbeiten, Übernahme der Titeldaten per ISBN von der Deutschen Nationalbibliothek (Tabelle biblio_biblio, in der Instanz).</td><td>2</td></tr>
 </table>
 
-<p>Insgesamt 191 Prozessoren (173 aus infoserver-base,
+<p>Insgesamt 193 Prozessoren (175 aus infoserver-base,
 8 aus infoserver-mod-buchhaltung,
 5 aus infoserver-mod-events) und 113 HTTP-Routen.</p>
 
@@ -95,6 +95,7 @@
   <tr><td><span class="code">may_pay</span></td><td>Darf Rechnungen begleichen</td><td>BelegErfassung, BelegListeZentral, BelegMultiEdit</td></tr>
   <tr><td><span class="code">may_remove_persons</span></td><td>Darf Personeneinträge löschen</td><td>PersonEditForm</td></tr>
   <tr><td><span class="code">member_edit_personal_data</span></td><td>(nicht in is_privileges)</td><td>MemberEditPersonalData</td></tr>
+  <tr><td><span class="code">server_admin</span></td><td>Darf Servereinstellungen pflegen (Mailversand, Sicherung)</td><td>BackupStatus, MailSettings</td></tr>
   <tr><td><span class="code">users_create</span></td><td>Benutzer anlegen</td><td>PersonEditForm</td></tr>
   <tr><td><span class="code">users_edit</span></td><td>Benutzer ändern</td><td>PersonEditForm</td></tr>
 </table>
@@ -251,7 +252,9 @@
   <tr><th>Prozessor</th><th>Zweck</th><th>Argumente</th><th>Rechte</th><th>Tabellen</th></tr>
   <tr><td><span class="code">ConfigAdmin</span></td><td>Admin table for managing is_config entries (create, edit, delete configuration key-value pairs).<br><small><span class="code">&#35;[ConfigAdmin]#</span></small></td><td>–</td><td><b>Privileg content_admin</b> (sonst keine Ausgabe)</td><td>is_config</td></tr>
   <tr><td><span class="code">ConfigForm</span></td><td>Create/edit form for a single configuration entry (symbol, kind, value, comment).<br><small><span class="code">&#35;[ConfigForm]#</span></small></td><td>–</td><td><b>Privileg content_admin</b> (sonst keine Ausgabe)</td><td>is_config</td></tr>
+  <tr><td><span class="code">BackupStatus</span></td><td>Shows the state of the daily backup of this instance (status file written by infoserver-backup); display only. Requires the privilege server_admin.<br><small><span class="code">&#35;[BackupStatus]#</span></small></td><td>–</td><td><b>Privileg server_admin</b> (sonst keine Ausgabe)</td><td>–</td></tr>
   <tr><td><span class="code">ConfigList</span></td><td>Lists all configuration entries from is_config with optional kind/symbol filters.<br><small><span class="code">&#35;[ConfigList]#</span></small></td><td>–</td><td><b>Privileg content_admin</b> (sonst keine Ausgabe)</td><td>is_config</td></tr>
+  <tr><td><span class="code">MailSettings</span></td><td>Form to maintain the mail server settings ([MailServer] in server.ini) and send a test mail. The stored password is never shown. Requires the privilege server_admin.<br><small><span class="code">&#35;[MailSettings]#</span></small></td><td>–</td><td><b>Privileg server_admin</b> (sonst keine Ausgabe)<br>Änderungen nur per POST</td><td>is_persons</td></tr>
   <tr><td><span class="code">CountriesForm</span></td><td>Create/edit form for a country entry (id, nickname, area code).<br><small><span class="code">&#35;[CountriesForm]#</span></small></td><td>–</td><td><b>Privileg content_admin</b> (sonst keine Ausgabe)</td><td>is_countries</td></tr>
   <tr><td><span class="code">CountriesList</span></td><td>Lists all countries from is_countries with optional name filter and edit/delete links.<br><small><span class="code">&#35;[CountriesList]#</span></small></td><td>–</td><td><b>Privileg content_admin</b> (sonst keine Ausgabe)</td><td>is_countries</td></tr>
   <tr><td><span class="code">DocAdminForm</span></td><td>Admin form for creating or editing a doc entry (is_docs) including access rights and filesystem folder.<br><small><span class="code">&#35;[DocAdminForm]#</span></small></td><td>–</td><td><b>Privileg content_admin</b> (sonst keine Ausgabe)</td><td>is_allnames, is_docs, is_doctypes, is_persons, is_skins, is_tags</td></tr>
