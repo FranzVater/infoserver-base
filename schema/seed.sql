@@ -47,6 +47,7 @@ INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES (
 INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('GruppenMitgliederListe', '', NULL) ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('HTML', '', NULL) ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('IconGallery', '', 'Raster der SVG-Icons eines Doc-Ordners mit Suche und Download') ON CONFLICT DO NOTHING;
+INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('LangSwitch', '', 'Sprachumschalter: dieselbe Seite in den anderen Sprachen') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('IssuesGroupList', '', '') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('IssuesList', '', '') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('IssuesSelectLists', '', '') ON CONFLICT DO NOTHING;
