@@ -45,11 +45,16 @@ export default async function PageFunctions(ctx) {
                     + `?skin=${encodeURIComponent(skinName)}&pt=${encodeURIComponent(ptName)}`
                     + `&backto=${encodeURIComponent(backtoUrl)}`;
 
-   let out = `<div class="pagemenu-container">\n`
-           + `  <div class="pagemenu-icon">⚙</div>\n`
-           + `  <ul class="pagemenu-dropdown">\n`
-           + `    <li><a target="edit0" href="${esc(urlBase)}?editor=ace${backtoParam}">${t('pf_menu_source', lang)}</a></li>\n`
+   // Nur anbieten, was auch erlaubt ist: Speichern im Editor (ct/wikipage.js) braucht 2 oder 4,
+   // eine neue Seite (routes/pages.js) das Recht 4 an dieser Seite
+   const canEdit = !!(ctx.permissions & 6);
+   if (!(ctx.permissions & 4)) nlpUid = '';
+
+   let out = '';
+   if (canEdit) {
+      out += `    <li><a target="edit0" href="${esc(urlBase)}?editor=ace${backtoParam}">${t('pf_menu_source', lang)}</a></li>\n`
            + `    <li><a target="edit1" href="${esc(urlBase)}?editor=tinymce${backtoParam}">${t('pf_menu_visual', lang)}</a></li>\n`;
+   }
    if (canEditTemplates) {
       out += `    <li><a target="edit0" href="${esc(ptEditHref)}">${t('pf_menu_pagetemplate', lang)}</a></li>\n`;
    }
@@ -67,7 +72,12 @@ export default async function PageFunctions(ctx) {
       out += `    <li><a href="#" id="${esc(shUid)}-open">${t('pf_menu_share', lang)}</a></li>\n`;
    }
 
-   out += `  </ul>\n</div>\n`;
+   if (!out) return '';
+   out = `<div class="pagemenu-container">\n`
+       + `  <div class="pagemenu-icon">⚙</div>\n`
+       + `  <ul class="pagemenu-dropdown">\n`
+       + out
+       + `  </ul>\n</div>\n`;
 
    if (nlpUid) {
       let doctypeRows = [], docpathRows = [];
