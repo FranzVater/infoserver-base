@@ -82,7 +82,7 @@ export default async function ComlogLink(ctx, argsStr) {
    const session     = ctx.session;
 
    let target = String(opts.target ?? '').trim();
-   if (!target) target = '/coop/works/de/wikipage/portal.admin.comlogs/_wiki.html';
+   if (!target) target = `/coop/works/${ctx.lang ?? 'de'}/wikipage/portal.admin.comlogs/_wiki.html`;
 
    if (!subjecttype || !subjectid) return '';
    if (!VALID_TYPES.has(subjecttype)) return '';

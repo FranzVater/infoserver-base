@@ -69,7 +69,7 @@ export default async function TodoDashboard(ctx, argsStr) {
          status:         r.status ?? '',
          gruppe:         r.gruppe ?? '',
          tags:           r.tags ?? [],
-         link:           `/coop/works/de/wikipage/portal.todos.edit/_wiki.html?uuid=${encodeURIComponent(r.uuid)}`,
+         link:           `/coop/works/${ctx.lang ?? 'de'}/wikipage/portal.todos.edit/_wiki.html?uuid=${encodeURIComponent(r.uuid)}`,
       })),
    };
    const json = JSON.stringify(data).replace(/</g, '\\u003c');   // kein </script> o.ä. im Skriptblock

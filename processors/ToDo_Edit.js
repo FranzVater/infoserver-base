@@ -270,10 +270,10 @@ else
          const ct    = ctxRow.container_type;
          const label = ct === 'issues' ? 'Issue' : ct === 'comlogs' ? 'Comlog' : t('todo_ctx_minutes', lang);
          const url   = ct === 'issues'
-            ? `/coop/works/de/wikipage/portal.issues/view.html?id=${encodeURIComponent(ctxRow.container_id)}`
+            ? `/coop/works/${ctx.lang ?? 'de'}/wikipage/portal.issues/view.html?id=${encodeURIComponent(ctxRow.container_id)}`
             : ct === 'comlogs'
-            ? `/coop/works/de/wikipage/portal.admin.comlogs/_wiki.html?id=${encodeURIComponent(ctxRow.container_id)}`
-            : `/coop/works/de/wikipage/portal.minutes/view.html?id=${encodeURIComponent(ctxRow.container_id)}`;
+            ? `/coop/works/${ctx.lang ?? 'de'}/wikipage/portal.admin.comlogs/_wiki.html?id=${encodeURIComponent(ctxRow.container_id)}`
+            : `/coop/works/${ctx.lang ?? 'de'}/wikipage/portal.minutes/view.html?id=${encodeURIComponent(ctxRow.container_id)}`;
          contextBanner = `<div class="todo-context-banner">
   <span class="todo-context-label">${label}:</span>
   <a href="${url}">${esc(ctxRow.title)}</a>

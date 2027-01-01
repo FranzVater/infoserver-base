@@ -100,7 +100,7 @@ export default async function TodoList(ctx, argsStr) {
    const today   = new Date().toISOString().slice(0, 10);
    const colSpec = colsFromParams(ctx.params);
 
-   const BACK_URL = ctx.url ?? '/coop/works/de/wikipage/portal.todos/_wiki.html';
+   const BACK_URL = ctx.url ?? `/coop/works/${ctx.lang ?? 'de'}/wikipage/portal.todos/_wiki.html`;
 
    // ── Named query from is_queries ───────────────────────────────────────────
    if (qname) {
@@ -184,7 +184,7 @@ export default async function TodoList(ctx, argsStr) {
                : Object.fromEntries(cols.map((c, i) => [c, row[i]]));
             const uuid     = r.uuid ?? '';
             const editCell = uuid
-               ? `<a href="/coop/works/de/wikipage/portal.todos.edit/_wiki.html?uuid=${urlEnc(uuid)}&amp;backto=${urlEnc(BACK_URL)}" title="Vollansicht">&#x229E;</a>`
+               ? `<a href="/coop/works/${ctx.lang ?? 'de'}/wikipage/portal.todos.edit/_wiki.html?uuid=${urlEnc(uuid)}&amp;backto=${urlEnc(BACK_URL)}" title="Vollansicht">&#x229E;</a>`
                : '';
             const tagLabels = (tagMap[uuid] ?? []).map(l => `<span class="tl-tag">${esc(l)}</span>`).join(' ');
             out += '<tr>';
@@ -233,7 +233,7 @@ export default async function TodoList(ctx, argsStr) {
 
          const uuid     = r.uuid ?? '';
          const editCell = uuid
-            ? `<a href="/coop/works/de/wikipage/portal.todos.edit/_wiki.html?uuid=${urlEnc(uuid)}&amp;backto=${urlEnc(BACK_URL)}" title="Vollansicht">&#x229E;</a>`
+            ? `<a href="/coop/works/${ctx.lang ?? 'de'}/wikipage/portal.todos.edit/_wiki.html?uuid=${urlEnc(uuid)}&amp;backto=${urlEnc(BACK_URL)}" title="Vollansicht">&#x229E;</a>`
             : '';
 
          out += '<tr>';
@@ -245,7 +245,7 @@ export default async function TodoList(ctx, argsStr) {
             const dueCss  = overdue ? ' style="color:var(--danger)"' : '';
             const issueId = r.issue ?? '';
             const ctxCell = issueId && issueId !== '0'
-               ? `<a href="/coop/works/de/wikipage/portal.issues/view.html?id=${urlEnc(String(issueId))}">Issue #${esc(String(issueId).slice(0, 8))}</a>`
+               ? `<a href="/coop/works/${ctx.lang ?? 'de'}/wikipage/portal.issues/view.html?id=${urlEnc(String(issueId))}">Issue #${esc(String(issueId).slice(0, 8))}</a>`
                : '<span class="text-muted">—</span>';
             out += `<td>${esc(r.text ?? '')}</td>`;
             out += `<td>${esc(r.responsible ?? '')}</td>`;
@@ -334,7 +334,7 @@ export default async function TodoList(ctx, argsStr) {
       for (const r of rows) {
          const uuid      = r.uuid ?? '';
          const viewCell  = uuid
-            ? `<a href="/coop/works/de/wikipage/portal.todos.edit/_wiki.html?uuid=${urlEnc(uuid)}&amp;backto=${urlEnc(BACK_URL)}" title="Vollansicht">&#x229E;</a>`
+            ? `<a href="/coop/works/${ctx.lang ?? 'de'}/wikipage/portal.todos.edit/_wiki.html?uuid=${urlEnc(uuid)}&amp;backto=${urlEnc(BACK_URL)}" title="Vollansicht">&#x229E;</a>`
             : '';
          const tagLabels = (r.tag_arr ?? []).map(l => `<span class="tl-tag">${esc(l)}</span>`).join(' ');
          out += '<tr>';
@@ -374,13 +374,13 @@ export default async function TodoList(ctx, argsStr) {
 
          let header = t('todo_group_standalone2', ctx.lang);
          if (r.container_type === 'issues') {
-            const url = `/coop/works/de/wikipage/portal.issues/view.html?id=${urlEnc(r.container_id)}`;
+            const url = `/coop/works/${ctx.lang ?? 'de'}/wikipage/portal.issues/view.html?id=${urlEnc(r.container_id)}`;
             header = `${t('todo_ctx_issue', ctx.lang)}: <a href="${url}">${esc(r.container_title || r.container_id)}</a>`;
          } else if (r.container_type === 'minutes') {
-            const url = `/coop/works/de/wikipage/portal.minutes/view.html?id=${urlEnc(r.container_id)}`;
+            const url = `/coop/works/${ctx.lang ?? 'de'}/wikipage/portal.minutes/view.html?id=${urlEnc(r.container_id)}`;
             header = `${t('todo_ctx_minutes', ctx.lang)}: <a href="${url}">${esc(r.container_title || r.container_id)}</a>`;
          } else if (r.container_type === 'comlogs') {
-            const url = `/coop/works/de/wikipage/portal.admin.comlogs/_wiki.html?id=${urlEnc(r.container_id)}`;
+            const url = `/coop/works/${ctx.lang ?? 'de'}/wikipage/portal.admin.comlogs/_wiki.html?id=${urlEnc(r.container_id)}`;
             header = `${t('todo_ctx_comlog', ctx.lang)}: <a href="${url}">${esc(r.container_title || r.container_id)}</a>`;
          }
          out += `<h4 class="todo-group-header">${header}</h4>\n`;
@@ -389,7 +389,7 @@ export default async function TodoList(ctx, argsStr) {
 
       const uuid     = r.uuid ?? '';
       const viewCell = uuid
-         ? `<a href="/coop/works/de/wikipage/portal.todos.edit/_wiki.html?uuid=${urlEnc(uuid)}&amp;backto=${urlEnc(BACK_URL)}" title="Vollansicht">&#x229E;</a>`
+         ? `<a href="/coop/works/${ctx.lang ?? 'de'}/wikipage/portal.todos.edit/_wiki.html?uuid=${urlEnc(uuid)}&amp;backto=${urlEnc(BACK_URL)}" title="Vollansicht">&#x229E;</a>`
          : '';
 
       out += '<tr>';

@@ -37,7 +37,7 @@ export default async function OuEditForm(ctx, argsStr) {
       } catch (e) {
          return `<div class="error">${esc(e.message)}</div>\n`;
       }
-      ctx.redirect = '/coop/works/de/wikipage/portal.admin.ou/_wiki.html';
+      ctx.redirect = `/coop/works/${ctx.lang ?? 'de'}/wikipage/portal.admin.ou/_wiki.html`;
       return '';
    }
 
@@ -114,7 +114,7 @@ export default async function OuEditForm(ctx, argsStr) {
       } catch (e) {
          return `<div class="error">${esc(e.message)}</div>\n`;
       }
-      ctx.redirect = '/coop/works/de/wikipage/portal.admin.ou/_wiki.html';
+      ctx.redirect = `/coop/works/${ctx.lang ?? 'de'}/wikipage/portal.admin.ou/_wiki.html`;
       return '';
    }
 

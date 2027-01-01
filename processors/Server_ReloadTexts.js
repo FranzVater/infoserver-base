@@ -17,7 +17,7 @@ export default async function Server_ReloadTexts(ctx) {
       await loadTexts();
       await loadProcessorPrivs();
       return `<div class="info">${t('reloadtexts_done', lang)}</div>
-<p><a href="/coop/works/de/wikipage/portal.admin.dashboard/_wiki.html" class="btn">← Dashboard</a></p>`;
+<p><a href="/coop/works/${ctx.lang ?? 'de'}/wikipage/portal.admin.dashboard/_wiki.html" class="btn">← Dashboard</a></p>`;
    } catch (e) {
       return `<div class="error">${t('reloadtexts_error', lang)}: ${esc(e.message)}</div>`;
    }

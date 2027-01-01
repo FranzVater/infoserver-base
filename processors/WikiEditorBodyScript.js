@@ -113,7 +113,7 @@ const ACE_INSERT = `  var ins = document.getElementById("aceInsert");
       if (!/^[a-zA-Z][a-zA-Z0-9._-]*$/.test(n)) { fail(TXT.bad_docname); name.focus(); return; }
       ok.disabled = true; msg.style.display = "none";
       fetch("/node/ajax/pages", { method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: t, docname: n, sourcedoc: SRC_DOC, sourcebranch: "works", lang: "de", insertlink: false }) })
+        body: JSON.stringify({ title: t, docname: n, sourcedoc: SRC_DOC, sourcebranch: "works", lang: location.pathname.split("/")[3], insertlink: false }) })
         .then(function(r) { return r.json(); })
         .then(function(d) {
           if (d.Result !== "OK") return fail(d.Message || TXT.error);
@@ -139,7 +139,7 @@ const ACE_INSERT = `  var ins = document.getElementById("aceInsert");
       });
     } else if (k === "navtile") {
       pickDoc(TXT.navtile_title, TXT.navtile_text, function(name, text) {
-        put('#[NavTile -href "/coop/works/de/wikipage/' + name + '/_wiki.html" -text "' + text.replace(/"/g, "'") + '" -color cyan]#');
+        put('#[NavTile -href "../' + name + '/_wiki.html" -text "' + text.replace(/"/g, "'") + '" -color cyan]#');
       });
     } else if (k === "cloud") {
       put('#[CloudDocTree -subdir "cloud" -viewer "_wiki.html"]#');

@@ -235,7 +235,7 @@ export default async function PersonEditForm(ctx, argsStr) {
       } catch (e) {
          return `<div class="error">${esc(e.message)}</div>\n`;
       }
-      ctx.redirect = '/coop/works/de/wikipage/portal.admin.persons/_wiki.html';
+      ctx.redirect = `/coop/works/${ctx.lang ?? 'de'}/wikipage/portal.admin.persons/_wiki.html`;
       return '';
    }
 
@@ -490,7 +490,7 @@ export default async function PersonEditForm(ctx, argsStr) {
 
             if (newInitpw) {
                return `<div class="info"><strong>${t('personedit_account_created', lang)}</strong> ${t('useredit_field_initpw', lang)}: <code>${esc(newInitpw)}</code></div>\n`
-                    + `<p><a href="/coop/works/de/wikipage/portal.admin.persons/_wiki.html">← ${t('personedit_back_to_list', lang)}</a></p>\n`;
+                    + `<p><a href="/coop/works/${ctx.lang ?? 'de'}/wikipage/portal.admin.persons/_wiki.html">← ${t('personedit_back_to_list', lang)}</a></p>\n`;
             }
          }
 
@@ -498,7 +498,7 @@ export default async function PersonEditForm(ctx, argsStr) {
          return `<div class="error">${esc(e.message)}</div>\n`;
       }
 
-      ctx.redirect = '/coop/works/de/wikipage/portal.admin.persons/_wiki.html';
+      ctx.redirect = `/coop/works/${ctx.lang ?? 'de'}/wikipage/portal.admin.persons/_wiki.html`;
       return '';
    }
 

@@ -43,7 +43,7 @@ export default async function UserEditForm(ctx, argsStr) {
    const lang   = ctx.lang ?? 'de';
 
    if (id <= 0) {
-      ctx.redirect = '/coop/works/de/wikipage/portal.admin.persons/_wiki.html';
+      ctx.redirect = `/coop/works/${ctx.lang ?? 'de'}/wikipage/portal.admin.persons/_wiki.html`;
       return '';
    }
 
@@ -155,7 +155,7 @@ export default async function UserEditForm(ctx, argsStr) {
       } catch (e) {
          return `<div class="error">${esc(e.message)}</div>\n`;
       }
-      ctx.redirect = '/coop/works/de/wikipage/portal.admin.users/_wiki.html';
+      ctx.redirect = `/coop/works/${ctx.lang ?? 'de'}/wikipage/portal.admin.users/_wiki.html`;
       return '';
    }
 

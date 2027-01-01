@@ -75,9 +75,9 @@ const CSS = `<style>
 </style>\n`;
 
 const CTX_URLS = {
-   comlogs: id => `/coop/works/de/wikipage/portal.admin.comlogs/_wiki.html?id=${encodeURIComponent(id)}`,
-   issues:  id => `/coop/works/de/wikipage/portal.issues/view.html?id=${encodeURIComponent(id)}`,
-   minutes: id => `/coop/works/de/wikipage/portal.minutes/view.html?id=${encodeURIComponent(id)}`,
+   comlogs: (id, lang) => `/coop/works/${lang}/wikipage/portal.admin.comlogs/_wiki.html?id=${encodeURIComponent(id)}`,
+   issues:  (id, lang) => `/coop/works/${lang}/wikipage/portal.issues/view.html?id=${encodeURIComponent(id)}`,
+   minutes: (id, lang) => `/coop/works/${lang}/wikipage/portal.minutes/view.html?id=${encodeURIComponent(id)}`,
 };
 const CTX_LABELS = { comlogs: 'Comlog', issues: 'Issue', minutes: 'Protokoll' };
 
@@ -158,7 +158,7 @@ export default async function AppointmentList(ctx, argsStr) {
 
       const ct = r.container_type;
       const ctxHtml = (ct && CTX_URLS[ct])
-         ? `<div class="appt-ctx"><a href="${CTX_URLS[ct](r.container_id)}">${esc(CTX_LABELS[ct])}: ${esc(r.container_title || r.container_id)}</a></div>`
+         ? `<div class="appt-ctx"><a href="${CTX_URLS[ct](r.container_id, lang)}">${esc(CTX_LABELS[ct])}: ${esc(r.container_title || r.container_id)}</a></div>`
          : '';
 
       icalMap[r.id] = makeIcal(r);
