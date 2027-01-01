@@ -3247,3 +3247,4 @@ INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('backup_warn_re
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('backup_warn_remote', 'en', 'Copying to the remote target failed.') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('backup_howto', 'de', 'Einstellen und zurückspielen nur auf dem Server als root: /etc/infoserver/backup.conf, infoserver-backup, infoserver-restore.') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('backup_howto', 'en', 'Settings and restore only on the server as root: /etc/infoserver/backup.conf, infoserver-backup, infoserver-restore.') ON CONFLICT DO NOTHING;
+INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('Sidenote', '', 'Randnotiz in der rechten Spalte') ON CONFLICT DO NOTHING;

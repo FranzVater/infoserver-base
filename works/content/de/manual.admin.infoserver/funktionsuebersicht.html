@@ -40,7 +40,7 @@
 
 <table class="table_fine">
   <tr><th>Bereich</th><th>Inhalt</th><th>Prozessoren</th></tr>
-  <tr><td><a href="#seiten">Seiten, Navigation und Seitenbausteine</a></td><td>Anzeige von Seiten, Links und Kacheln (nur wenn das Ziel sichtbar ist), Dokumentbäume und Indizes, Datei- und Ordnerlisten, Seitenmenü mit Freigabelinks und „Neue Seite“, Hilfsprozessoren für Texte, Variablen und URL-Parameter.</td><td>46</td></tr>
+  <tr><td><a href="#seiten">Seiten, Navigation und Seitenbausteine</a></td><td>Anzeige von Seiten, Links und Kacheln (nur wenn das Ziel sichtbar ist), Dokumentbäume und Indizes, Datei- und Ordnerlisten, Seitenmenü mit Freigabelinks und „Neue Seite“, Hilfsprozessoren für Texte, Variablen und URL-Parameter.</td><td>47</td></tr>
   <tr><td><a href="#editor">Seiteneditor</a></td><td>Quelltext-Editor (ACE) und visueller Editor (TinyMCE), Bausteine „Einfügen …“ (DocLink, neue Seite, Kachel, Cloud, Fotos, Aufgabenplan). Beim Speichern einer geteilten Base-Seite entsteht eine lokale Kopie.</td><td>5</td></tr>
   <tr><td><a href="#buecher">Bücher (Handbücher)</a></td><td>Bücher aus Kapiteln (_toc.txt bzw. Datenbank), Verwaltung von Büchern und Kapiteln, Gesamtansicht und PDF-Export.</td><td>4</td></tr>
   <tr><td><a href="#konto">Anmeldung und eigenes Konto</a></td><td>Login, Logout, Passwort vergessen/ändern, eigene Daten, Gruppen und Privilegien, persönliche Seite und Gruppenseiten.</td><td>15</td></tr>
@@ -57,7 +57,7 @@
   <tr><td><a href="#bibliothek">Bibliothek</a></td><td>Medienliste mit Suche, Titel anzeigen, anlegen und bearbeiten, Übernahme der Titeldaten per ISBN von der Deutschen Nationalbibliothek (Tabelle biblio_biblio, in der Instanz).</td><td>2</td></tr>
 </table>
 
-<p>Insgesamt 193 Prozessoren (175 aus infoserver-base,
+<p>Insgesamt 194 Prozessoren (176 aus infoserver-base,
 8 aus infoserver-mod-buchhaltung,
 5 aus infoserver-mod-events) und 113 HTTP-Routen.</p>
 
@@ -141,6 +141,7 @@
   <tr><td><span class="code">VariableSet</span></td><td>Sets a named page-scope variable to the given value for later retrieval by Variable.<br><small><span class="code">&#35;[VariableSet -id currentYear -value 2024]#</span></small></td><td>-id &lt;string&gt;  Variable name.  [-value &lt;string&gt;  Value to store.]</td><td>–</td><td>–</td></tr>
   <tr><td><span class="code">Lang</span></td><td>Returns the language of the shown page (e.g. de), for links that cannot be relative.<br><small><span class="code">&#35;[URLBase]#/works/&#35;[Lang]#/wikipage/skin.site/skin/logo.png</span></small></td><td>–</td><td>–</td><td>–</td></tr>
   <tr><td><span class="code">LangSwitch</span></td><td>Language switcher: links to the current page in the other languages of the instance.<br><small><span class="code">&#35;[LangSwitch]#</span></small></td><td>–</td><td>–</td><td>–</td></tr>
+  <tr><td><span class="code">Sidenote</span></td><td>Wraps a text as a side note box. Redirect it into the right column with the slot &#35;[Sidenotes]# of the page template. The text may contain HTML, but not the closing delimiter of a processor call.<br><small><span class="code">&#35;[Sidenote&gt;Sidenotes Nur &lt;b&gt;dienstags&lt;/b&gt; geöffnet.]#</span></small></td><td>&lt;text&gt;  Content of the note.</td><td>–</td><td>–</td></tr>
   <tr><td><span class="code">URLBase</span></td><td>Returns the base URL prefix for the coop domain (e.g. /coop).<br><small><span class="code">&#35;[URLBase]#</span></small></td><td>–</td><td>–</td><td>–</td></tr>
   <tr><td><span class="code">URLParameter</span></td><td>Returns the value of a named URL parameter, falling back to a default.<br><small><span class="code">&#35;[URLParameter -which id -default 0]#</span></small></td><td>-which &lt;string&gt;  Parameter name to read (alias: -id).  [-default &lt;string&gt;  Fallback value.]</td><td>–</td><td>–</td></tr>
   <tr><td><span class="code">URLParameterText</span></td><td>Returns the HTML-escaped value of a named URL parameter, falling back to a default.<br><small><span class="code">&#35;[URLParameterText -which backto -default _wiki.html]#</span></small></td><td>-which &lt;string&gt;  Parameter name to read.  [-default &lt;string&gt;  Fallback value.]</td><td>–</td><td>–</td></tr>
