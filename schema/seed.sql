@@ -3248,3 +3248,17 @@ INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('backup_warn_re
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('backup_howto', 'de', 'Einstellen und zurückspielen nur auf dem Server als root: /etc/infoserver/backup.conf, infoserver-backup, infoserver-restore.') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('backup_howto', 'en', 'Settings and restore only on the server as root: /etc/infoserver/backup.conf, infoserver-backup, infoserver-restore.') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('Sidenote', '', 'Randnotiz in der rechten Spalte') ON CONFLICT DO NOTHING;
+
+-- Eigenschaften-Seite für Besitzer (Migration 0038)
+INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('DocPropertiesForm', '', 'Eigenschaften einer Seite für ihren Besitzer') ON CONFLICT DO NOTHING;
+INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('docprops_title', 'de', 'Titel') ON CONFLICT DO NOTHING;
+INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('docprops_title', 'en', 'Title') ON CONFLICT DO NOTHING;
+INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('docprops_upload', 'de', 'Hochladen') ON CONFLICT DO NOTHING;
+INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('docprops_upload', 'en', 'Upload') ON CONFLICT DO NOTHING;
+INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('docprops_saved', 'de', 'Gespeichert.') ON CONFLICT DO NOTHING;
+INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('docprops_saved', 'en', 'Saved.') ON CONFLICT DO NOTHING;
+INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('docprops_denied', 'de', 'Die Eigenschaften kann nur ändern, wem die Seite gehört.') ON CONFLICT DO NOTHING;
+INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('docprops_denied', 'en', 'Only the owner of the page may change its properties.') ON CONFLICT DO NOTHING;
+INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('docprops_hint', 'de', 'Zielgruppe: wer die Seite sieht. Mitwirkung: wer sie bearbeitet. Wem die Seite gehört, behält immer alle Rechte.') ON CONFLICT DO NOTHING;
+INSERT INTO infoserver.is_texts (symbol, language, text) VALUES ('docprops_hint', 'en', 'Audience: who sees the page. Contribution: who edits it. The owner always keeps all rights.') ON CONFLICT DO NOTHING;
+INSERT INTO infoserver.is_docs (path, title, contribute, owner, doctype, publisher, audience, uuid, pagetemplate, skin) VALUES ('works/de/portal.page.properties', 'Eigenschaften der Seite', 2005000, 2005000, 'wikipage', 2005000, 2, gen_random_uuid()::text, 'pt_wiki_1', 'skin.site') ON CONFLICT DO NOTHING;

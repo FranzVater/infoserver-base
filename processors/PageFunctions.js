@@ -14,6 +14,8 @@ export default async function PageFunctions(ctx) {
    const uuid   = ctx.docInfo?.uuid ?? '';
    const urlP   = ctx.params ?? {};
    const canEditTemplates = ctx.session?.privileges?.includes('admin_page_templates') ?? false;
+   const isContentAdmin = ctx.session?.privileges?.includes('content_admin') ?? false;
+   const isOwner        = !!(ctx.permissions & 16);
    const currentDoctype   = ctx.docInfo?.doctype ?? 'info';
    const canShare         = !!(ctx.permissions & 2);
 
@@ -51,7 +53,12 @@ export default async function PageFunctions(ctx) {
    if (canEditTemplates) {
       out += `    <li><a target="edit0" href="${esc(ptEditHref)}">${t('pf_menu_pagetemplate', lang)}</a></li>\n`;
    }
-   out += `    <li><a href="${esc(propsHref)}">${t('pf_menu_properties', lang)}</a></li>\n`;
+   // Verwaltung: portal.admin.pages (DocAdminForm); Besitzer: das kleinere portal.page.properties
+   if (isContentAdmin || isOwner) {
+      const href = isContentAdmin ? propsHref
+         : propsHref.replace('portal.admin.pages/properties.html', 'portal.page.properties/_wiki.html');
+      out += `    <li><a href="${esc(href)}">${t('pf_menu_properties', lang)}</a></li>\n`;
+   }
 
    if (nlpUid) {
       out += `    <li><a href="#" onclick="document.getElementById('${esc(nlpUid)}').showModal();return false;">${t('pf_menu_newpage', lang)}</a></li>\n`;

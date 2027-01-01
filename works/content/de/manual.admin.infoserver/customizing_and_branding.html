@@ -7,6 +7,33 @@
   Neustart des Servers ist nicht nötig.
 </p>
 
+<h3>Slots: Inhalte in andere Bereiche der Seite stellen</h3>
+<p>
+  Ein Seitentemplate (<span class="filename">skin.*/skin/pt_*.html</span>) enthält Platzhalter wie
+  <span class="code">&#35;[Sidenotes]#</span>. Eine Seite füllt einen solchen Slot, indem sie beim Aufruf eines
+  Prozessors den Namen mit <span class="code">&gt;</span> anhängt; die Ausgabe erscheint dann nicht an der Stelle
+  des Aufrufs, sondern im Slot. Mehrere Aufrufe für denselben Slot werden aneinandergehängt.
+</p>
+<pre class="code">
+&#35;[Sidenote&gt;Sidenotes Nur &lt;b&gt;dienstags&lt;/b&gt; geöffnet.]#
+&#35;[HTML&gt;Sidekicks -text "&lt;h4&gt;Vorhandene Seiten&lt;/h4&gt;"]#
+&#35;[DocTree&gt;Sidekicks -languages de,en]#
+</pre>
+<table class="table_fine">
+  <tr><th>Platzhalter</th><th>Bedeutung</th><th>Vorhanden in</th></tr>
+  <tr><td><span class="code">&#35;[Sidenotes]#</span></td><td>Slot für Randnotizen in der rechten Spalte</td>
+      <td>den meisten Templates mit rechter Spalte</td></tr>
+  <tr><td><span class="code">&#35;[Sidekicks]#</span></td><td>Slot für Zusatzinformationen, die die Seite selbst liefert</td>
+      <td><span class="filename">pt_desktop_1</span>, <span class="filename">pt_desktop_2</span></td></tr>
+  <tr><td><span class="code">&#35;[SidekicksShow -select wiki]#</span></td><td>kein Slot: zeigt die in der Verwaltung
+      angelegten Sidekicks (<span class="filename">portal.admin.sidekicks</span>)</td>
+      <td>den meisten Templates mit rechter Spalte</td></tr>
+</table>
+<p>
+  Fehlt einem Template der Platzhalter, erscheint der Inhalt nirgends, ohne Fehlermeldung. In
+  <span class="filename">pt_desktop_2</span> wird die rechte Spalte nur angezeigt, wenn etwas darin steht.
+</p>
+
 <h3>Sprachumschalter</h3>
 
 <p>

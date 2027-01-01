@@ -5,6 +5,7 @@ import path from 'node:path';
 import * as wikipage from '../ct/wikipage.js';
 import * as sitepage from '../ct/sitepage.js';
 import { buildSidCookie, checkAccess } from '../lib/session.js';
+import { rightsForNewPage } from '../lib/docRights.js';
 import { query, queryOne } from '../lib/db.js';
 import { config } from '../lib/config.js';
 import { localUrl } from '../lib/redirect.js';
@@ -209,8 +210,9 @@ async function createPageFromSource(req, reply) {
 
    // Berechtigungen vom Quelldokument erben
    const srcRow = await queryOne(
-      'SELECT audience, contribute, publisher, owner, pagetemplate, skin FROM is_docs WHERE path = $1',
+      'SELECT audience, contribute, upload, publisher, owner, observer, pagetemplate, skin FROM is_docs WHERE path = $1',
       [srcPath]) ?? {};
+   const rights = rightsForNewPage(srcRow, session);
 
    // Verzeichnis + Dateien anlegen
    await mkdir(docDir, { recursive: true });
@@ -229,13 +231,14 @@ async function createPageFromSource(req, reply) {
    // is_docs Eintrag anlegen
    const uuid = randomUUID().replace(/-/g, '');
    await query(
-      `INSERT INTO is_docs (path, doctype, uuid, title, audience, contribute, publisher, owner, pagetemplate, skin)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+      `INSERT INTO is_docs (path, doctype, uuid, title, audience, contribute, publisher, owner, pagetemplate, skin, upload, observer)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
        ON CONFLICT (path) DO NOTHING`,
       [docPath, docTypeToUse, uuid, title,
-       srcRow.audience ?? null, srcRow.contribute ?? null,
-       srcRow.publisher ?? null, srcRow.owner ?? null,
-       srcRow.pagetemplate ?? null, srcRow.skin ?? null]);
+       rights.audience, rights.contribute,
+       rights.publisher, rights.owner,
+       srcRow.pagetemplate ?? null, srcRow.skin ?? null,
+       rights.upload, rights.observer]);
 
    // DocLink in Quelldokument einfügen (optional, per insertlink-Flag)
    const doInsertLink = insertlink === true || insertlink === 'true' || insertlink === 1;
@@ -258,7 +261,10 @@ async function createPageFromSource(req, reply) {
    const url = branch === 'public'
       ? `/coop/public/${lang}/pages/${docname}/_wiki.html`
       : `/coop/works/${lang}/wikipage/${docname}/_wiki.html`;
-   const propsUrl = `/coop/works/${lang}/wikipage/portal.admin.pages/properties.html`
+   // Eigenschaften der neuen Seite: für die Verwaltung das volle Formular, sonst das für Besitzer
+   const propsPage = session.privileges?.includes('content_admin')
+      ? 'portal.admin.pages/properties.html' : 'portal.page.properties/_wiki.html';
+   const propsUrl = `/coop/works/${lang}/wikipage/${propsPage}`
       + `?action=editPage&uuid=${encodeURIComponent(uuid)}&backto=${encodeURIComponent(url)}`;
    return reply.send({ Result: 'OK', Records: { url, propsUrl, title } });
    } catch (e) {
