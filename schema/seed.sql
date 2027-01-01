@@ -3278,3 +3278,11 @@ SELECT 'may_share', 'Darf Freigabe-Links anlegen (Zugriff ohne Anmeldung)'
  WHERE NOT EXISTS (SELECT 1 FROM infoserver.is_privileges WHERE name = 'may_share');
 UPDATE infoserver.is_usergroups SET privileges = array_append(coalesce(privileges, '{}'), 'may_share')
  WHERE ugid = 2005000 AND NOT coalesce('may_share' = ANY(privileges), false);
+
+-- Systemseiten nicht für alle beschreibbar (Migration 0042)
+UPDATE infoserver.is_docs SET
+   contribute = CASE WHEN contribute IN (1, 2, 3) THEN NULL ELSE contribute END,
+   upload     = CASE WHEN upload     IN (1, 2, 3) THEN NULL ELSE upload     END,
+   publisher  = CASE WHEN publisher  IN (1, 2, 3) THEN NULL ELSE publisher  END
+ WHERE path ~ '^works/[a-z]{2}/(site|help\.site|portal\.(threads|minutes|issues|todos|todos\.edit|admin\.comlogs))$'
+   AND (contribute IN (1, 2, 3) OR upload IN (1, 2, 3) OR publisher IN (1, 2, 3));
