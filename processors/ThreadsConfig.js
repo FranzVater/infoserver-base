@@ -48,7 +48,7 @@ export default async function ThreadsConfig(ctx, argsStr) {
       { symbol: '2', name: t('doctype_sys_users', lang) },
       { symbol: '3', name: t('doctype_sys_users_guests', lang) },
    ];
-   const intGroups  = (session?.groups ?? []).filter(g => /^\d+$/.test(String(g)));
+   const intGroups  = (session?.groups ?? []).filter(g => /^\d+$/.test(String(g)) && !['1', '2', '3'].includes(String(g)));
    if (intGroups.length) {
       const ugRows = await query(
          `SELECT ugid::text AS id, nickname AS name FROM is_usergroups

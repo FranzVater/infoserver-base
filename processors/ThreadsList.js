@@ -23,19 +23,16 @@ export default async function ThreadsList(ctx, argsStr) {
    if (group && /^\d+$/.test(group)) { where.push(`d.audience = $${vals.length+1}`); vals.push(group); }
 
    const lang = ctx.lang || 'de';
-   vals.unshift(lang);
-   // renumber placeholders — lang is now $1, kind/group shift by 1
-   const numberedWhere = where.map(w => w.replace(/\$(\d+)/g, (_, n) => `$${+n + 1}`));
 
    const rows = await query(`
       SELECT t.threadid, d.title, t.status,
              COUNT(p.id)::int AS post_count
       FROM   is_threads t
-      JOIN   is_docs d ON d.path = 'works/' || $1 || '/thread.' || t.threadid
+      JOIN   is_docs d ON d.uuid = t.threadid
       LEFT   JOIN is_posts p ON p.threadid = t.threadid
       WHERE  (d.audience IN (${glist}) OR d.contribute IN (${glist})
            OR d.owner IN (${glist}) OR d.publisher IN (${glist}) OR d.observer IN (${glist}))
-      ${numberedWhere.length ? `AND ${numberedWhere.join(' AND ')}` : ''}
+      ${where.length ? `AND ${where.join(' AND ')}` : ''}
       GROUP  BY t.threadid, d.title, t.status, t.created
       ORDER  BY t.created DESC NULLS LAST
       LIMIT  200`, vals);

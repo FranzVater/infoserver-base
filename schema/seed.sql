@@ -129,7 +129,7 @@ INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES (
 INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('TextsList', 'content_admin', 'Textbausteine-Liste') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('ThisDocName', '', NULL) ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('ThisTemplate', '', NULL) ON CONFLICT DO NOTHING;
-INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('ThreadsConfig', 'content_admin', '') ON CONFLICT DO NOTHING;
+INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('ThreadsConfig', '', '') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('ThreadsGroupList', '', '') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('ThreadsList', '', '') ON CONFLICT DO NOTHING;
 INSERT INTO infoserver.is_processors (processor, needpriv, description) VALUES ('TimeDate', '', NULL) ON CONFLICT DO NOTHING;

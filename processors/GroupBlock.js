@@ -117,7 +117,7 @@ export default async function GroupBlock(ctx, argsStr) {
 
    // ── threads ───────────────────────────────────────────────────────────────
    else if (type === 'threads') {
-      const vals = [lang];
+      const vals = [];
       const whereParts = [];
       if (kind   && kind   !== '*') { whereParts.push(`t.kind   = $${vals.length + 1}`); vals.push(kind); }
       if (status && status !== '*') { whereParts.push(`t.status = $${vals.length + 1}`); vals.push(status); }
@@ -125,7 +125,7 @@ export default async function GroupBlock(ctx, argsStr) {
       const rows = await query(`
          SELECT t.threadid, d.title, t.status
          FROM   is_threads t
-         JOIN   is_docs d ON d.path = 'works/' || $1 || '/thread.' || t.threadid
+         JOIN   is_docs d ON d.uuid = t.threadid
          WHERE  d.audience = ${groupId}
             AND (d.audience IN (${glist}) OR d.contribute IN (${glist})
               OR d.owner IN (${glist}) OR d.publisher IN (${glist}) OR d.observer IN (${glist}))

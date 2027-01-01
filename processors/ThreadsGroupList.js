@@ -37,18 +37,14 @@ export default async function ThreadsGroupList(ctx, argsStr) {
    const vals  = [];
    if (kind && kind !== '*') { where.push(`t.kind = $${vals.length+1}`); vals.push(kind); }
 
-   const lang = ctx.lang || 'de';
-   vals.unshift(lang);
-   const numberedWhere = where.map(w => w.replace(/\$(\d+)/g, (_, n) => `$${+n + 1}`));
-
    const rows = await query(`
       SELECT t.threadid, d.title, t.status
       FROM   is_threads t
-      JOIN   is_docs d ON d.path = 'works/' || $1 || '/thread.' || t.threadid
+      JOIN   is_docs d ON d.uuid = t.threadid
       WHERE  d.audience IN (${inList})
          AND (d.audience IN (${glist}) OR d.contribute IN (${glist})
            OR d.owner IN (${glist}) OR d.publisher IN (${glist}) OR d.observer IN (${glist}))
-      ${numberedWhere.length ? `AND ${numberedWhere.join(' AND ')}` : ''}
+      ${where.length ? `AND ${where.join(' AND ')}` : ''}
       ORDER  BY t.created DESC NULLS LAST
       LIMIT  ${limit}`, vals);
 
