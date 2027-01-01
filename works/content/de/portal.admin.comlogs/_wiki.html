@@ -65,6 +65,18 @@ $(document).ready(function() {
   var params    = new URLSearchParams(window.location.search);
   var id        = params.get('id');
   var publisher = params.get('publisher');
+
+  // Zurück zur aufrufenden Seite (im Editor führt „Übersicht“ zurück zur Liste)
+  var backUrl = params.get('backto') || '';
+  if (!/^\/(?!\/)/.test(backUrl)) {
+    backUrl = '';
+    try {
+      var ref = new URL(document.referrer);
+      if (ref.origin === location.origin && ref.pathname !== location.pathname) backUrl = ref.href;
+    } catch(e) {}
+  }
+  if (backUrl) $('#cl-ctx-bar').prepend(
+    $('<a class="btn btn-ghost btn-sm iv-back-btn">&#8592; Zurück</a>').attr('href', backUrl));
   if (id) {
     showEditor();
     loadById(id);
