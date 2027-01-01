@@ -443,20 +443,6 @@ ALTER SEQUENCE infoserver.is_journal_id_seq OWNED BY infoserver.is_journal.id;
 
 
 --
--- Name: is_linux_checklist; Type: TABLE; Schema: infoserver; Owner: -
---
-
-CREATE TABLE infoserver.is_linux_checklist (
-    id text DEFAULT (gen_random_uuid())::text NOT NULL,
-    email character varying(255) NOT NULL,
-    confirm_token character varying(64) NOT NULL,
-    confirmed_at timestamp with time zone,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    answers jsonb DEFAULT '{}'::jsonb NOT NULL
-);
-
-
---
 -- Name: is_loan; Type: TABLE; Schema: infoserver; Owner: -
 --
 
@@ -2353,14 +2339,6 @@ ALTER TABLE ONLY infoserver.is_journal
 
 
 --
--- Name: is_linux_checklist is_linux_checklist_pkey; Type: CONSTRAINT; Schema: infoserver; Owner: -
---
-
-ALTER TABLE ONLY infoserver.is_linux_checklist
-    ADD CONSTRAINT is_linux_checklist_pkey PRIMARY KEY (id);
-
-
---
 -- Name: is_manual_tests is_manual_tests_pkey; Type: CONSTRAINT; Schema: infoserver; Owner: -
 --
 
@@ -2788,20 +2766,6 @@ CREATE INDEX is_journal_time ON infoserver.is_journal USING btree (event_at);
 --
 
 CREATE INDEX is_journal_user ON infoserver.is_journal USING btree (user_id);
-
-
---
--- Name: is_linux_checklist_confirm_token_idx; Type: INDEX; Schema: infoserver; Owner: -
---
-
-CREATE UNIQUE INDEX is_linux_checklist_confirm_token_idx ON infoserver.is_linux_checklist USING btree (confirm_token);
-
-
---
--- Name: is_linux_checklist_email_idx; Type: INDEX; Schema: infoserver; Owner: -
---
-
-CREATE INDEX is_linux_checklist_email_idx ON infoserver.is_linux_checklist USING btree (email);
 
 
 --

@@ -9,6 +9,7 @@ import { query } from '../lib/db.js';
 import { config } from '../lib/config.js';
 import { ensureLocalDoc } from '../lib/localDoc.js';
 import { esc } from '../lib/formHelper.js';
+import { t, tf }               from '../lib/texts.js';
 
 // Permission bits for edit/admin rights (publisher | owner)
 const EDIT_MASK = 2 | 16;
@@ -82,7 +83,7 @@ export default async function WikiMultiFolderEdit(ctx, argsStr) {
       for (const [folder, sec] of Object.entries(sectionMap)) {
          if (toDelete.has(folder)) continue;
          if (!sec.sectiontext || !sec.sectionprompt) {
-            errmsg += 'Abschnittstexte dürfen nicht leer sein!<br>';
+            errmsg += `${t('wmfedit_empty_texts', lang)}<br>`;
             faulty = true;
             break;
          }
@@ -91,7 +92,7 @@ export default async function WikiMultiFolderEdit(ctx, argsStr) {
       // Validate new section
       if (!faulty) {
          if ((newText && !newPrompt) || (!newText && newPrompt)) {
-            errmsg += 'Abschnittstexte dürfen nicht leer sein!<br>';
+            errmsg += `${t('wmfedit_empty_texts', lang)}<br>`;
             faulty = true;
          }
       }
@@ -103,7 +104,7 @@ export default async function WikiMultiFolderEdit(ctx, argsStr) {
             if (!(await isFolderEmpty(dirPath))) {
                // Find the display name for the error message
                const displayText = sectionMap[folder]?.sectiontext ?? folder;
-               errmsg += `Der Ordner (Abschnitt) "${esc(displayText)}" ist nicht leer und kann nicht gelöscht werden!<br>`;
+               errmsg += `${esc(tf('wmfedit_not_empty', lang, { folder: displayText }))}<br>`;
             } else {
                try { await rmdir(dirPath); } catch { /* ignore */ }
                delete sectionMap[folder];
@@ -137,7 +138,7 @@ export default async function WikiMultiFolderEdit(ctx, argsStr) {
                await updateSubdocs(uuid, newJson);
                subdocsJson = newJson;
                if (ctx.docInfo) ctx.docInfo.subdocs = newJson;
-               msg = 'Die Änderungen wurden übernommen<br>';
+               msg = `${t('wmfedit_saved', lang)}<br>`;
             }
          }
       }
@@ -159,22 +160,18 @@ export default async function WikiMultiFolderEdit(ctx, argsStr) {
       out += `<div class="info">${msg}</div>\n`;
    }
 
-   out += `<a href="" onclick="unfold('edit_features'); return false;"><p class="button">Dateien bearbeiten</p></a>\n`;
-   out += `<a href="" onclick="unfold('add_section'); return false;"><p class="button">Unterordner bearbeiten</p></a>\n`;
+   out += `<a href="" onclick="unfold('edit_features'); return false;"><p class="button">${t('wmfedit_edit_files', lang)}</p></a>\n`;
+   out += `<a href="" onclick="unfold('add_section'); return false;"><p class="button">${t('wmfedit_edit_folders', lang)}</p></a>\n`;
 
    // Section edit form
    out += `<div class="add_section" style="display:block;margin-top:2em;margin-bottom:2em;border:1px solid gray;padding:2em;">\n`;
    out += `<form name="actionform" id="actionform" action="${pageUrl}" method="post" accept-charset="UTF-8">\n`;
-   out += `<p>Der Ablageordner kann mehrere Unterordner haben. In jeden Unterordner können Dateien hochgeladen werden.\n`;
-   out += `(Unterordner können selbst keine Unterordner haben!)<br>\n`;
-   out += `Mit diesem Formular können Überschriften und Tastentexte der Unterordner geändert werden, Unterordner gelöscht oder ein neuer angelegt werden.<br>\n`;
-   out += `Sie können nur gelöscht werden wenn sie leer sind.<br>\n`;
-   out += `Die Unterordner werden alphabetisch nach Überschrift sortiert. Deshalb kann es sinnvoll sein, Zahlen an den Anfang zu stellen!</p>\n`;
-   out += `<p style="color:#b02a1b;">Überschrift und Tastentexte dürfen nicht leer gelassen werden!</p>\n`;
+   out += `<p>${t('wmfedit_help', lang)}</p>\n`;
+   out += `<p style="color:#b02a1b;">${t('wmfedit_required', lang)}</p>\n`;
    out += `<input type="hidden" name="command"     value="modifysections">\n`;
    out += `<input type="hidden" name="form_filled" value="filled">\n`;
    out += `<table>\n`;
-   out += `<tr><th>Löschen</th><th>Überschrift:</th><th>Tastentext:</th></tr>\n`;
+   out += `<tr><th>${t('ui_delete', lang)}</th><th>${t('wmfedit_col_heading', lang)}</th><th>${t('wmfedit_col_button', lang)}</th></tr>\n`;
 
    for (const { folder, text, prompt } of sections) {
       const f = esc(folder);
@@ -192,11 +189,11 @@ export default async function WikiMultiFolderEdit(ctx, argsStr) {
    // New section row
    out += `<tr><td colspan="3" style="height:2px;border-top:2px solid #aaa;"></td></tr>\n`;
    out += `<tr>\n`;
-   out += `<td style="width:1%"><b>Neu:</b></td>\n`;
+   out += `<td style="width:1%"><b>${t('ui_new', lang)}:</b></td>\n`;
    out += `<td><input type="text" size="50" id="_NEW_:sectiontext"   name="_NEW_:sectiontext"></td>\n`;
    out += `<td><input type="text" size="12" id="_NEW_:sectionprompt" name="_NEW_:sectionprompt"></td>\n`;
    out += `</tr>\n`;
-   out += `<tr><td></td><td><button class="submit">Änderungen übernehmen</button></td><td></td></tr>\n`;
+   out += `<tr><td></td><td><button class="submit">${t('wmfedit_apply', lang)}</button></td><td></td></tr>\n`;
    out += `</table>\n`;
    out += `</form>\n`;
 

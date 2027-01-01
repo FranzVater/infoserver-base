@@ -22,7 +22,7 @@ export default async function GroupWhiteListForm(ctx, argsStr) {
    }
 
    if (!ugid) {
-      return `<div class="info">${t('grpwl_no_group', lang, 'Whitelist nur für bestehende Gruppen verfügbar.')}</div>\n`;
+      return `<div class="info">${t('grpwl_no_group', lang)}</div>\n`;
    }
 
    const action = opts.action || urlP.action || '';
@@ -59,11 +59,11 @@ export default async function GroupWhiteListForm(ctx, argsStr) {
    const memberRows = await query('SELECT pgid FROM is_pgmembers WHERE ugid=$1', [ugid]);
    const memberSet  = new Set(memberRows.map(r => r.pgid));
 
-   let out = `<h4>${t('grpwl_title', lang, 'PeerGroup-Mitgliedschaften (Whitelist):')}</h4>\n`
+   let out = `<h4>${t('grpwl_title', lang)}</h4>\n`
            + `<form action="edit.html?ugid=${ugid}&action=updatewhitelist" method="post" accept-charset="UTF-8">\n`
            + `<div style="margin-left:10px">\n`
            + `<table class="table_fine">\n`
-           + `<tr><th>${t('grpwl_col_id', lang, 'ID')}</th><th>${t('grpwl_col_nick', lang, 'Spitzname')}</th><th>${t('grpwl_col_name', lang, 'Name')}</th><th>${t('grpwl_col_member', lang, 'Mitglied')}</th></tr>\n`;
+           + `<tr><th>${t('grpwl_col_id', lang)}</th><th>${t('grpwl_col_nick', lang)}</th><th>${t('grpwl_col_name', lang)}</th><th>${t('grpwl_col_member', lang)}</th></tr>\n`;
 
    for (const pg of allPg) {
       const isMem = memberSet.has(pg.pgid);
@@ -76,8 +76,8 @@ export default async function GroupWhiteListForm(ctx, argsStr) {
    }
 
    out += `<tr><td colspan="4"><div class="form_in">\n`
-        + `<input type="submit" value="${esc(t('but_submit', lang, 'Abschicken'))}">\n`
-        + `<input type="reset"  value="${esc(t('but_reset', lang, 'Zurücksetzen'))}">\n`
+        + `<input type="submit" value="${esc(t('but_submit', lang))}">\n`
+        + `<input type="reset"  value="${esc(t('but_reset', lang))}">\n`
         + `</div></td></tr>\n`
         + `</table>\n</div>\n</form>\n`;
 

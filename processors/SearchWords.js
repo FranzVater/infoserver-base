@@ -13,10 +13,10 @@ export default async function SearchWords(ctx, argsStr) {
    return `<form method="get" action="./_wiki.html">
 <div style="display:flex;gap:0.5em;align-items:center;margin-bottom:1em;">
   <input type="text" name="q" value="${esc(q)}"
-         placeholder="${esc(t('search_placeholder', lang, 'Suchbegriff…'))}"
+         placeholder="${esc(t('search_placeholder', lang))}"
          style="flex:1;padding:0.4em 0.7em;font-size:1em;border:1px solid #aaa;border-radius:4px;"
          autofocus>
-  <button type="submit" class="btn">${esc(t('search_submit', lang, 'Suchen'))}</button>
+  <button type="submit" class="btn">${esc(t('search_submit', lang))}</button>
 </div>
 </form>\n`;
 }

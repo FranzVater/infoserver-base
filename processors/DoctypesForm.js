@@ -21,7 +21,7 @@ function frow(label, input) {
         + `<td style="padding:0.25em 0.5em;">${input}</td></tr>\n`;
 }
 
-async function allGroupOptions(selected = '', includeSysGroups = true) {
+async function allGroupOptions(lang, selected = '', includeSysGroups = true) {
    const rows = await query(
       `SELECT id::text AS id, nickname AS label,
               CASE WHEN id < 3000000 THEN 'Benutzergruppen' ELSE 'Peergruppen' END AS grp
@@ -41,21 +41,21 @@ async function allGroupOptions(selected = '', includeSysGroups = true) {
    }
    if (includeSysGroups) {
       for (const s of [
-         { id: '1', label: 'Public (ohne Login)' },
-         { id: '2', label: 'Alle Benutzer' },
-         { id: '3', label: 'Alle Benutzer und Gäste' },
+         { id: '1', label: t('doctype_sys_public', lang) },
+         { id: '2', label: t('doctype_sys_users', lang) },
+         { id: '3', label: t('doctype_sys_users_guests', lang) },
       ]) {
          const isSel = !isNone && selStr === s.id;
          if (isSel) found = true;
-         sysOut += `<option value="${s.id}"${isSel ? ' selected' : ''}>${s.label}</option>\n`;
+         sysOut += `<option value="${s.id}"${isSel ? ' selected' : ''}>${esc(s.label)}</option>\n`;
       }
    }
 
-   let out = `<option value="0"${isNone ? ' selected' : ''}>– keine –</option>\n`;
+   let out = `<option value="0"${isNone ? ' selected' : ''}>${t('doctype_opt_none', lang)}</option>\n`;
    if (!found) out += `<option value="${escA(selStr)}" selected>[ID: ${esc(selStr)}]</option>\n`;
-   if (sysOut) out += `<optgroup label="Systemgruppen">\n${sysOut}</optgroup>\n`;
-   if (uOut)   out += `<optgroup label="Benutzergruppen">\n${uOut}</optgroup>\n`;
-   if (pOut)   out += `<optgroup label="Peergruppen">\n${pOut}</optgroup>\n`;
+   if (sysOut) out += `<optgroup label="${escA(t('doctype_grp_system', lang))}">\n${sysOut}</optgroup>\n`;
+   if (uOut)   out += `<optgroup label="${escA(t('doctype_grp_user', lang))}">\n${uOut}</optgroup>\n`;
+   if (pOut)   out += `<optgroup label="${escA(t('doctype_grp_peer', lang))}">\n${pOut}</optgroup>\n`;
    return out;
 }
 
@@ -104,7 +104,7 @@ else history.back();</script>`;
       const newDoctype = isEdit ? doctype : String(urlP.doctype ?? '').trim();
 
       if (!newDoctype) {
-         return `<div class="error">Doctype darf nicht leer sein.</div>`;
+         return `<div class="error">${t('doctype_empty', lang)}</div>`;
       }
 
       const grp = (v) => (!v || v === '0') ? null : v;
@@ -151,16 +151,16 @@ else history.back();</script>`;
       optOwner, optPublisher, optContribute,
       optAudience, optUpload, optWrite, optObserver,
    ] = await Promise.all([
-      allGroupOptions(row.owner,      false),
-      allGroupOptions(row.publisher,  false),
-      allGroupOptions(row.contribute),
-      allGroupOptions(row.audience),
-      allGroupOptions(row.upload),
-      allGroupOptions(row.write),
-      allGroupOptions(row.observer),
+      allGroupOptions(lang, row.owner,      false),
+      allGroupOptions(lang, row.publisher,  false),
+      allGroupOptions(lang, row.contribute),
+      allGroupOptions(lang, row.audience),
+      allGroupOptions(lang, row.upload),
+      allGroupOptions(lang, row.write),
+      allGroupOptions(lang, row.observer),
    ]);
 
-   const title = isEdit ? `Doctype bearbeiten: ${esc(row.doctype)}` : 'Neuer Doctype';
+   const title = isEdit ? `${t('doctype_edit', lang)}: ${esc(row.doctype)}` : t('doctype_new', lang);
    let out = `<h3>${title}</h3>\n`;
 
    out += `<form action="./edit.html" method="post">\n`;
@@ -173,10 +173,10 @@ else history.back();</script>`;
    out += frow('Doctype *', isEdit
       ? `<span style="font-family:monospace;">${esc(row.doctype)}</span>`
       : inp('doctype', row.doctype));
-   out += frow('Kommentar',      inp('doctypecmt',   row.doctypecmt));
-   out += frow('Aktiv',          checkbox('active',        !!row.active));
-   out += frow('Im Menü (Neue Seite)', checkbox('in_menu', !!row.in_menu));
-   out += frow('Mit Template',   checkbox('with_template', !!row.with_template));
+   out += frow(t('ui_col_comment', lang), inp('doctypecmt',   row.doctypecmt));
+   out += frow(t('ui_col_active', lang), checkbox('active',        !!row.active));
+   out += frow(t('doctype_in_menu', lang), checkbox('in_menu', !!row.in_menu));
+   out += frow(t('doctype_with_template', lang), checkbox('with_template', !!row.with_template));
    out += frow('Owner',          sel('owner',      optOwner));
    out += frow('Publisher',      sel('publisher',  optPublisher));
    out += frow('Contribute',     sel('contribute', optContribute));

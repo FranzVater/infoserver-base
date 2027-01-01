@@ -85,10 +85,10 @@ function formatGPS(meta, lang) {
    const display =
       `(${latAbs}&deg;&nbsp;${latRef}, ${lonAbs}&deg;&nbsp;${lonRef})${alt}` +
       ` <span class="maplinks">` +
-      ` (<a href="${osmUrl}" target="osmmap">${t('photostock_link_osm', lang, 'Open Street Map')}</a>)` +
-      ` (<a href="${gmapUrl}" target="googlemap">${t('photostock_link_gmap', lang, 'Google Maps Karte')}</a>)` +
-      ` (<a href="${gsatUrl}" target="googlemap">${t('photostock_link_gsat', lang, 'Google Maps Sat')}</a>)` +
-      ` (<a href="${geUrl}" target="googlemap">${t('photostock_link_gearth', lang, 'Google Earth')}</a>)` +
+      ` (<a href="${osmUrl}" target="osmmap">${t('photostock_link_osm', lang)}</a>)` +
+      ` (<a href="${gmapUrl}" target="googlemap">${t('photostock_link_gmap', lang)}</a>)` +
+      ` (<a href="${gsatUrl}" target="googlemap">${t('photostock_link_gsat', lang)}</a>)` +
+      ` (<a href="${geUrl}" target="googlemap">${t('photostock_link_gearth', lang)}</a>)` +
       `</span>`;
 
    return { display, short };
@@ -463,27 +463,27 @@ function makeMetaForm(tags, meta, lang) {
       + opts + `</select>`;
 
    let h = `<table id="metaform" style="width:100%;border-collapse:collapse;margin-top:0.5em">\n`;
-   h += R(t('photostock_label_title',       lang, 'Titel'),          TI('meta_Title',       g('Title')));
-   h += R(t('photostock_label_headline',    lang, 'Headline'),       TI('meta_Headline',    g('Headline')));
-   h += R(t('photostock_label_description', lang, 'Beschreibung'),   TA('meta_Description', g('Description')));
-   h += R(t('photostock_label_date',        lang, 'Datum'),          TI('meta_DateTime',    g('DateTime')));
-   h += R(t('photostock_label_city',        lang, 'Ort'),            TI('meta_City',        g('City')));
-   h += R(t('photostock_label_location',    lang, 'Lokalität'),      TI('meta_Location',    g('Location')));
-   h += R(t('photostock_label_country',     lang, 'Land'),           S1('meta_CountryCode', makeSelectOpts(tags.Countries, g('CountryCode'))));
-   h += R(t('photostock_label_events',      lang, 'Ereignisse'),     SM('meta_Events',      makeSelectOpts(tags.Events,   g('Events'))));
-   h += R(t('photostock_label_new_event',   lang, 'Neues Ereignis'), TI('meta_NewEvent',    ''));
-   h += R(t('photostock_label_persons',     lang, 'Personen'),       SM('meta_Persons',     makeSelectOpts(tags.Persons,  g('Persons'))));
-   h += R(t('photostock_label_new_person',  lang, 'Neue Person'),    TI('meta_NewPerson',   ''));
-   h += R(t('photostock_label_tags',        lang, 'Tags'),           SM('meta_Tags',        makeSelectOpts(tags.Tags,     g('Tags'))));
-   h += R(t('photostock_label_new_tag',     lang, 'Neuer Tag'),      TI('meta_NewTag',      ''));
-   h += R(t('photostock_label_geo',         lang, 'GEO'),            TI('meta_GPS',         ''));
+   h += R(t('photostock_label_title',       lang),          TI('meta_Title',       g('Title')));
+   h += R(t('photostock_label_headline',    lang),       TI('meta_Headline',    g('Headline')));
+   h += R(t('photostock_label_description', lang),   TA('meta_Description', g('Description')));
+   h += R(t('photostock_label_date',        lang),          TI('meta_DateTime',    g('DateTime')));
+   h += R(t('photostock_label_city',        lang),            TI('meta_City',        g('City')));
+   h += R(t('photostock_label_location',    lang),      TI('meta_Location',    g('Location')));
+   h += R(t('photostock_label_country',     lang),           S1('meta_CountryCode', makeSelectOpts(tags.Countries, g('CountryCode'))));
+   h += R(t('photostock_label_events',      lang),     SM('meta_Events',      makeSelectOpts(tags.Events,   g('Events'))));
+   h += R(t('photostock_label_new_event',   lang), TI('meta_NewEvent',    ''));
+   h += R(t('photostock_label_persons',     lang),       SM('meta_Persons',     makeSelectOpts(tags.Persons,  g('Persons'))));
+   h += R(t('photostock_label_new_person',  lang),    TI('meta_NewPerson',   ''));
+   h += R(t('photostock_label_tags',        lang),           SM('meta_Tags',        makeSelectOpts(tags.Tags,     g('Tags'))));
+   h += R(t('photostock_label_new_tag',     lang),      TI('meta_NewTag',      ''));
+   h += R(t('photostock_label_geo',         lang),            TI('meta_GPS',         ''));
    const RO = (label, id) =>
       `<tr><td style="padding:3px 8px 3px 0;white-space:nowrap;vertical-align:top;color:#888">${esc(label)}:</td>`
       + `<td style="padding:2px 0;width:100%"><input type="text" id="${id}" name="${id}" value="" readonly`
       + ` style="width:100%;background:#f4f4f4;color:#555;border:1px solid #ddd;"></td></tr>\n`;
    h += `<tr><td colspan="2"><hr style="border:none;border-top:1px solid #ddd;margin:0.4em 0"></td></tr>\n`;
-   h += RO(t('photostock_label_filename', lang, 'Dateiname'), 'form_FileName');
-   h += RO(t('photostock_label_path',     lang, 'Pfad'),      'form_FilePath');
+   h += RO(t('photostock_label_filename', lang), 'form_FileName');
+   h += RO(t('photostock_label_path',     lang),      'form_FilePath');
    h += `</table>\n`;
    return h;
 }
@@ -529,7 +529,7 @@ export default async function PhotostockAlbum(ctx, argsStr) {
    const mayCreate = ((ctx.permissions ?? 0) & 28) !== 0;
 
    const { lang, docdir } = ctx;
-   const T = (s, f) => t(s, lang, f);
+   const T = s => t(s, lang);
    const photofilebase   = path.join(config.workbase, lang, docdir, 'photos', 'images');
    const previewfilebase = path.join(config.workbase, lang, docdir, 'photos', 'previews');
 
@@ -549,7 +549,7 @@ export default async function PhotostockAlbum(ctx, argsStr) {
    const galleryUrl = `${tabBase}&view=gallery`;
    const filesUrl   = `${tabBase}&view=files`;
    const editUrl    = isEdit ? `${tabBase}&view=gallery&edit=0` : `${tabBase}&view=gallery&edit=1`;
-   const editTip    = isEdit ? T('photostock_tab_edit_off', 'Bearbeiten beenden') : T('photostock_tab_edit_on', 'Bearbeiten');
+   const editTip    = isEdit ? T('photostock_tab_edit_off') : T('photostock_tab_edit_on');
 
    // ── Album management (POST only): rename, move, delete the current album ──
    const albumAction = mayCreate && cleanalbum ? String(ctx.body?.pstAction ?? '') : '';
@@ -557,7 +557,7 @@ export default async function PhotostockAlbum(ctx, argsStr) {
    if (mayCreate && (albumAction || p.action)) await ensureLocalDoc(lang, docdir);
    if (albumAction) {
       const say     = async msg => { if (ctx.session?.sid) await sessionMemorySet(ctx.session.sid, 'Message', msg); };
-      const errMsg  = key => T(`photostock_err_${key}`, MOVE_ERRORS[key] ?? MOVE_ERRORS.failed);
+      const errMsg  = key => T(`photostock_err_${key in MOVE_ERRORS ? key : 'failed'}`);
       const aname   = path.basename(cleanalbum);
       const viewUrl = rel => `${pageUrl}?album=${urlEncFull(rel)}&skin=${useSkin}&pagetemplate=${usePT}&view=gallery&edit=1`;
       if (albumAction === 'albumRename' || albumAction === 'albumMove') {
@@ -576,13 +576,13 @@ export default async function PhotostockAlbum(ctx, argsStr) {
             ctx.redirect = viewUrl(cleanalbum);
          } else {
             await say(albumAction === 'albumRename'
-               ? `${T('photostock_label_album', 'Album')} „${esc(aname)}“ ${T('photostock_msg_renamed_to', 'umbenannt in')} „${esc(path.basename(to))}“.`
-               : `${T('photostock_label_album', 'Album')} „${esc(aname)}“ ${T('photostock_msg_moved_to', 'verschoben nach')} „${esc(parentRel(to) || T('photostock_label_top', 'Start'))}“.`);
+               ? `${T('photostock_label_album')} „${esc(aname)}“ ${T('photostock_msg_renamed_to')} „${esc(path.basename(to))}“.`
+               : `${T('photostock_label_album')} „${esc(aname)}“ ${T('photostock_msg_moved_to')} „${esc(parentRel(to) || T('photostock_label_top'))}“.`);
             ctx.redirect = viewUrl(to);
          }
       } else if (albumAction === 'albumDelete' && ctx.body.confirm === '1') {
          const err = await deleteFolder(photofilebase, previewfilebase, cleanalbum);
-         await say(err ? errMsg(err) : `${T('photostock_label_album', 'Album')} „${esc(aname)}“ ${T('photostock_msg_deleted', 'gelöscht.')}`);
+         await say(err ? errMsg(err) : `${T('photostock_label_album')} „${esc(aname)}“ ${T('photostock_msg_deleted')}`);
          ctx.redirect = err ? viewUrl(cleanalbum)
             : `${dirUrl}/photos.html?layout=levels&album=${urlEncFull(parentRel(cleanalbum))}&skin=${useSkin}&pagetemplate=pt_photostock`;
       }
@@ -731,7 +731,7 @@ export default async function PhotostockAlbum(ctx, argsStr) {
       const dest = safeRel(p.dest);
       const ok   = dest && dest !== cleanalbum && (await albumTargets(photofilebase)).includes(dest);
       if (!ok) {
-         await say(T('photostock_err_no_album', 'Bitte ein anderes Album als Ziel wählen.'));
+         await say(T('photostock_err_no_album'));
       } else {
          const destDir  = path.join(photofilebase, dest);
          const destPrev = path.join(previewfilebase, dest);
@@ -764,9 +764,9 @@ export default async function PhotostockAlbum(ctx, argsStr) {
                await writeFile(sortFile, text.replace(/[\r\n]*$/, '') + eol + added.join(eol) + eol, 'utf8');
             } catch { /* keine album.sort: neue Bilder stehen ohnehin am Ende */ }
          }
-         let msg = `${added.length} ${added.length === 1 ? T('photostock_label_photo', 'Foto') : T('photostock_label_photos', 'Fotos')} `
-                 + `${T('photostock_msg_moved_to', 'verschoben nach')} „${esc(dest.split('/').join(' / '))}“.`;
-         if (failed.length) msg += ` ${T('photostock_msg_not_moved', 'Nicht verschoben:')} ${esc(failed.join(', '))}`;
+         let msg = `${added.length} ${added.length === 1 ? T('photostock_label_photo') : T('photostock_label_photos')} `
+                 + `${T('photostock_msg_moved_to')} „${esc(dest.split('/').join(' / '))}“.`;
+         if (failed.length) msg += ` ${T('photostock_msg_not_moved')} ${esc(failed.join(', '))}`;
          await say(msg);
       }
    }
@@ -819,8 +819,8 @@ export default async function PhotostockAlbum(ctx, argsStr) {
    ret += `  var grd='background-image:radial-gradient(100% 100% at 100% 0,#5adaff 0,#5468ff 100%)';\n`;
    ret += `  var grdA='background-image:radial-gradient(100% 100% at 100% 0,#ffd 0,#fa0 100%)';\n`;
    ret += `  function addBtn(href,tip,html,act){var a=document.createElement('a');a.href=href;a.title=tip;a.innerHTML=html;a.className='control_tab';a.style.cssText=bs+(act?grdA:grd);a.addEventListener('click',function(e){if(typeof lastselected!=='undefined'){e.preventDefault();location.href=href.replace(/&lastselected=[^&]*/g,'')+'&lastselected='+encodeURIComponent(lastselected);}});c.insertBefore(a,c.querySelector('.control_pagemenu'));}\n`;
-   ret += `  addBtn(${JSON.stringify(galleryUrl)},${JSON.stringify(T('photostock_tab_gallery', 'Galerie'))},${JSON.stringify(SVG_GALLERY)},${isGallery});\n`;
-   ret += `  addBtn(${JSON.stringify(filesUrl)},${JSON.stringify(T('photostock_tab_files', 'Dateien'))},${JSON.stringify(SVG_FILES)},${!isGallery});\n`;
+   ret += `  addBtn(${JSON.stringify(galleryUrl)},${JSON.stringify(T('photostock_tab_gallery'))},${JSON.stringify(SVG_GALLERY)},${isGallery});\n`;
+   ret += `  addBtn(${JSON.stringify(filesUrl)},${JSON.stringify(T('photostock_tab_files'))},${JSON.stringify(SVG_FILES)},${!isGallery});\n`;
    if (mayCreate && isGallery) {
       ret += `  addBtn(${JSON.stringify(editUrl)},${JSON.stringify(editTip)},${JSON.stringify(SVG_EDIT)},${isEdit});\n`;
    }
@@ -844,9 +844,9 @@ export default async function PhotostockAlbum(ctx, argsStr) {
       ret += `    <textarea name="albumsort_content" rows="8" style="width:100%;font-family:monospace;font-size:0.85em;box-sizing:border-box;">${esc(sortContent)}</textarea>\n`;
       if (mayCreate) {
          const rebuildUrl  = `${tabBase}&view=files&action=rebuildAlbumSort`;
-         const rebuildMsg  = T('photostock_msg_confirm_rebuild_sort', 'album.sort neu aus den Bildern aufbauen? Die bisherige Reihenfolge geht verloren.');
-         ret += `    <button type="submit" class="btn btn-primary" style="margin-top:0.3em;">${T('but_save', 'Speichern')}</button>\n`;
-         ret += `    <a href="${esc(rebuildUrl)}" onclick="${postOnClick(rebuildMsg)}" style="margin-left:1em;">${T('photostock_but_rebuild_sort', 'Neu aufbauen')}</a>\n`;
+         const rebuildMsg  = T('photostock_msg_confirm_rebuild_sort');
+         ret += `    <button type="submit" class="btn btn-primary" style="margin-top:0.3em;">${T('but_save')}</button>\n`;
+         ret += `    <a href="${esc(rebuildUrl)}" onclick="${postOnClick(rebuildMsg)}" style="margin-left:1em;">${T('photostock_but_rebuild_sort')}</a>\n`;
       }
       ret += `  </form>\n</details>\n`;
 
@@ -855,7 +855,7 @@ export default async function PhotostockAlbum(ctx, argsStr) {
          ret += `<div class="photo-upload-area" style="padding:0.6em;border-bottom:1px solid #eee;">\n`;
          ret += `  <form id="photo-upload-form" style="display:flex;align-items:center;gap:0.6em;">\n`;
          ret += `    <input type="file" name="the_file" multiple accept="image/*,video/*">\n`;
-         ret += `    <button type="submit" class="btn btn-primary">${T('but_upload', 'Hochladen')}</button>\n`;
+         ret += `    <button type="submit" class="btn btn-primary">${T('but_upload')}</button>\n`;
          ret += `  </form>\n`;
          ret += `  ${uploadProgressHtml()}\n`;
          ret += `  <script>(function(){var f=document.getElementById('photo-upload-form');f.addEventListener('submit',function(e){e.preventDefault();`
@@ -875,14 +875,14 @@ export default async function PhotostockAlbum(ctx, argsStr) {
       } catch {}
 
       if (!rawfiles.length) {
-         ret += `<div style="padding:0.8em;color:#888;">${T('photostock_msg_no_photos', 'Keine Fotos in diesem Album.')}</div>\n`;
+         ret += `<div style="padding:0.8em;color:#888;">${T('photostock_msg_no_photos')}</div>\n`;
       } else {
          const delBase    = `${tabBase}&view=files&action=deleteFile&filename=`;
          const renameBase = `${tabBase}&view=files&action=renameFile&oldname=`;
-         const msgNewFilename = T('photostock_msg_new_filename', 'Neuer Dateiname:');
+         const msgNewFilename = T('photostock_msg_new_filename');
          ret += `<script>function pstRename(f,b){var n=prompt(${JSON.stringify(msgNewFilename)},f);if(n&&n!==f){var x=document.createElement('form');x.method='post';x.action=b+encodeURIComponent(f)+'&newname='+encodeURIComponent(n);document.body.appendChild(x);x.submit();}}</script>\n`;
          ret += `<table class="photo-file-list" style="width:100%;border-collapse:collapse;">\n`;
-         ret += `<thead><tr style="border-bottom:2px solid #ccc;"><th style="text-align:left;padding:.3em .5em;">${T('photostock_label_filename', 'Dateiname')}</th><th style="text-align:right;padding:.3em .5em;">${T('photostock_label_size', 'Größe')}</th><th></th></tr></thead><tbody>\n`;
+         ret += `<thead><tr style="border-bottom:2px solid #ccc;"><th style="text-align:left;padding:.3em .5em;">${T('photostock_label_filename')}</th><th style="text-align:right;padding:.3em .5em;">${T('photostock_label_size')}</th><th></th></tr></thead><tbody>\n`;
          for (const fname of rawfiles) {
             let fsize = 0;
             try { const s = await import('fs/promises'); fsize = (await s.stat(path.join(albumfsdir, fname))).size; } catch {}
@@ -893,10 +893,10 @@ export default async function PhotostockAlbum(ctx, argsStr) {
             ret += `<td style="padding:.3em .5em;">${fe}</td>`;
             ret += `<td style="text-align:right;padding:.3em .5em;font-size:.85em;color:#666;">${fmtSize(fsize)}</td>`;
             if (mayCreate) {
-               const delMsg = `${T('photostock_msg_confirm_del_pre', 'Foto')} „${fe}“ ${T('photostock_msg_confirm_del_suf', 'wirklich löschen?')}`;
+               const delMsg = `${T('photostock_msg_confirm_del_pre')} „${fe}“ ${T('photostock_msg_confirm_del_suf')}`;
                ret += `<td style="padding:.3em .5em;white-space:nowrap;">`;
-               ret += `<a href="#" onclick="pstRename(${esc(fjs)},${esc(JSON.stringify(renameBase))});return false;" style="margin-right:1em;">${T('but_rename', 'Umbenennen')}</a>`;
-               ret += `<a href="${esc(delBase + fenc)}" onclick="${postOnClick(delMsg)}" style="color:var(--danger,#c00);">${T('but_file_delete', 'Löschen')}</a>`;
+               ret += `<a href="#" onclick="pstRename(${esc(fjs)},${esc(JSON.stringify(renameBase))});return false;" style="margin-right:1em;">${T('but_rename')}</a>`;
+               ret += `<a href="${esc(delBase + fenc)}" onclick="${postOnClick(delMsg)}" style="color:var(--danger,#c00);">${T('but_file_delete')}</a>`;
                ret += `</td>`;
             } else { ret += `<td></td>`; }
             ret += `</tr>\n`;
@@ -914,27 +914,27 @@ export default async function PhotostockAlbum(ctx, argsStr) {
       const targets = (await moveTargets(photofilebase))
          .filter(r => r !== parent && r !== cleanalbum && !r.startsWith(cleanalbum + '/'));
       const options = targets.map(r =>
-         `<option value="${esc(r)}">${r ? esc(r.split('/').join(' / ')) : esc(T('photostock_label_top_level', 'Start (oberste Ebene)'))}</option>`).join('');
+         `<option value="${esc(r)}">${r ? esc(r.split('/').join(' / ')) : esc(T('photostock_label_top_level'))}</option>`).join('');
       const action  = `${tabBase}&view=gallery&edit=1`;
-      let delMsg = `${T('photostock_label_album', 'Album')} „${aname}“ ${T('photostock_msg_del_with', 'mit')} ${nPhotos} ${nPhotos === 1 ? T('photostock_label_photo', 'Foto') : T('photostock_label_photos', 'Fotos')}`;
-      if (nFolders) delMsg += ` ${T('photostock_msg_del_in', 'in')} ${nFolders} ${nFolders === 1 ? T('photostock_label_subfolder', 'Unterordner') : T('photostock_label_subfolders', 'Unterordnern')}`;
-      delMsg += ` ${T('photostock_msg_del_question', 'endgültig löschen?')}\n\n${T('photostock_msg_del_hint', 'Die Vorschaubilder werden mit gelöscht. Das lässt sich nicht rückgängig machen.')}`;
+      let delMsg = `${T('photostock_label_album')} „${aname}“ ${T('photostock_msg_del_with')} ${nPhotos} ${nPhotos === 1 ? T('photostock_label_photo') : T('photostock_label_photos')}`;
+      if (nFolders) delMsg += ` ${T('photostock_msg_del_in')} ${nFolders} ${nFolders === 1 ? T('photostock_label_subfolder') : T('photostock_label_subfolders')}`;
+      delMsg += ` ${T('photostock_msg_del_question')}\n\n${T('photostock_msg_del_hint')}`;
       const jsMsg = JSON.stringify(delMsg).replace(/</g, '\\u003c');
 
       let h = `  <div class="command_album" style="margin-top:1em;padding-top:.5em;border-top:1px solid #ccc;">\n`;
-      h += `    <div style="font-weight:bold;font-size:.9em;margin-bottom:.3em;">${T('photostock_label_album', 'Album')}</div>\n`;
-      h += `    <button class="command_button" type="button" onclick="pstAlbumDlg('albumRename')">${T('photostock_but_album_rename', 'Umbenennen')}</button>\n`;
-      if (targets.length) h += `    <button class="command_button" type="button" onclick="pstAlbumDlg('albumMove')">${T('photostock_but_album_move', 'Verschieben')}</button>\n`;
-      h += `    <button class="command_button" type="button" onclick="if(confirm(${esc(jsMsg)}))document.getElementById('pst-album-del').submit();">${T('photostock_but_album_delete', 'Album löschen')}</button>\n`;
+      h += `    <div style="font-weight:bold;font-size:.9em;margin-bottom:.3em;">${T('photostock_label_album')}</div>\n`;
+      h += `    <button class="command_button" type="button" onclick="pstAlbumDlg('albumRename')">${T('photostock_but_album_rename')}</button>\n`;
+      if (targets.length) h += `    <button class="command_button" type="button" onclick="pstAlbumDlg('albumMove')">${T('photostock_but_album_move')}</button>\n`;
+      h += `    <button class="command_button" type="button" onclick="if(confirm(${esc(jsMsg)}))document.getElementById('pst-album-del').submit();">${T('photostock_but_album_delete')}</button>\n`;
       h += `  </div>\n`;
       h += `  <form id="pst-album-del" method="post" action="${esc(action)}" style="display:none;"><input type="hidden" name="pstAction" value="albumDelete"><input type="hidden" name="confirm" value="1"></form>\n`;
       h += `  <dialog id="pst-album-dlg" style="border:1px solid #bbb;border-radius:6px;padding:1em;min-width:22em;max-width:90vw;">\n`;
       h += `    <form method="post" action="${esc(action)}">\n`;
       h += `      <input type="hidden" name="pstAction" id="pst-album-action">\n`;
-      h += `      <div style="font-weight:bold;margin-bottom:.6em;">${T('photostock_label_album', 'Album')}: ${esc(aname)}</div>\n`;
-      h += `      <div data-mode="albumRename"><label>${T('photostock_label_new_name', 'Neuer Name:')}<br><input type="text" name="newname" value="${esc(aname)}" required style="width:100%;box-sizing:border-box;"></label></div>\n`;
-      h += `      <div data-mode="albumMove"><label>${T('photostock_label_move_to', 'Verschieben nach:')}<br><select name="dest" style="width:100%;">${options}</select></label></div>\n`;
-      h += `      <p style="margin:.8em 0 0;"><button type="submit">OK</button> <button type="button" onclick="this.closest('dialog').close()">${T('but_cancel', 'Abbrechen')}</button></p>\n`;
+      h += `      <div style="font-weight:bold;margin-bottom:.6em;">${T('photostock_label_album')}: ${esc(aname)}</div>\n`;
+      h += `      <div data-mode="albumRename"><label>${T('photostock_label_new_name')}<br><input type="text" name="newname" value="${esc(aname)}" required style="width:100%;box-sizing:border-box;"></label></div>\n`;
+      h += `      <div data-mode="albumMove"><label>${T('photostock_label_move_to')}<br><select name="dest" style="width:100%;">${options}</select></label></div>\n`;
+      h += `      <p style="margin:.8em 0 0;"><button type="submit">OK</button> <button type="button" onclick="this.closest('dialog').close()">${T('but_cancel')}</button></p>\n`;
       h += `    </form>\n  </dialog>\n`;
       h += `  <script>function pstAlbumDlg(mode){var d=document.getElementById('pst-album-dlg');document.getElementById('pst-album-action').value=mode;`
          + `d.querySelectorAll('[data-mode]').forEach(function(x){var on=x.dataset.mode===mode;x.hidden=!on;x.querySelectorAll('input,select').forEach(function(i){i.disabled=!on;});});d.showModal();}</script>\n`;
@@ -944,7 +944,7 @@ export default async function PhotostockAlbum(ctx, argsStr) {
    // ── Gallery view ──────────────────────────────────────────────────────────
    const photos = await getPhotos(albumfsdir);
    if (!photos.length) {
-      ret += `<div style="padding:1em;color:#888;">${T('photostock_msg_no_photos', 'Keine Fotos in diesem Album.')}</div>\n`;
+      ret += `<div style="padding:1em;color:#888;">${T('photostock_msg_no_photos')}</div>\n`;
       return ret;
    }
 
@@ -963,7 +963,7 @@ export default async function PhotostockAlbum(ctx, argsStr) {
    ret += `<div id="previewframe" class="previewframe" style="display:flex;align-items:top;flex-wrap:wrap">\n`;
 
    if (isEdit) {
-      ret += `<div id="selectall" style="height:2em;width:100%;margin-left:20px;margin-top:4px;margin-bottom:4px;">${T('photostock_label_select_all', 'Alle auswählen/abwählen')}: <input type="checkbox" id="form_selectall" onclick="selectall()"></div>\n`;
+      ret += `<div id="selectall" style="height:2em;width:100%;margin-left:20px;margin-top:4px;margin-bottom:4px;">${T('photostock_label_select_all')}: <input type="checkbox" id="form_selectall" onclick="selectall()"></div>\n`;
    }
 
    const firstPhoto = photos[0];
@@ -1027,22 +1027,22 @@ export default async function PhotostockAlbum(ctx, argsStr) {
       ret += makeMetaForm(psTagsForEdit, {}, lang);
    } else {
       ret += `    <table class="table_fine">\n`;
-      for (const [id, sym, fb] of [
-         ['title',       'photostock_label_title',       'Titel'],
-         ['headline',    'photostock_label_headline',    'Headline'],
-         ['description', 'photostock_label_description', 'Beschreibung'],
-         ['city',        'photostock_label_city',        'Ort'],
-         ['country',     'photostock_label_country',     'Land'],
-         ['location',    'photostock_label_location',    'Lokalität'],
-         ['events',      'photostock_label_events',      'Ereignisse'],
-         ['date',        'photostock_label_date',        'Datum'],
-         ['persons',     'photostock_label_persons',     'Personen'],
-         ['tags',        'photostock_label_tags',        'Tags'],
-         ['gps',         'photostock_label_gps',         'GPS'],
-         ['album',       'photostock_label_album',       'Album'],
-         ['name',        'photostock_label_name',        'Name'],
+      for (const [id, sym] of [
+         ['title',       'photostock_label_title'],
+         ['headline',    'photostock_label_headline'],
+         ['description', 'photostock_label_description'],
+         ['city',        'photostock_label_city'],
+         ['country',     'photostock_label_country'],
+         ['location',    'photostock_label_location'],
+         ['events',      'photostock_label_events'],
+         ['date',        'photostock_label_date'],
+         ['persons',     'photostock_label_persons'],
+         ['tags',        'photostock_label_tags'],
+         ['gps',         'photostock_label_gps'],
+         ['album',       'photostock_label_album'],
+         ['name',        'photostock_label_name'],
       ]) {
-         ret += `      <tr><td>${T(sym, fb)}:</td><td><div class="meta_value" id="photo_${id}"></div></td></tr>\n`;
+         ret += `      <tr><td>${T(sym)}:</td><td><div class="meta_value" id="photo_${id}"></div></td></tr>\n`;
       }
       ret += `    </table>\n`;
    }
@@ -1067,36 +1067,36 @@ export default async function PhotostockAlbum(ctx, argsStr) {
    if (isEdit) {
       ret += `<div id="command" class="command">\n`;
       ret += `  <div id="cmd_error" class="cmd_error"></div>\n`;
-      ret += `  <button class="command_button" onclick="command_turn90leftPhoto()">${T('photostock_but_rotate_left',  '90° links')}</button>\n`;
-      ret += `  <button class="command_button" onclick="command_turn90rightPhoto()">${T('photostock_but_rotate_right', '90° rechts')}</button>\n`;
-      ret += `  <button class="command_button" onclick="command_turn180Photo()">${T('photostock_but_rotate_180',   '180°')}</button>\n`;
-      ret += `  <button class="command_button" onclick="command_flipPhoto()">${T('photostock_but_flip',          'Spiegeln')}</button>\n`;
-      ret += `  <button class="command_button" onclick="command_deletePhoto()">${T('photostock_but_delete',        'Löschen')}</button>\n`;
-      ret += `  <button class="command_button" onclick="command_movePhoto()">${T('photostock_but_move',          'Verschieben')}</button>\n`;
-      ret += `  <button class="command_button" onclick="command_makeSymbol()">${T('photostock_but_album_icon',    'Album-Icon')}</button>\n`;
-      ret += `  <button class="command_button" onclick="command_sendMetaPhoto()">${T('photostock_but_meta',          'Metadaten ändern')}</button>\n`;
+      ret += `  <button class="command_button" onclick="command_turn90leftPhoto()">${T('photostock_but_rotate_left')}</button>\n`;
+      ret += `  <button class="command_button" onclick="command_turn90rightPhoto()">${T('photostock_but_rotate_right')}</button>\n`;
+      ret += `  <button class="command_button" onclick="command_turn180Photo()">${T('photostock_but_rotate_180')}</button>\n`;
+      ret += `  <button class="command_button" onclick="command_flipPhoto()">${T('photostock_but_flip')}</button>\n`;
+      ret += `  <button class="command_button" onclick="command_deletePhoto()">${T('photostock_but_delete')}</button>\n`;
+      ret += `  <button class="command_button" onclick="command_movePhoto()">${T('photostock_but_move')}</button>\n`;
+      ret += `  <button class="command_button" onclick="command_makeSymbol()">${T('photostock_but_album_icon')}</button>\n`;
+      ret += `  <button class="command_button" onclick="command_sendMetaPhoto()">${T('photostock_but_meta')}</button>\n`;
       ret += `</div>\n`;
       const albums = (await albumTargets(photofilebase)).filter(r => r !== cleanalbum);
       ret += `<dialog id="pst-move-dlg" style="border:1px solid #bbb;border-radius:6px;padding:1em;min-width:22em;max-width:90vw;">\n`
-           + `  <div style="font-weight:bold;margin-bottom:.6em;">${T('photostock_label_move_photos', 'Ausgewählte Bilder verschieben')}</div>\n`
-           + `  <label>${T('photostock_label_filter', 'Suchen:')}<br><input type="search" id="pst-move-filter" style="width:100%;box-sizing:border-box;" oninput="pstMoveFilter(this.value)"></label>\n`
-           + `  <label style="display:block;margin-top:.5em;">${T('photostock_label_move_to_album', 'In Album:')}<br>`
+           + `  <div style="font-weight:bold;margin-bottom:.6em;">${T('photostock_label_move_photos')}</div>\n`
+           + `  <label>${T('photostock_label_filter')}<br><input type="search" id="pst-move-filter" style="width:100%;box-sizing:border-box;" oninput="pstMoveFilter(this.value)"></label>\n`
+           + `  <label style="display:block;margin-top:.5em;">${T('photostock_label_move_to_album')}<br>`
            + `<select id="pst-move-select" size="12" style="width:100%;">`
            + albums.map(r => `<option value="${esc(r)}">${esc(r.split('/').join(' / '))}</option>`).join('')
            + `</select></label>\n`
            + `  <p style="margin:.8em 0 0;"><button type="button" onclick="pstMoveOk()">OK</button> `
-           + `<button type="button" onclick="this.closest('dialog').close()">${T('but_cancel', 'Abbrechen')}</button></p>\n`
+           + `<button type="button" onclick="this.closest('dialog').close()">${T('but_cancel')}</button></p>\n`
            + `</dialog>\n`;
       ret += `<script>\n`;
       ret += `function showCmdError(m){var e=document.getElementById('cmd_error');if(!e)return;e.textContent=m;setTimeout(function(){e.textContent='';},3000);}\n`;
-      ret += `function requireChecked(){var c=document.querySelectorAll('#previewframe input[type="checkbox"]:checked');if(!c.length){showCmdError(${JSON.stringify(T('photostock_msg_no_selection','Bitte Bilder auswählen.'))});return false;}return true;}\n`;
-      ret += `function requirePhoto(){var fn=document.getElementById('form_FileName');if(!fn||!fn.value){showCmdError(${JSON.stringify(T('photostock_msg_no_photo','Bitte Bild auswählen.'))});return false;}return true;}\n`;
+      ret += `function requireChecked(){var c=document.querySelectorAll('#previewframe input[type="checkbox"]:checked');if(!c.length){showCmdError(${JSON.stringify(T('photostock_msg_no_selection'))});return false;}return true;}\n`;
+      ret += `function requirePhoto(){var fn=document.getElementById('form_FileName');if(!fn||!fn.value){showCmdError(${JSON.stringify(T('photostock_msg_no_photo'))});return false;}return true;}\n`;
       ret += `function submitCommand(a){document.getElementById('action').value=a;document.getElementById('photoAction').setAttribute('action',updateLastSelected());document.getElementById('photoAction').submit();}\n`;
       ret += `function command_turn90leftPhoto(){if(!requireChecked())return;submitCommand('turn90leftPhoto');}\n`;
       ret += `function command_turn90rightPhoto(){if(!requireChecked())return;submitCommand('turn90rightPhoto');}\n`;
       ret += `function command_turn180Photo(){if(!requireChecked())return;submitCommand('turn180Photo');}\n`;
       ret += `function command_flipPhoto(){if(!requireChecked())return;submitCommand('flipPhoto');}\n`;
-      ret += `function command_deletePhoto(){if(!requireChecked())return;if(confirm(${JSON.stringify(T('photostock_msg_confirm_delete','Sollen die ausgewählten Bilder wirklich gelöscht werden?'))})){submitCommand('deletePhoto');}}\n`;
+      ret += `function command_deletePhoto(){if(!requireChecked())return;if(confirm(${JSON.stringify(T('photostock_msg_confirm_delete'))})){submitCommand('deletePhoto');}}\n`;
       ret += `function command_movePhoto(){if(!requireChecked())return;var d=document.getElementById('pst-move-dlg');document.getElementById('pst-move-filter').value='';pstMoveFilter('');d.showModal();}\n`;
       ret += `function pstMoveFilter(q){q=q.toLowerCase();document.querySelectorAll('#pst-move-select option').forEach(function(o){o.hidden=q&&o.textContent.toLowerCase().indexOf(q)<0;});}\n`;
       ret += `function pstMoveOk(){var s=document.getElementById('pst-move-select');if(!s.value){return;}document.getElementById('move_dest').value=s.value;document.getElementById('pst-move-dlg').close();submitCommand('movePhoto');}\n`;

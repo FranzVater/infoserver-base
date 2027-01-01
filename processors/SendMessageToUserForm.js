@@ -12,10 +12,10 @@ import { readFileSync }    from 'node:fs';
 import path                from 'node:path';
 import { t }              from '../lib/texts.js';
 
-const ISSUE_OPTIONS = [
+const issueOptions = lang => [
    ['---',              '---'],
-   ['welcome',          'Willkommen'],
-   ['einfachenachricht','Kein besonderer Anlass'],
+   ['welcome',          t('sendmsg_issue_welcome', lang)],
+   ['einfachenachricht', t('sendmsg_issue_plain', lang)],
 ];
 
 // Vorlagendateien liegen alle in site.mailtemplates/ (siehe
@@ -43,7 +43,7 @@ export default async function SendMessageToUserForm(ctx, argsStr) {
    const doNow  = String(urlP.do_now ?? '');
 
    const lang = ctx.lang ?? 'de';
-   if (!id || id <= 0) return `<div class="error">${t('msg_no_userid', lang, 'Keine Benutzer-ID angegeben')}</div>\n`;
+   if (!id || id <= 0) return `<div class="error">${t('msg_no_userid', lang)}</div>\n`;
 
    // Load user + person data
    const dbRow = await queryOne(
@@ -110,7 +110,7 @@ export default async function SendMessageToUserForm(ctx, argsStr) {
             text:    formdata.msgtext,
          });
       } catch (e) {
-         return `<div class="error">${t('msg_send_error', lang, 'Fehler beim Senden')}: ${esc(e.message)}</div>\n`;
+         return `<div class="error">${t('msg_send_error', lang)}: ${esc(e.message)}</div>\n`;
       }
 
       const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
@@ -120,7 +120,7 @@ export default async function SendMessageToUserForm(ctx, argsStr) {
          [ctx.session?.userid ?? 0, id, formdata.msgissue, formdata.msgissue, now]
       ).catch(e => process.stderr.write(`SendMessageToUserForm: is_adminmsg nicht geschrieben: ${e.message}\n`));
 
-      return `<h3>${t('msg_sent_success', lang, 'Die Nachricht wurde versandt')}</h3>\n`;
+      return `<h3>${t('msg_sent_success', lang)}</h3>\n`;
    }
 
    // Check for previous sends
@@ -131,7 +131,7 @@ export default async function SendMessageToUserForm(ctx, argsStr) {
          [id, formdata.msgissue]
       );
       if (prevRows.length > 0) {
-         alreadySent = `<div class="sidenote_right"><h4>Diese Nachricht wurde schon gesendet:</h4><ul>\n`;
+         alreadySent = `<div class="sidenote_right"><h4>${t('sendmsg_already_sent', lang)}</h4><ul>\n`;
          for (const r of prevRows) alreadySent += `<li>${esc(String(r.sent))}</li>\n`;
          alreadySent += `</ul></div>\n`;
       }
@@ -139,32 +139,32 @@ export default async function SendMessageToUserForm(ctx, argsStr) {
 
    let out = '';
    if (alreadySent) out += alreadySent;
-   out += `<div>${t('msg_send_label', lang, 'Nachricht senden:')}</div>\n`;
+   out += `<div>${t('msg_send_label', lang)}</div>\n`;
    if (filled && somethingmissing) {
-      out += `<div class="form_label_undef">${t('form_pleasecomplete', lang, 'Bitte vervollständige oder korrigiere die Angaben.')}</div>\n`;
+      out += `<div class="form_label_undef">${t('form_pleasecomplete', lang)}</div>\n`;
    }
 
    out += `<form action="message.html?id=${esc(String(id))}&amp;action=update" method="post" accept-charset="UTF-8">\n`
         + `<div style="margin-left:10px">\n`
         + `<table border="0" cellspacing="0" cellpadding="0">\n`
-        + `<tr><td colspan="2">* = ${t('form_mustfill', lang, 'Pflichtfelder')}</td></tr>\n`;
+        + `<tr><td colspan="2">* = ${t('form_mustfill', lang)}</td></tr>\n`;
 
    const helpUser = makeHelpGetter('user', lang);
    const help     = makeHelpGetter('sendmessage', lang);
    out += makeRow({ datasym: 'pid',        label: 'ID',        mandatory: false, editable: false, type: 'text',          value: formdata.pid, helptext: helpUser('pid') });
-   out += makeRow({ datasym: 'nickname',   label: 'Spitzname', mandatory: false, editable: false, type: 'text',          value: formdata.nickname, helptext: helpUser('nickname') });
-   out += makeRow({ datasym: 'login',      label: 'LoginName', mandatory: false, editable: false, type: 'text',          value: formdata.login, helptext: helpUser('login') });
+   out += makeRow({ datasym: 'nickname',   label: t('whitelist_col_nickname', lang), mandatory: false, editable: false, type: 'text',          value: formdata.nickname, helptext: helpUser('nickname') });
+   out += makeRow({ datasym: 'login',      label: t('useredit_field_login', lang), mandatory: false, editable: false, type: 'text',          value: formdata.login, helptext: helpUser('login') });
    out += makeRow({ datasym: 'status',     label: 'Status',    mandatory: false, editable: false, type: 'select_single', value: formdata.status,     options: USER_STATUS_OPTIONS, helptext: helpUser('status') });
-   out += makeRow({ datasym: 'salutation', label: 'Anrede',    mandatory: false, editable: false, type: 'text',          value: formdata.salutation, helptext: helpUser('salutation') });
-   out += makeRow({ datasym: 'note',       label: 'Notiz',     mandatory: false, editable: false, type: 'textarea',      value: formdata.note, helptext: helpUser('note') });
-   out += makeRow({ datasym: 'msgissue',   label: 'Anlass',    mandatory: true,  editable: true,  type: 'select_single', value: formdata.msgissue,   options: ISSUE_OPTIONS, missing: miss.msgissue, helptext: help('msgissue') });
-   out += makeRow({ datasym: 'msgsubject', label: 'Betreff',   mandatory: true,  editable: true,  type: 'text',          value: formdata.msgsubject, missing: miss.msgsubject, helptext: help('msgsubject') });
-   out += makeRow({ datasym: 'msgtext',    label: 'Nachricht', mandatory: true,  editable: true,  type: 'textarea',      value: formdata.msgtext,    missing: miss.msgtext, helptext: help('msgtext') });
+   out += makeRow({ datasym: 'salutation', label: t('useredit_field_salutation', lang),    mandatory: false, editable: false, type: 'text',          value: formdata.salutation, helptext: helpUser('salutation') });
+   out += makeRow({ datasym: 'note',       label: t('useredit_field_note', lang),     mandatory: false, editable: false, type: 'textarea',      value: formdata.note, helptext: helpUser('note') });
+   out += makeRow({ datasym: 'msgissue',   label: t('sendmsg_field_issue', lang),    mandatory: true,  editable: true,  type: 'select_single', value: formdata.msgissue,   options: issueOptions(lang), missing: miss.msgissue, helptext: help('msgissue') });
+   out += makeRow({ datasym: 'msgsubject', label: t('label_s_subject', lang),   mandatory: true,  editable: true,  type: 'text',          value: formdata.msgsubject, missing: miss.msgsubject, helptext: help('msgsubject') });
+   out += makeRow({ datasym: 'msgtext',    label: t('label_s_message', lang), mandatory: true,  editable: true,  type: 'textarea',      value: formdata.msgtext,    missing: miss.msgtext, helptext: help('msgtext') });
 
    out += `<tr><td colspan="2"></td></tr>\n`
         + `<tr><td></td><td><div class="form_in">\n`
-        + `<input id="send_button" class="btn btn-primary" type="submit" value="${esc(t('but_send', lang, 'Senden'))}">\n`
-        + `<input type="reset" class="btn" value="${esc(t('but_reset', lang, 'Zurücksetzen'))}">\n`
+        + `<input id="send_button" class="btn btn-primary" type="submit" value="${esc(t('but_send', lang))}">\n`
+        + `<input type="reset" class="btn" value="${esc(t('but_reset', lang))}">\n`
         + `</div></td></tr>\n</table>\n</div>\n`
         + `<input id="do_now" name="do_now" type="hidden" value="nothing">\n`
         + `</form>\n`;
@@ -179,7 +179,7 @@ export default async function SendMessageToUserForm(ctx, argsStr) {
         + `var btn = document.getElementById('send_button');\n`
         + `if (btn) btn.onclick = function(e) {\n`
         + `  e.preventDefault();\n`
-        + `  if (confirm(${JSON.stringify(t('msg_send_confirm', lang, 'Nachricht jetzt senden?'))})) {\n`
+        + `  if (confirm(${JSON.stringify(t('msg_send_confirm', lang))})) {\n`
         + `    document.getElementById('do_now').value = 'send';\n`
         + `    this.form.submit();\n`
         + `  }\n`

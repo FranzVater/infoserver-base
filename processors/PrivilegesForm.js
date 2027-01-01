@@ -35,7 +35,7 @@ export default async function PrivilegesForm(ctx, argsStr) {
 <input type="hidden" name="backto" value="${escA(backto)}">
 <input type="hidden" name="action" value="deleteConfirmed">
 </form>
-<script>if(confirm('Privileg "${escA(name)}" ${t('ui_confirm_delete', lang)}'))document.getElementById('delForm').submit();
+<script>if(confirm('${t('procform_priv', lang)} "${escA(name)}" ${t('ui_confirm_delete', lang)}'))document.getElementById('delForm').submit();
 else history.back();</script>`;
    }
 
@@ -61,7 +61,7 @@ else history.back();</script>`;
       const newDescr = String(urlP.descr ?? '').trim() || null;
 
       if (!newName) {
-         return `<div class="error">Name darf nicht leer sein.</div>`;
+         return `<div class="error">${t('ui_name_empty', lang)}</div>`;
       }
 
       try {
@@ -82,7 +82,7 @@ else history.back();</script>`;
    }
 
    // ── render form ────────────────────────────────────────────────────────────
-   const title = isEdit ? `Privileg bearbeiten: ${esc(row.name)}` : 'Neues Privileg';
+   const title = isEdit ? `${t('priv_edit', lang)}: ${esc(row.name)}` : t('priv_new', lang);
    let out = `<h3>${title}</h3>\n`;
 
    out += `<form action="./edit.html" method="post">\n`;
@@ -92,10 +92,10 @@ else history.back();</script>`;
       out += `<input type="hidden" name="name" value="${escA(row.name)}">\n`;
 
    out += `<table border="0" cellspacing="0" cellpadding="0" style="width:100%;">\n`;
-   out += frow('Name *',        isEdit
+   out += frow(`${t('ui_col_name', lang)} *`, isEdit
       ? `<span style="font-family:monospace;">${esc(row.name)}</span>`
       : inp('name', row.name));
-   out += frow('Beschreibung',  textarea('descr', row.descr));
+   out += frow(t('ui_col_descr', lang), textarea('descr', row.descr));
    out += `<tr><td colspan="2" style="padding:0.75em 0.5em;">
   <button type="submit" class="action_button">${t('ui_save', lang)}</button>
   &nbsp;

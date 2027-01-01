@@ -38,7 +38,7 @@ export default async function PasswordForgotten(ctx) {
 
    // Basic email format check
    if (!/^[^@]+@[^@]+$/.test(email)) {
-      return form(lang, `<div class="error">${t('pwforg_bad_email', lang, 'Bitte eine gültige eMail-Adresse angeben.')}</div>`);
+      return form(lang, `<div class="error">${t('pwforg_bad_email', lang)}</div>`);
    }
 
    const row = await queryOne(`
@@ -48,7 +48,7 @@ export default async function PasswordForgotten(ctx) {
       WHERE p.email1 = $1`, [email]);
 
    if (!row) {
-      return form(lang, `<div class="error">${t('pwforg_not_found', lang, 'Es ist kein Konto mit dieser eMail-Adresse bekannt.')}</div>`);
+      return form(lang, `<div class="error">${t('pwforg_not_found', lang)}</div>`);
    }
 
    const pw     = createPassword();
@@ -64,7 +64,7 @@ export default async function PasswordForgotten(ctx) {
    try {
       templateText = await readFile(templatePath, 'utf8');
    } catch {
-      return `<div class="warning">${t('pwforg_no_template', lang, 'Kein Mail-Template gefunden.')}</div>`;
+      return `<div class="warning">${t('pwforg_no_template', lang)}</div>`;
    }
 
    // Substitute $formdata(key) placeholders
@@ -76,16 +76,16 @@ export default async function PasswordForgotten(ctx) {
    let body = templateText.replace(/\$formdata\((\w+)\)/g, (_, key) => formdata[key] ?? '');
 
    // Extract Subject: line
-   let subject = 'Neues Passwort';
+   let subject = t('pwforgot_subject', lang);
    body = body.replace(/^Subject:(.+)$/m, (_, s) => { subject = s.trim(); return ''; }).trim();
 
    try {
       await sendMail({ to: email, subject, text: body });
    } catch (err) {
-      return `<div class="error">${t('pwforg_send_error', lang, 'Mail konnte nicht gesendet werden:')} ${err.message}</div>`;
+      return `<div class="error">${t('pwforg_send_error', lang)} ${err.message}</div>`;
    }
 
-   return `<p>${t('pwforg_sent', lang, 'Die Mail wurde verschickt.')}</p>`;
+   return `<p>${t('pwforg_sent', lang)}</p>`;
 }
 
 function form(lang, message) {
@@ -93,8 +93,8 @@ function form(lang, message) {
 <form action="/coop/public/${lang}/pages/site/passwordforgotten.html" method="post" accept-charset="UTF-8">
 <input type="hidden" name="action" value="create">
 <table border="0" cellspacing="4" cellpadding="2">
-<tr><td>${t('pwforg_field_email', lang, 'eMail-Adresse')}</td><td><input type="text" name="s_email" size="40"></td></tr>
-<tr><td></td><td><input type="submit" value="${t('pwforg_but_request', lang, 'Passwort anfordern')}"></td></tr>
+<tr><td>${t('pwforg_field_email', lang)}</td><td><input type="text" name="s_email" size="40"></td></tr>
+<tr><td></td><td><input type="submit" value="${t('pwforg_but_request', lang)}"></td></tr>
 </table>
 </form>`;
 }

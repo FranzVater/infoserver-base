@@ -7,7 +7,7 @@ import { parseArgs }              from '../lib/parseArgs.js';
 import { query, queryOne }       from '../lib/db.js';
 import { esc, makeRow, toArray, makeHelpGetter } from '../lib/formHelper.js';
 import { randomUUID }            from 'node:crypto';
-import { t }                     from '../lib/texts.js';
+import { t, tf } from '../lib/texts.js';
 
 function pgArrayToJs(val) {
    if (Array.isArray(val)) return val;
@@ -118,7 +118,7 @@ export default async function GroupEditForm(ctx, argsStr) {
    // Save
    if ((action === 'createGroup' || action === 'updateGroup') && !somethingmissing) {
       if (!nameOk(formdata.name)) {
-         return `<div class="error">${t('grpedit_name_prefix', lang, 'Der Name muss mit beginnen.')} "${esc(firstPrefix)}."</div>\n`;
+         return `<div class="error">${t('grpedit_name_prefix', lang)} "${esc(firstPrefix)}."</div>\n`;
       }
       try {
          if (isNew) {
@@ -142,16 +142,16 @@ export default async function GroupEditForm(ctx, argsStr) {
    const nextAction = isNew ? 'createGroup' : 'updateGroup';
    const help = makeHelpGetter('group', lang);
 
-   let out = `<h4>${t('grpedit_title', lang, 'Gruppe bearbeiten (ID=')}${esc(String(curUgid))})</h4>\n`;
+   let out = `<h4>${t('grpedit_title', lang)}${esc(String(curUgid))})</h4>\n`;
    if ((action === 'createGroup' || action === 'updateGroup') && somethingmissing) {
-      out += `<div class="form_label_undef">${t('form_pleasecomplete', lang, 'Bitte vervollständige oder korrigiere die Angaben.')}</div>\n`;
+      out += `<div class="form_label_undef">${t('form_pleasecomplete', lang)}</div>\n`;
    }
 
    if (prefixList.length) {
       out += `<div class="info"><ul>`
-           + `<li>Spitzname: menschenlesbar, z.B. "AG Dokumentation"</li>`
-           + `<li>Gruppenname: Symbol, z.B. "${esc(firstPrefix)}.ag_docu"</li>`
-           + `<li>Name muss mit "${esc(firstPrefix)}." beginnen</li>`
+           + `<li>${esc(t('grpedit_hint_nickname', lang))}</li>`
+           + `<li>${esc(tf('grpedit_hint_name', lang, { prefix: firstPrefix }))}</li>`
+           + `<li>${esc(tf('grpedit_hint_prefix', lang, { prefix: firstPrefix }))}</li>`
            + `</ul></div>\n`;
    }
 
@@ -159,29 +159,29 @@ export default async function GroupEditForm(ctx, argsStr) {
         + `<div style="margin-left:10px">\n`
         + `<input name="uuid"  type="hidden" value="${esc(newUuid)}">\n`
         + `<table border="0" cellspacing="0" cellpadding="0">\n`
-        + `<tr><td colspan="2">* = ${t('form_mustfill', lang, 'Pflichtfelder')}</td></tr>\n`;
+        + `<tr><td colspan="2">* = ${t('form_mustfill', lang)}</td></tr>\n`;
 
-   out += makeRow({ datasym: 'name',     label: 'Gruppenname',  mandatory: true,  editable: true, type: 'text',     value: formdata.name,     missing: miss.name, helptext: help('name') });
-   out += makeRow({ datasym: 'descr',    label: 'Beschreibung', mandatory: true,  editable: true, type: 'text',     value: formdata.descr,    missing: miss.descr, helptext: help('descr') });
-   out += makeRow({ datasym: 'nickname', label: 'Spitzname',    mandatory: true,  editable: true, type: 'text',     value: formdata.nickname, missing: miss.nickname, helptext: help('nickname') });
-   out += makeRow({ datasym: 'isteam',   label: 'Ist AG',       mandatory: false, editable: true, type: 'checkbox', value: formdata.isteam,   helptext: help('isteam') });
-   out += makeRow({ datasym: 'tags',     label: 'Tags',         mandatory: false, editable: true, type: 'select',   value: formdata.tags,     options: tagOpts, helptext: help('tags') });
+   out += makeRow({ datasym: 'name',     label: t('group_field_name', lang),  mandatory: true,  editable: true, type: 'text',     value: formdata.name,     missing: miss.name, helptext: help('name') });
+   out += makeRow({ datasym: 'descr',    label: t('ui_col_descr', lang), mandatory: true,  editable: true, type: 'text',     value: formdata.descr,    missing: miss.descr, helptext: help('descr') });
+   out += makeRow({ datasym: 'nickname', label: t('whitelist_col_nickname', lang),    mandatory: true,  editable: true, type: 'text',     value: formdata.nickname, missing: miss.nickname, helptext: help('nickname') });
+   out += makeRow({ datasym: 'isteam',   label: t('group_field_isteam', lang),       mandatory: false, editable: true, type: 'checkbox', value: formdata.isteam,   helptext: help('isteam') });
+   out += makeRow({ datasym: 'tags',     label: t('todo_field_tags', lang),         mandatory: false, editable: true, type: 'select',   value: formdata.tags,     options: tagOpts, helptext: help('tags') });
 
    out += `<tr><td colspan="2"></td></tr>\n`
         + `<tr><td></td><td><div class="form_in">\n`
-        + `<input type="submit" value="${esc(t('but_submit', lang, 'Abschicken'))}">\n`
-        + `<input type="reset" value="${esc(t('but_reset', lang, 'Zurücksetzen'))}">\n`;
+        + `<input type="submit" value="${esc(t('but_submit', lang))}">\n`
+        + `<input type="reset" value="${esc(t('but_reset', lang))}">\n`;
 
    if (!isNew) {
-      out += `<button type="button" id="remove_group" class="btn btn-danger">${t('grpedit_but_delete', lang, 'Gruppe löschen')}</button>\n`;
+      out += `<button type="button" id="remove_group" class="btn btn-danger">${t('grpedit_but_delete', lang)}</button>\n`;
    }
 
    out += `</div></td></tr>\n</table>\n</div>\n</form>\n`;
 
    if (!isNew) {
-      out += `<div id="dialog" style="display:none" title="VORSICHT!">\n`
-           + `<p>${t('grpedit_confirm_delete', lang, 'Gruppe wirklich löschen?')} <strong>"${esc(formdata.nickname)}"</strong></p>\n`
-           + `<p>${t('confirm_irreversible', lang, 'Diese Aktion ist unumkehrbar')}</p>\n`
+      out += `<div id="dialog" style="display:none" title="${esc(t('ui_caution', lang))}">\n`
+           + `<p>${t('grpedit_confirm_delete', lang)} <strong>"${esc(formdata.nickname)}"</strong></p>\n`
+           + `<p>${t('confirm_irreversible', lang)}</p>\n`
            + `<form id="delete_group_form" action="edit.html" method="post" accept-charset="UTF-8">\n`
            + `<input name="uuid"   type="hidden" value="${esc(newUuid)}">\n`
            + `<input name="action" type="hidden" value="deleteGroup">\n`
@@ -191,8 +191,8 @@ $(function(){
    var dlg = $('#dialog').dialog({
       autoOpen: false, resizable: false, modal: true,
       buttons: {
-         '${t('person_confirm_delete_yes', lang, 'Wirklich löschen')}': function(){ document.getElementById('delete_group_form').submit(); },
-         '${t('but_cancel',               lang, 'Abbrechen')}':         function(){ $(this).dialog('close'); }
+         '${t('person_confirm_delete_yes', lang)}': function(){ document.getElementById('delete_group_form').submit(); },
+         '${t('but_cancel',               lang)}':         function(){ $(this).dialog('close'); }
       }
    });
    $('#remove_group').on('click', function(){ dlg.dialog('open'); });

@@ -16,10 +16,10 @@ export default async function UploadFileLink(ctx, argsStr) {
    const subdir = String(opts.subdir || 'files');
    // the route checks the subfolder again (subdirIn); here only plain folder names
    if (!/^[\w.-]+(\/[\w.-]+)*$/.test(subdir) || subdir.split('/').includes('..')) {
-      return `<div class="error">UploadFileLink: ungültiger Unterordner</div>\n`;
+      return `<div class="error">UploadFileLink: ${t('upload_bad_subdir', lang)}</div>\n`;
    }
    const prompt = opts.prompt ? `<label class="form_label">${esc(opts.prompt)}</label>\n` : '';
-   const button = opts.buttontext || t('docfiles_but_submit', lang, 'Hochladen');
+   const button = opts.buttontext || t('docfiles_but_submit', lang);
    const back   = (ctx.url ?? '').split('?')[0];
 
    return `<div class="uploadfilelink">\n`

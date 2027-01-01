@@ -63,11 +63,11 @@ export default async function PageInfo(ctx, argsStr) {
    const opts = parseArgs(argsStr, ctx.params);
    const page = opts.page ?? ctx.params?.page ?? '';
 
-   if (!page) return t('pageinfo_no_page', lang, 'Keine Seite angegeben');
+   if (!page) return t('pageinfo_no_page', lang);
 
    // Parse: /branch/language/processing/docdir/docfile
    const m = String(page).match(/^\/?([^/]+)\/([^/]+)\/([^/]+)\/([^/]+)\/(.*)$/);
-   if (!m) return `<p>${t('pageinfo_bad_path', lang, 'Ungültiger Seitenpfad:')} <code>${esc(page)}</code></p>`;
+   if (!m) return `<p>${t('pageinfo_bad_path', lang)} <code>${esc(page)}</code></p>`;
 
    const [, branch, language, guipage, docdir, docfile] = m;
    const docPath = `${branch}/${language}/${docdir}`;
@@ -88,7 +88,7 @@ export default async function PageInfo(ctx, argsStr) {
    parts.push(`<tr><td>DocFile</td><td>${esc(docfile)}</td></tr>`);
 
    if (!doc) {
-      parts.push(`<tr><td>${t('pageinfo_rights', lang, 'Zugriffsrechte')}</td><td>${t('pageinfo_unknown', lang, 'UNBEKANNT')}</td></tr>`);
+      parts.push(`<tr><td>${t('pageinfo_rights', lang)}</td><td>${t('pageinfo_unknown', lang)}</td></tr>`);
    } else {
       for (const [key, val] of [
          ['found',    '1'],

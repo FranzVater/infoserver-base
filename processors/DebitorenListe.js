@@ -5,10 +5,12 @@
  */
 import { query } from '../lib/db.js';
 import { esc }   from '../lib/formHelper.js';
+import { t }               from '../lib/texts.js';
 
 // IBANs / debtor accounts of all persons: only with edit_ou_total (like StammdatenLieferant editing)
 export default async function DebitorenListe(ctx) {
    if (!ctx?.session?.privileges?.includes('edit_ou_total')) return '';
+   const lang = ctx.lang ?? 'de';
    const [ouRows, personRows] = await Promise.all([
       query(`SELECT ouid::text AS id, name, debitorid FROM is_ou
               WHERE debitorid IS NOT NULL AND debitorid != 0 ORDER BY name`),
@@ -20,7 +22,7 @@ export default async function DebitorenListe(ctx) {
       .sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '', 'de'));
 
    let out = '<table class="table_fine">\n'
-           + '<tr><th>Name</th><th>Debitorkonto</th></tr>\n';
+           + `<tr><th>${t('ui_col_name', lang)}</th><th>${t('debitor_col_account', lang)}</th></tr>\n`;
    for (const r of rows) {
       out += `<tr><td>${esc(r.name ?? '')}</td><td>${esc(String(r.debitorid))}</td></tr>\n`;
    }

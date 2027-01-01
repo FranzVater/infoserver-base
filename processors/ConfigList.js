@@ -50,12 +50,12 @@ export default async function ConfigList(ctx, argsStr) {
   <input type="text" name="filter_symbol" value="${escA(filterSym)}" style="width:14em;">
 </div>
 <div style="align-self:flex-end;">
-  <button type="submit" class="action_button">Filtern</button>
-  <a href="${baseUrl}" style="margin-left:0.5em;">Zurücksetzen</a>
+  <button type="submit" class="action_button">${t('ui_filter', lang)}</button>
+  <a href="${baseUrl}" style="margin-left:0.5em;">${t('but_reset', lang)}</a>
 </div>
 </form>`;
 
-   out += `<div style="margin-bottom:0.75em;"><a href="${escA(newUrl)}" class="action_button">+ Neuer Eintrag</a></div>`;
+   out += `<div style="margin-bottom:0.75em;"><a href="${escA(newUrl)}" class="action_button">${t('ui_new_entry', lang)}</a></div>`;
 
    let lastKind = null;
 
@@ -63,8 +63,8 @@ export default async function ConfigList(ctx, argsStr) {
 <thead><tr>
   <th style="text-align:left;padding:0.3em 0.5em;">Kind</th>
   <th style="text-align:left;padding:0.3em 0.5em;">Symbol</th>
-  <th style="text-align:left;padding:0.3em 0.5em;">Wert</th>
-  <th style="text-align:left;padding:0.3em 0.5em;">Kommentar</th>
+  <th style="text-align:left;padding:0.3em 0.5em;">${t('ui_col_value', lang)}</th>
+  <th style="text-align:left;padding:0.3em 0.5em;">${t('ui_col_comment', lang)}</th>
   <th style="padding:0.3em 0.5em;"></th>
 </tr></thead><tbody>`;
 
@@ -78,12 +78,12 @@ export default async function ConfigList(ctx, argsStr) {
   <td style="padding:0.25em 0.5em;font-family:monospace;">${esc(r.symbol)}</td>
   <td style="padding:0.25em 0.5em;word-break:break-all;">${esc(r.value)}</td>
   <td style="padding:0.25em 0.5em;color:#888;font-style:italic;">${esc(r.comment ?? '')}</td>
-  <td style="padding:0.25em 0.5em;white-space:nowrap;"><a href="${escA(ep)}">bearbeiten</a></td>
+  <td style="padding:0.25em 0.5em;white-space:nowrap;"><a href="${escA(ep)}">${t('ui_edit_link', lang)}</a></td>
 </tr>`;
    }
 
    if (!rows.length) {
-      out += `<tr><td colspan="5" style="padding:0.5em;color:#888;">Keine Einträge gefunden.</td></tr>`;
+      out += `<tr><td colspan="5" style="padding:0.5em;color:#888;">${t('ui_no_entries', lang)}</td></tr>`;
    }
 
    out += `</tbody></table>`;

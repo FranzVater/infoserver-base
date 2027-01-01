@@ -7,6 +7,7 @@ import { readdir, readFile } from 'fs/promises';
 import { join }              from 'path';
 import { parseArgs }         from '../lib/parseArgs.js';
 import { esc }               from '../lib/formHelper.js';
+import { t, tf }               from '../lib/texts.js';
 
 const PROC_DIR = new URL('../processors/', import.meta.url).pathname;
 
@@ -35,8 +36,9 @@ async function loadDocs() {
 }
 
 export default async function ProcessorDocs(ctx, argsStr) {
+   const lang = ctx.lang ?? 'de';
    if (!(ctx.session?.privileges?.includes('content_admin'))) {
-      return `<div class="error">Zugriff verweigert.</div>`;
+      return `<div class="error">${t('ui_access_denied', lang)}</div>`;
    }
 
    const opts   = parseArgs(argsStr, ctx.params);
@@ -52,17 +54,17 @@ export default async function ProcessorDocs(ctx, argsStr) {
 
    let out = `<div style="margin-bottom:1em;">
 <form method="get" style="display:inline-flex;gap:0.5em;align-items:center;">
-  <input type="text" name="filter" value="${esc(filter)}" placeholder="Suche…" style="width:16em;">
-  <button type="submit" class="btn">Filtern</button>
-  ${filter ? `<a href="?">Alle</a>` : ''}
+  <input type="text" name="filter" value="${esc(filter)}" placeholder="${esc(t('procdocs_search', lang))}" style="width:16em;">
+  <button type="submit" class="btn">${t('ui_filter', lang)}</button>
+  ${filter ? `<a href="?">${t('procdocs_all', lang)}</a>` : ''}
 </form>
-<span style="float:right;font-size:0.85em;color:#666;">${withDoc} von ${total} dokumentiert</span>
+<span style="float:right;font-size:0.85em;color:#666;">${tf('procdocs_count', lang, { n: withDoc, total })}</span>
 </div>
 
 <table border="0" cellspacing="0" cellpadding="0" style="width:800px;border-collapse:collapse;">
 <tr style="background:#eee;font-weight:bold;">
-  <th style="padding:0.4em 0.6em;text-align:left;width:16em;">Prozessor</th>
-  <th style="padding:0.4em 0.6em;text-align:left;">Beschreibung / Argumente / Beispiel</th>
+  <th style="padding:0.4em 0.6em;text-align:left;width:16em;">${t('procdocs_col_processor', lang)}</th>
+  <th style="padding:0.4em 0.6em;text-align:left;">${t('procdocs_col_doc', lang)}</th>
 </tr>\n`;
 
    for (let i = 0; i < shown.length; i++) {
@@ -75,7 +77,7 @@ export default async function ProcessorDocs(ctx, argsStr) {
       if (d.desc) {
          out += `<div${nd}>${esc(d.desc)}</div>`;
       } else {
-         out += `<div style="color:#aaa;font-style:italic;">nicht dokumentiert</div>`;
+         out += `<div style="color:#aaa;font-style:italic;">${t('procdocs_undocumented', lang)}</div>`;
       }
       if (d.args && d.args !== '–') {
          out += `<div style="margin-top:0.25em;font-size:0.85em;color:#555;">`;

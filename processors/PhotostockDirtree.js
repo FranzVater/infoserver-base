@@ -8,7 +8,7 @@ import { existsSync }                 from 'fs';
 import path                           from 'path';
 import { parseArgs }                  from '../lib/parseArgs.js';
 import { config }                     from '../lib/config.js';
-import { t }                          from '../lib/texts.js';
+import { t, tf } from '../lib/texts.js';
 import { sessionMemorySet }           from '../lib/session.js';
 import { sanitizeName, safeRel, parentRel, folderStats, moveTargets,
          moveFolder, deleteFolder, MOVE_ERRORS } from '../lib/photostock.js';
@@ -63,7 +63,7 @@ export default async function PhotostockDirtree(ctx, argsStr) {
    const usePT   = p.pagetemplate ?? 'pt_photostock';
 
    const { lang, docdir } = ctx;
-   const T = (s, f) => t(s, lang, f);
+   const T = s => t(s, lang);
 
    // Permission: upload=4, publisher=8, owner=16
    const mayCreate = !readonly && ((ctx.permissions ?? 0) & 28) !== 0;
@@ -90,7 +90,7 @@ export default async function PhotostockDirtree(ctx, argsStr) {
    if (action) {
       await ensureLocalDoc(lang, docdir);
       const say    = async msg => { if (ctx.session?.sid) await sessionMemorySet(ctx.session.sid, 'Message', msg); };
-      const errMsg = key => T(`photostock_err_${key}`, MOVE_ERRORS[key] ?? MOVE_ERRORS.failed);
+      const errMsg = key => T(`photostock_err_${key in MOVE_ERRORS ? key : 'failed'}`);
       const target = safeRel(post.target);
       const tname  = target ? path.basename(target) : '';
 
@@ -110,7 +110,7 @@ export default async function PhotostockDirtree(ctx, argsStr) {
          const to   = name ? [parentRel(target), name].filter(Boolean).join('/') : '';
          const err  = await moveFolder(photofilebase, previewfilebase, target, to);
          await say(err ? errMsg(err)
-                       : `„${esc(tname)}“ ${T('photostock_msg_renamed_to', 'umbenannt in')} „${esc(name)}“.`);
+                       : `„${esc(tname)}“ ${T('photostock_msg_renamed_to')} „${esc(name)}“.`);
          ctx.redirect = selfUrl;
 
       } else if (action === 'move' && target) {
@@ -118,25 +118,25 @@ export default async function PhotostockDirtree(ctx, argsStr) {
          const err  = dest === null ? 'no_target'
                     : await moveFolder(photofilebase, previewfilebase, target, [dest, tname].filter(Boolean).join('/'));
          await say(err ? errMsg(err)
-                       : `„${esc(tname)}“ ${T('photostock_msg_moved_to', 'verschoben nach')} „${esc(dest || T('photostock_label_top', 'Start'))}“.`);
+                       : `„${esc(tname)}“ ${T('photostock_msg_moved_to')} „${esc(dest || T('photostock_label_top'))}“.`);
          ctx.redirect = selfUrl;
 
       } else if (action === 'deleteAsk' && target && existsSync(path.join(photofilebase, target))) {
          const { photos, folders } = await folderStats(path.join(photofilebase, target));
-         let what = `„<strong>${esc(tname)}</strong>“ ${T('photostock_msg_del_with', 'mit')} ${photos} ${photos === 1 ? T('photostock_label_photo', 'Foto') : T('photostock_label_photos', 'Fotos')}`;
-         if (folders) what += ` ${T('photostock_msg_del_in', 'in')} ${folders} ${folders === 1 ? T('photostock_label_subfolder', 'Unterordner') : T('photostock_label_subfolders', 'Unterordnern')}`;
+         let what = `„<strong>${esc(tname)}</strong>“ ${T('photostock_msg_del_with')} ${photos} ${photos === 1 ? T('photostock_label_photo') : T('photostock_label_photos')}`;
+         if (folders) what += ` ${T('photostock_msg_del_in')} ${folders} ${folders === 1 ? T('photostock_label_subfolder') : T('photostock_label_subfolders')}`;
          confirmHtml = `<div class="pst-confirm" style="border:2px solid #c00;border-radius:6px;padding:.8em 1em;margin:.5em 0 1em 6em;max-width:40em;background:#fff5f5;">\n`
-            + `  <p style="margin:0 0 .4em;">${what} ${T('photostock_msg_del_question', 'endgültig löschen?')}</p>\n`
-            + `  <p style="margin:0 0 .8em;font-size:.9em;color:#555;">${T('photostock_msg_del_hint', 'Die Vorschaubilder werden mit gelöscht. Das lässt sich nicht rückgängig machen.')}</p>\n`
+            + `  <p style="margin:0 0 .4em;">${what} ${T('photostock_msg_del_question')}</p>\n`
+            + `  <p style="margin:0 0 .8em;font-size:.9em;color:#555;">${T('photostock_msg_del_hint')}</p>\n`
             + `  <form method="post" action="${esc(selfUrl)}" style="display:inline;">`
             + `<input type="hidden" name="pstAction" value="delete"><input type="hidden" name="target" value="${esc(target)}"><input type="hidden" name="confirm" value="1">`
-            + `<button type="submit" style="background:#c00;color:#fff;border:0;border-radius:4px;padding:.4em .9em;cursor:pointer;">${T('photostock_but_delete_final', 'Endgültig löschen')}</button></form>\n`
-            + `  <a href="${esc(selfUrl)}" style="margin-left:1em;">${T('but_cancel', 'Abbrechen')}</a>\n`
+            + `<button type="submit" style="background:#c00;color:#fff;border:0;border-radius:4px;padding:.4em .9em;cursor:pointer;">${T('photostock_but_delete_final')}</button></form>\n`
+            + `  <a href="${esc(selfUrl)}" style="margin-left:1em;">${T('but_cancel')}</a>\n`
             + `</div>\n`;
 
       } else if (action === 'delete' && target && post.confirm === '1') {
          const err = await deleteFolder(photofilebase, previewfilebase, target);
-         await say(err ? errMsg(err) : `„${esc(tname)}“ ${T('photostock_msg_deleted', 'gelöscht.')}`);
+         await say(err ? errMsg(err) : `„${esc(tname)}“ ${T('photostock_msg_deleted')}`);
          ctx.redirect = selfUrl;
       }
    }
@@ -153,13 +153,13 @@ export default async function PhotostockDirtree(ctx, argsStr) {
    try {
       tree = await scanPhotoFolder(photofilebase, scanPath, 1);
    } catch (e) {
-      return `<div class="warn">Der Ordner "${esc(photofilebase + (scanPath ? '/' + scanPath : ''))}" existiert nicht</div>`;
+      return `<div class="warn">${esc(tf('photostock_folder_missing', lang, { folder: photofilebase + (scanPath ? '/' + scanPath : '') }))}</div>`;
    }
 
    // Menu button next to an album/board name (touch-friendly, no right-click), like CloudDocTree
    const actions = rel => !mayCreate ? '' :
         `<span class="pst-actions" data-rel="${esc(rel)}">`
-      + `<button type="button" class="pst-menubtn" title="${esc(T('photostock_but_actions', 'Aktionen'))}" onclick="pstMenuOpen(this);return false;">&#x22EE;</button>`
+      + `<button type="button" class="pst-menubtn" title="${esc(T('photostock_but_actions'))}" onclick="pstMenuOpen(this);return false;">&#x22EE;</button>`
       + `</span>`;
 
    // ── Render ───────────────────────────────────────────────────────────────────
@@ -187,7 +187,7 @@ export default async function PhotostockDirtree(ctx, argsStr) {
          ret += `<div style="display:flex;align-items:center;flex-wrap:wrap;gap:0;padding-left:0;">`;
          ret += `<a href="./photos.html?layout=levels&album=${albumParam}&pagetemplate=${usePT}">`;
          ret += `<img alt="board_icon" src="./files/board_icon.jpg" style="border-radius:8px;padding:5px;display:block;"></a>`;
-         ret += `<a class="pathlink" style="${plStyle}" href="${pageUrl}?pagetemplate=${usePT}&layout=${layout}&album=">Start</a>`;
+         ret += `<a class="pathlink" style="${plStyle}" href="${pageUrl}?pagetemplate=${usePT}&layout=${layout}&album=">${T('photostock_label_top')}</a>`;
          const parts = [];
          for (const part of cleanalbum.split('/')) {
             parts.push(part);
@@ -232,10 +232,10 @@ export default async function PhotostockDirtree(ctx, argsStr) {
          }
          if (dirPhotos.length === 0) {
             ret += `<details style="padding-left:6em;margin-top:0.5em;">\n`;
-            ret += `  <summary style="cursor:pointer;color:#555;font-size:0.9em;">Album / Board anlegen …</summary>\n`;
+            ret += `  <summary style="cursor:pointer;color:#555;font-size:0.9em;">${T('photostock_create_album_board')}</summary>\n`;
             for (const [act, icon, placeholder] of [
-               ['createAlbum', 'album_icon.png', 'Neues Album …'],
-               ['createBoard', 'board_icon.jpg', 'Neues Board …'],
+               ['createAlbum', 'album_icon.png', T('photostock_new_album')],
+               ['createBoard', 'board_icon.jpg', T('photostock_new_board')],
             ]) {
                ret += `<div class="levels_album photo-create-album">\n`;
                ret += `  <div class="levels_icon"><img alt="${act}" src="./files/${icon}" style="border-radius:8px;padding:5px;opacity:0.45;"></div>\n`;
@@ -243,7 +243,7 @@ export default async function PhotostockDirtree(ctx, argsStr) {
                ret += `    <form method="post" action="${esc(selfUrl)}" style="display:flex;align-items:center;gap:0.5em;">\n`;
                ret += `      <input type="hidden" name="pstAction" value="${act}">\n`;
                ret += `      <input type="text" name="albumname" placeholder="${esc(placeholder)}" required style="flex:1;">\n`;
-               ret += `      <button type="submit" class="btn btn-primary">Anlegen</button>\n`;
+               ret += `      <button type="submit" class="btn btn-primary">${T('but_create')}</button>\n`;
                ret += `    </form>\n  </div>\n</div>\n`;
             }
             ret += `</details>\n`;
@@ -251,7 +251,7 @@ export default async function PhotostockDirtree(ctx, argsStr) {
       }
 
    } else {
-      return `<div class="error">Unbekanntes Layout: ${esc(layout)}</div>`;
+      return `<div class="error">${T('photostock_bad_layout')}: ${esc(layout)}</div>`;
    }
 
    if (mayCreate) ret += await managementDialog(photofilebase, selfUrl, T);
@@ -262,9 +262,9 @@ export default async function PhotostockDirtree(ctx, argsStr) {
 async function managementDialog(photofilebase, selfUrl, T) {
    const targets = await moveTargets(photofilebase);
    const options = targets.map(r =>
-      `<option value="${esc(r)}">${r ? esc(r.split('/').join(' / ')) : esc(T('photostock_label_top_level', 'Start (oberste Ebene)'))}</option>`).join('');
-   const js = JSON.stringify({ rename: T('photostock_but_rename', 'Umbenennen'), move: T('photostock_but_move', 'Verschieben'),
-                               del: T('photostock_but_delete', 'Löschen') });
+      `<option value="${esc(r)}">${r ? esc(r.split('/').join(' / ')) : esc(T('photostock_label_top_level'))}</option>`).join('');
+   const js = JSON.stringify({ rename: T('photostock_but_rename'), move: T('photostock_but_move'),
+                               del: T('photostock_but_delete') });
 
    return `<style>
 .pst-actions { margin-left:1em; white-space:nowrap; }
@@ -279,9 +279,9 @@ async function managementDialog(photofilebase, selfUrl, T) {
     <input type="hidden" name="pstAction" id="pst-dlg-action">
     <input type="hidden" name="target" id="pst-dlg-target">
     <div id="pst-dlg-title" style="font-weight:bold;margin-bottom:.6em;"></div>
-    <div data-mode="rename"><label>${esc(T('photostock_label_new_name', 'Neuer Name:'))}<br><input type="text" name="newname" id="pst-dlg-name" style="width:100%;box-sizing:border-box;"></label></div>
-    <div data-mode="move"><label>${esc(T('photostock_label_move_to', 'Verschieben nach:'))}<br><select name="dest" id="pst-dlg-dest" style="width:100%;">${options}</select></label></div>
-    <p style="margin:.8em 0 0;"><button type="submit">OK</button> <button type="button" onclick="this.closest('dialog').close()">${esc(T('but_cancel', 'Abbrechen'))}</button></p>
+    <div data-mode="rename"><label>${esc(T('photostock_label_new_name'))}<br><input type="text" name="newname" id="pst-dlg-name" style="width:100%;box-sizing:border-box;"></label></div>
+    <div data-mode="move"><label>${esc(T('photostock_label_move_to'))}<br><select name="dest" id="pst-dlg-dest" style="width:100%;">${options}</select></label></div>
+    <p style="margin:.8em 0 0;"><button type="submit">OK</button> <button type="button" onclick="this.closest('dialog').close()">${esc(T('but_cancel'))}</button></p>
   </form>
 </dialog>
 <form id="pst-ask" method="post" action="${esc(selfUrl)}" style="display:none;"><input type="hidden" name="pstAction" value="deleteAsk"><input type="hidden" name="target" id="pst-ask-target"></form>

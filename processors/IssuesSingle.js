@@ -10,6 +10,7 @@ import { checkAccess }     from '../lib/session.js';
 import { parseArgs }       from '../lib/parseArgs.js';
 import { config }          from '../lib/config.js';
 import { ICON_PENCIL }     from '../lib/formHelper.js';
+import { t, tf }               from '../lib/texts.js';
 
 const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 
@@ -41,15 +42,16 @@ async function listChunkFiles(chunkId) {
 export default async function IssuesSingle(ctx, argsStr) {
    const opts    = parseArgs(argsStr, ctx.params);
    const session = ctx.session;
+   const lang    = ctx.lang ?? 'de';
 
    let iid = opts.id ?? ctx.params?.id ?? '';
    iid = String(iid).trim();
    if (!iid) return '';
-   if (!/^[A-Za-z0-9_-]+$/.test(iid)) return '<div class="error">Ungültige Issue-ID.</div>';
+   if (!/^[A-Za-z0-9_-]+$/.test(iid)) return `<div class="error">${t('issue_bad_id', lang)}</div>`;
 
    const perm     = await checkAccess(`issues/${iid}`, session);
    if (perm === 'nosession' || perm === 'nopermission' || (typeof perm === 'number' && perm === 0)) {
-      return '<div class="error">Kein Zugriff auf dieses Issue.</div>';
+      return `<div class="error">${t('issue_no_access', lang)}</div>`;
    }
    const writable = typeof perm === 'number' && (perm & 6);
 
@@ -64,7 +66,7 @@ export default async function IssuesSingle(ctx, argsStr) {
              COALESCE(i.created_at::text, '')          AS created_at
       FROM   is_issues i WHERE i.id = $1`, [iid]).catch(() => null);
 
-   if (!meta) return '<div class="error">Issue nicht gefunden.</div>';
+   if (!meta) return `<div class="error">${t('issue_not_found', lang)}</div>`;
 
    const chunks = await query(`
       SELECT c.id, COALESCE(c.title,'') AS title,
@@ -150,7 +152,7 @@ export default async function IssuesSingle(ctx, argsStr) {
    const backUrl = (rawBack && /^\//.test(rawBack)) ? rawBack : '_wiki.html';
 
    parts.push('<div class="iv-toolbar">');
-   parts.push(`  <a href="${backUrl}" class="btn btn-sm" id="iv-back-link">&#8592; Zur Liste</a>`);
+   parts.push(`  <a href="${backUrl}" class="btn btn-sm" id="iv-back-link">&#8592; ${t('issue_back_to_list', lang)}</a>`);
    // If no explicit backto was given, try to update the link client-side from document.referrer
    if (backUrl === '_wiki.html') {
       parts.push(
@@ -163,7 +165,7 @@ export default async function IssuesSingle(ctx, argsStr) {
       );
    }
    if (writable && !locked) {
-      parts.push(`  <a href="${editUrl}" class="btn btn-sm">${ICON_PENCIL} Bearbeiten</a>`);
+      parts.push(`  <a href="${editUrl}" class="btn btn-sm">${ICON_PENCIL} ${t('table_edit', lang)}</a>`);
    }
    parts.push('  <button onclick="window.print()" class="btn btn-sm">&#128424; Drucken</button>');
    parts.push('</div>');
@@ -176,7 +178,7 @@ export default async function IssuesSingle(ctx, argsStr) {
    parts.push(`    <span class="status-badge status-${status}">${status}</span>`);
    if (locked) parts.push('    <span class="is-locked-badge">&#128274; gesperrt</span>');
    if (kind && kind !== 'issue') parts.push(`    <span class="is-kind">${kind}</span>`);
-   if (createdAt) parts.push(`    <span class="is-created">erstellt ${esc(createdAt)}</span>`);
+   if (createdAt) parts.push(`    <span class="is-created">${esc(tf('issue_created', lang, { date: createdAt }))}</span>`);
    parts.push('  </div>');
    parts.push('</div>');
 
@@ -186,14 +188,14 @@ export default async function IssuesSingle(ctx, argsStr) {
 
    if (allOpenTodos.length) {
       parts.push(`<div class="is-open-todos">`);
-      parts.push(`  <div class="is-open-todos-title">Offene ToDos (${allOpenTodos.length})</div>`);
-      for (const t of allOpenTodos) {
+      parts.push(`  <div class="is-open-todos-title">${tf('issue_open_todos', lang, { n: allOpenTodos.length })}</div>`);
+      for (const td of allOpenTodos) {
          parts.push('  <div class="p-todo-row">' +
             '<div class="p-todo-box"></div>' +
-            `<span class="p-todo-task">${esc(t.task)}</span>` +
-            (t.person ? `<span class="p-todo-who">${esc(t.person)}</span>` : '') +
-            (t.due    ? `<span class="p-todo-due">${esc(t.due)}</span>` : '') +
-            (t.chunkTitle ? `<span class="p-todo-chunk">${esc(t.chunkTitle)}</span>` : '') +
+            `<span class="p-todo-task">${esc(td.task)}</span>` +
+            (td.person ? `<span class="p-todo-who">${esc(td.person)}</span>` : '') +
+            (td.due    ? `<span class="p-todo-due">${esc(td.due)}</span>` : '') +
+            (td.chunkTitle ? `<span class="p-todo-chunk">${esc(td.chunkTitle)}</span>` : '') +
             '</div>');
       }
       parts.push('</div>');
@@ -243,7 +245,7 @@ export default async function IssuesSingle(ctx, argsStr) {
 
          if (chAppts.length) {
             parts.push('    <div class="p-appts">');
-            parts.push('      <div class="p-appts-title">Termine</div>');
+            parts.push(`      <div class="p-appts-title">${t('issue_appointments', lang)}</div>`);
             for (const a of chAppts) {
                parts.push('      <div class="p-appt-row">' +
                   `<span class="p-appt-title">${esc(a.title)}</span>` +
@@ -256,7 +258,7 @@ export default async function IssuesSingle(ctx, argsStr) {
 
          if (chFiles.length) {
             parts.push('    <div class="p-files">');
-            parts.push('      <div class="p-files-title">Dateien</div>');
+            parts.push(`      <div class="p-files-title">${t('issue_files', lang)}</div>`);
             for (const name of chFiles) {
                const url = `/ajax/v1.0/issues/dl/${encodeURIComponent(iid)}/${encodeURIComponent(cid)}/${encodeURIComponent(name)}`;
                parts.push(`      <a class="p-file-row" href="${esc(url)}" target="_blank">${esc(name)}</a>`);
@@ -269,7 +271,7 @@ export default async function IssuesSingle(ctx, argsStr) {
       });
       parts.push('</div>');
    } else {
-      parts.push('<div class="p-empty" style="padding:20px 0;color:var(--text-3);font-style:italic">Noch keine Sachstände eingetragen.</div>');
+      parts.push('<div class="p-empty" style="padding:20px 0;color:var(--text-3);font-style:italic">' + t('issue_no_entries', lang) + '</div>');
    }
 
    if (String(meta.footer_title ?? '').trim() || String(meta.footer_text ?? '').trim()) {

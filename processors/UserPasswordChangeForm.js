@@ -13,7 +13,7 @@ const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').repl
 export default async function UserPasswordChangeForm(ctx) {
    const uid  = ctx.session?.userid;
    const lang = ctx.lang ?? 'de';
-   if (!uid) return `<div class="error">${t('pwchange_not_logged_in', lang, 'Nicht angemeldet.')}</div>`;
+   if (!uid) return `<div class="error">${t('pwchange_not_logged_in', lang)}</div>`;
    const sid = ctx.session?.sid;
 
    if (ctx.params?.action === 'save') {
@@ -26,29 +26,29 @@ export default async function UserPasswordChangeForm(ctx) {
       const stored = (row?.pw ?? '').replace(/\s+/g, '');
       const oldHash = await hashPassword(oldPw);
       if (oldHash !== stored) {
-         return error(t('pwchange_old_wrong', lang, 'Das alte Passwort ist falsch.')) + form(ctx.url, lang);
+         return error(t('pwchange_old_wrong', lang)) + form(ctx.url, lang);
       }
 
       // Validate new password
       if (newPw !== newPw2) {
-         return error(t('pwchange_mismatch', lang, 'Die neuen Passwörter stimmen nicht überein.')) + form(ctx.url, lang);
+         return error(t('pwchange_mismatch', lang)) + form(ctx.url, lang);
       }
       if (newPw.length < 8) {
-         return error(t('pwchange_too_short', lang, 'Das Passwort muss mindestens 8 Zeichen lang sein.')) + form(ctx.url, lang);
+         return error(t('pwchange_too_short', lang)) + form(ctx.url, lang);
       }
       if (!/[a-z]/.test(newPw)) {
-         return error(t('pwchange_need_lower', lang, 'Das Passwort muss mindestens einen Kleinbuchstaben enthalten.')) + form(ctx.url, lang);
+         return error(t('pwchange_need_lower', lang)) + form(ctx.url, lang);
       }
       if (!/[A-Z]/.test(newPw)) {
-         return error(t('pwchange_need_upper', lang, 'Das Passwort muss mindestens einen Großbuchstaben enthalten.')) + form(ctx.url, lang);
+         return error(t('pwchange_need_upper', lang)) + form(ctx.url, lang);
       }
       if (!/[0-9]/.test(newPw)) {
-         return error(t('pwchange_need_digit', lang, 'Das Passwort muss mindestens eine Ziffer enthalten.')) + form(ctx.url, lang);
+         return error(t('pwchange_need_digit', lang)) + form(ctx.url, lang);
       }
 
       const newHash = await hashPassword(newPw);
       await query("UPDATE is_users SET pw=$1, initpw='' WHERE pid=$2", [newHash, uid]);
-      await sessionMemorySet(sid, 'Message', 'Passwort geändert.');
+      await sessionMemorySet(sid, 'Message', t('pwchange_done', lang));
       ctx.redirect = `/coop/public/${ctx.lang}/pages/site/myportal.html`;
       return '';
    }
@@ -64,10 +64,10 @@ function form(url, lang = 'de') {
    return `<form method="post" action="${esc(url)}" accept-charset="UTF-8">
 <input type="hidden" name="action" value="save">
 <table class="formtable">
-<tr><td>${t('pwchange_label_old', lang, 'Altes Passwort')}</td><td><input type="password" name="pw_old" size="30" data-mandatory="1"></td></tr>
-<tr><td>${t('pwchange_label_new', lang, 'Neues Passwort')}</td><td><input type="password" name="pw_new" size="30" data-mandatory="1"></td></tr>
-<tr><td>${t('pwchange_label_new2', lang, 'Neues Passwort (Wiederholung)')}</td><td><input type="password" name="pw_new2" size="30" data-mandatory="1"></td></tr>
-<tr><td></td><td><input type="submit" value="${esc(t('pwchange_but_change', lang, 'Passwort ändern'))}"></td></tr>
+<tr><td>${t('pwchange_label_old', lang)}</td><td><input type="password" name="pw_old" size="30" data-mandatory="1"></td></tr>
+<tr><td>${t('pwchange_label_new', lang)}</td><td><input type="password" name="pw_new" size="30" data-mandatory="1"></td></tr>
+<tr><td>${t('pwchange_label_new2', lang)}</td><td><input type="password" name="pw_new2" size="30" data-mandatory="1"></td></tr>
+<tr><td></td><td><input type="submit" value="${esc(t('pwchange_but_change', lang))}"></td></tr>
 </table>
 </form>`;
 }

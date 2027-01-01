@@ -23,7 +23,7 @@ export default async function SidekicksList(ctx, argsStr) {
        ORDER BY s.language, s.position, s.id`);
 
    let out = `<div style="margin-bottom:0.75em;">
-  <a href="./edit.html?action=new"><button class="action_button">+ Neuer Sidekick</button></a>
+  <a href="./edit.html?action=new"><button class="action_button">+ ${t('sidekick_new', lang)}</button></a>
   <span style="margin-left:1em;color:#666;">${rows.length} ${t('ui_entries', lang)}</span>
 </div>\n`;
 

@@ -8,7 +8,7 @@ import path from 'path';
 import { parseArgs } from '../lib/parseArgs.js';
 import { esc, icon } from '../lib/formHelper.js';
 import { config }    from '../lib/config.js';
-import { t }         from '../lib/texts.js';
+import { t, tf } from '../lib/texts.js';
 
 const TEXT_EXTS = new Set(['html','htm','css','js','json','txt','xml','md','svg','ini','conf']);
 
@@ -30,7 +30,7 @@ function fmtSize(bytes) {
 
 export default async function PageTemplateEdit(ctx, argsStr) {
    if (!ctx.session?.privileges?.includes('admin_page_templates'))
-      return `<div class="error">${t('ui_access_denied', ctx.lang ?? 'de', 'Zugriff verweigert.')}</div>`;
+      return `<div class="error">${t('ui_access_denied', ctx.lang ?? 'de')}</div>`;
 
    const opts     = parseArgs(argsStr, ctx.params);
    const lang     = ctx.lang ?? 'de';
@@ -46,12 +46,12 @@ export default async function PageTemplateEdit(ctx, argsStr) {
 
    // Validate: no path traversal
    if (!/^[\w.\-]+(\/[\w.\-]+)*$/.test(relFile))
-      return `<div class="error">Ungültiger Dateipfad.</div>`;
+      return `<div class="error">${t('tpledit_bad_path', lang)}</div>`;
 
    const skinRoot = path.join(config.workbase, lang, skinName);
    const filePath = path.resolve(path.join(skinRoot, relFile));
    if (!filePath.startsWith(path.resolve(skinRoot) + path.sep))
-      return `<div class="error">Ungültiger Dateipfad.</div>`;
+      return `<div class="error">${t('tpledit_bad_path', lang)}</div>`;
 
    const urlBase = (ctx.url ?? '').split('?')[0];
    const pageUrl = `${urlBase}?skin=${encodeURIComponent(skinName)}${backto ? `&backto=${encodeURIComponent(backto)}` : ''}`;
@@ -60,12 +60,12 @@ export default async function PageTemplateEdit(ctx, argsStr) {
    // POST: save text file
    if (ctx.params?.editorInput !== undefined) {
       if (!isText(filePath))
-         return `<div class="error">Nicht bearbeitbar.</div>`;
+         return `<div class="error">${t('tpledit_not_editable', lang)}</div>`;
       try {
          await writeFile(filePath, String(ctx.params.editorInput ?? ''), 'utf8');
          await chmod(filePath, 0o664);
       } catch (e) {
-         return `<div class="error">Fehler beim Speichern: ${esc(String(e.message))}</div>`;
+         return `<div class="error">${t('tpledit_save_error', lang)}: ${esc(String(e.message))}</div>`;
       }
       ctx.redirect = `${selfUrl}&saved=1`;
       return '';
@@ -136,7 +136,7 @@ export default async function PageTemplateEdit(ctx, argsStr) {
          filesHtml += `  <td class="docfiles_date">${esc(mt)}</td>\n`;
          filesHtml += `  <td class="docfiles_actions">`
                     + `<button type="button" class="btn btn-sm btn-danger"`
-                    + ` onclick="if(confirm(${JSON.stringify(fname + ' löschen?')}))postAction('${esc(delUrl)}')">`
+                    + ` onclick="if(confirm(${JSON.stringify(tf('pdftpl_confirm_delete', lang, { name: fname }))}))postAction('${esc(delUrl)}')">`
                     + `${icon('trash-2')}</button></td>\n`;
          filesHtml += `</tr>\n`;
       }
@@ -147,7 +147,7 @@ export default async function PageTemplateEdit(ctx, argsStr) {
       filesHtml += `<div class="docfiles_uploadtoggle">`
                 + `<button type="button" class="btn btn-sm"`
                 + ` onclick="var f=document.getElementById('${togId}');f.style.display=f.style.display==='none'?'block':'none';">`
-                + `+ Datei hochladen</button></div>\n`
+                + `+ ${t('wmf_upload', lang)}</button></div>\n`
                 + `<div id="${togId}" class="docfiles_uploadform" style="display:none">\n`
                 + `  <form enctype="multipart/form-data" accept-charset="UTF-8" method="post" action="/node/files/upload">\n`
                 + `    <input type="hidden" name="lang"   value="${esc(lang)}">\n`
@@ -155,30 +155,30 @@ export default async function PageTemplateEdit(ctx, argsStr) {
                 + `    <input type="hidden" name="subdir" value="${esc(subdir)}">\n`
                 + `    <input type="hidden" name="back"   value="${esc(pageUrl)}">\n`
                 + `    <input type="file" name="the_file" multiple>\n`
-                + `    <input type="submit" value="Hochladen">\n`
+                + `    <input type="submit" value="${esc(t('but_upload', lang))}">\n`
                 + `  </form>\n`
                 + `</div>\n`;
    }
 
    // --- Editor area ---
    const backLink = backto
-      ? ` &nbsp;<a href="${esc(backto)}" class="btn btn-sm">← ${t('ui_back', lang, 'Zurück')}</a>` : '';
+      ? ` &nbsp;<a href="${esc(backto)}" class="btn btn-sm">← ${t('ui_back', lang)}</a>` : '';
    const savedMsg = ctx.params?.saved === '1'
-      ? ` <span class="ps-ok-msg">Gespeichert.</span>` : '';
+      ? ` <span class="ps-ok-msg">${t('tpledit_saved', lang)}</span>` : '';
 
    let editorHtml = '';
    if (canEdit) {
       editorHtml = `<form action="${esc(selfUrl)}" method="post" accept-charset="UTF-8">\n`
                  + `  <label for="editor">${esc(skinName)}/${esc(relFile)}</label>\n`
-                 + `  <input id="submitbutton" type="submit" value="Speichern" disabled>\n`
+                 + `  <input id="submitbutton" type="submit" value="${esc(t('ui_save', lang))}" disabled>\n`
                  + `  ${backLink}${savedMsg}\n`
                  + `  <textarea id="editorInput" name="editorInput" style="display:none">${esc(fileContent)}</textarea>\n`
                  + `  <div id="editor"></div>\n`
                  + `</form>\n`;
    } else {
       const msg = fileContent === null
-         ? `Datei nicht gefunden: <code>${esc(relFile)}</code>`
-         : `Binärdatei — kein Texteditor verfügbar.`;
+         ? `${t('pdftpl_not_found', lang)}: <code>${esc(relFile)}</code>`
+         : t('pagetpl_binary', lang);
       editorHtml = `<div style="padding:1em;color:#888;">${msg}${backLink}</div>\n`;
    }
 

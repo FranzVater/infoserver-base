@@ -13,6 +13,7 @@ import { randomBytes }     from 'node:crypto';
 import { config }          from '../lib/config.js';
 import { sessionMemorySet } from '../lib/session.js';
 import { taskGroups, isTaskAdmin, groupsParam, restrictGroups } from '../lib/taskGroups.js';
+import { t, tf }               from '../lib/texts.js';
 
 function escA(s) {
    return String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;');
@@ -38,6 +39,7 @@ function fmtDateTime(d) {
 
 export default async function TaskForm(ctx, argsStr) {
    const urlP   = ctx.params ?? {};
+   const lang   = ctx.lang ?? 'de';
    const opts   = parseArgs(argsStr, urlP);
    const action = urlP.action ?? 'newTask';
    const id     = urlP.id     ?? '';
@@ -48,7 +50,7 @@ export default async function TaskForm(ctx, argsStr) {
    const self   = './' + (ctx.docfile || 'edit.html');
 
    if (!(perms & 4)) {
-      return `<div class="error">Keine Berechtigung zum Anlegen/Bearbeiten von Aufgaben.</div>`;
+      return `<div class="error">${t('taskform_no_permission', lang)}</div>`;
    }
 
    // Gruppen, deren Aufgaben der Benutzer verwalten und die er zuordnen kann
@@ -58,7 +60,7 @@ export default async function TaskForm(ctx, argsStr) {
    const allowed = new Set(groups.map(g => g.gid));
    const isAdmin = isTaskAdmin(ctx.session) && !sel.length;
    if (!groups.length) {
-      return `<div class="error">Keine Gruppe, der eine Aufgabe zugeordnet werden kann.</div>`;
+      return `<div class="error">${t('taskform_no_group', lang)}</div>`;
    }
    const loadTask = async taskId => {
       const row = await queryOne(`SELECT * FROM is_tasks WHERE id = $1 AND docdir = $2`, [taskId, docdir])
@@ -76,7 +78,7 @@ export default async function TaskForm(ctx, argsStr) {
 <input type="hidden" name="groups" value="${escA(sel.join(','))}">
 <input type="hidden" name="action" value="deleteConfirmedTask">
 </form>
-<script>if(confirm('Aufgabe wirklich löschen? Alle Eintragungen gehen verloren.'))document.getElementById('delForm').submit();
+<script>if(confirm('${t('taskform_confirm_delete', lang)}'))document.getElementById('delForm').submit();
 else history.back();</script>`;
       return out;
    }
@@ -96,7 +98,7 @@ else history.back();</script>`;
    if ((action === 'editTask' || action === 'saveTask') && id) {
       const row = await loadTask(id);
       if (row) { task = row; isEdit = true; }
-      else return `<div class="error">Aufgabe nicht gefunden.</div>`;
+      else return `<div class="error">${t('taskform_not_found', lang)}</div>`;
    }
 
    // ── duplicateTask ─────────────────────────────────────────────────────────
@@ -107,15 +109,15 @@ else history.back();</script>`;
       if (src) {
          task = { ...src };
          delete task.id;
-         task.title        = `${src.title} (Kopie)`;
+         task.title        = `${src.title} (${t('taskform_copy', lang)})`;
          task.signal_token = null;
          task.signal_active = null;
          task.signal_value  = null;
          task.signal_updated_at = null;
          isEdit = false;
-         out += `<div class="info">Kopie von „${esc(src.title)}“ — bitte prüfen und speichern.</div>\n`;
+         out += `<div class="info">${esc(tf('taskform_copy_of', lang, { title: src.title }))}</div>\n`;
       } else {
-         out += `<div class="error">Aufgabe zum Duplizieren nicht gefunden.</div>\n`;
+         out += `<div class="error">${t('taskform_dup_not_found', lang)}</div>\n`;
       }
    }
 
@@ -131,7 +133,7 @@ else history.back();</script>`;
       };
 
       if (!allowed.has(db.ugid)) {
-         out += `<div class="error">Bitte eine Gruppe auswählen.</div>`;
+         out += `<div class="error">${t('taskform_select_group', lang)}</div>`;
          task = { ...task, ...db };
       } else try {
          if (isEdit) {
@@ -150,7 +152,7 @@ else history.back();</script>`;
                   [id]
                );
             }
-            if (ctx.sid) sessionMemorySet(ctx.sid, 'Message', 'Gespeichert.');
+            if (ctx.sid) sessionMemorySet(ctx.sid, 'Message', t('tpledit_saved', lang));
             ctx.redirect = backto;
             return '';
          } else {
@@ -161,7 +163,7 @@ else history.back();</script>`;
             vals.push(docdir, token);
             const nums = cols.map((_, i) => `$${i + 1}`);
             await query(`INSERT INTO is_tasks (${cols.join(',')}) VALUES (${nums.join(',')})`, vals);
-            if (ctx.sid) sessionMemorySet(ctx.sid, 'Message', 'Angelegt.');
+            if (ctx.sid) sessionMemorySet(ctx.sid, 'Message', t('taskform_created', lang));
             ctx.redirect = backto;
             return '';
          }
@@ -183,40 +185,40 @@ else history.back();</script>`;
    const orphan = isAdmin && isEdit && curGroup && !allowed.has(curGroup);
    if (!orphan && !allowed.has(curGroup)) curGroup = '';
    const groupOpts = orphan ? [...groups, { gid: curGroup, label: curGroup }] : groups;
-   out += frow('Gruppe *', `<select name="ugid" style="width:100%;">`
-      + (curGroup ? '' : `<option value="">– bitte wählen –</option>`)
+   out += frow(`${t('ui_col_group', lang)} *`, `<select name="ugid" style="width:100%;">`
+      + (curGroup ? '' : `<option value="">${t('ui_select_empty', lang)}</option>`)
       + groupOpts.map(g => `<option value="${escA(g.gid)}"${g.gid === curGroup ? ' selected' : ''}>${esc(g.label)}</option>`).join('')
-      + `</select> <span style="color:#666;font-size:0.85em;">nur Mitglieder dieser Gruppe sehen die Aufgabe und können sich eintragen</span>`);
-   out += frow('Titel *',       inp('title', task.title));
-   out += frow('Beschreibung',  textarea('description', task.description, 3));
-   out += frow('Datum',         inp('due_date', fmtDate(task.due_date), 'date') + ' <span style="color:#666;font-size:0.85em;">leer = laufende Aufgabe ohne festes Datum</span>');
+      + `</select> <span style="color:#666;font-size:0.85em;">${t('taskform_group_hint', lang)}</span>`);
+   out += frow(`${t('ui_col_title', lang)} *`, inp('title', task.title));
+   out += frow(t('ui_col_descr', lang), textarea('description', task.description, 3));
+   out += frow(t('task_col_date', lang), inp('due_date', fmtDate(task.due_date), 'date') + ` <span style="color:#666;font-size:0.85em;">${t('taskform_date_hint', lang)}</span>`);
 
    const hasSignal = !!task.signal_token;
-   out += frow('Externes Signal', `<label><input type="checkbox" name="enable_signal" value="true"${hasSignal ? ' checked' : ''}> Aufgabe wird von einem externen Programm/Sensor als "fällig" gemeldet</label>`);
+   out += frow(t('taskform_signal', lang), `<label><input type="checkbox" name="enable_signal" value="true"${hasSignal ? ' checked' : ''}> ${t('taskform_signal_label', lang)}</label>`);
 
    if (hasSignal) {
       const signalUrl = `https://${config.thisDomain}/node/api/tasks/${task.signal_token}/signal`;
       const curlCmd    = `curl -X POST '${signalUrl}' -H 'Content-Type: application/json' -d '{"active": true, "value": "34% Feuchte"}'`;
       const stateText  = task.signal_updated_at
-         ? `Letztes Signal: ${esc(fmtDateTime(task.signal_updated_at))} — ${task.signal_active ? 'fällig' : 'nicht fällig'}${task.signal_value ? ` (${esc(task.signal_value)})` : ''}`
-         : 'Noch kein Signal empfangen.';
+         ? `${esc(tf('task_signal_last', lang, { time: fmtDateTime(task.signal_updated_at) }))} — ${task.signal_active ? t('task_due', lang) : t('task_not_due', lang)}${task.signal_value ? ` (${esc(task.signal_value)})` : ''}`
+         : `${t('task_signal_never', lang)}.`;
       out += `<tr><td></td><td style="padding:0.25em 0.5em;">
 <div class="info">
    <p>${stateText}</p>
-   <p>API-Aufruf für das externe Programm (kein Login nötig, Token identifiziert die Aufgabe):</p>
+   <p>${t('taskform_api_call', lang)}</p>
    <div class="code" style="overflow-x:auto;">${esc(curlCmd)}</div>
-   <p style="font-size:0.85em;color:#666;">"active" = ob die Aufgabe gerade ansteht, "value" optional als Klartext-Zusatzinfo. Bleibt 48h kein neues Signal aus, zeigt die Liste "kein aktuelles Signal" statt eines veralteten Zustands.</p>
+   <p style="font-size:0.85em;color:#666;">${t('taskform_api_hint', lang)}</p>
 </div>
 </td></tr>\n`;
    }
 
    out += `<tr><td colspan="2" style="padding:0.75em 0.5em;">
-  <button type="submit" class="action_button">Speichern</button>
+  <button type="submit" class="action_button">${t('ui_save', lang)}</button>
   &nbsp;
-  <a href="${escA(backto)}"><button type="button" class="btn">Abbrechen</button></a>`;
+  <a href="${escA(backto)}"><button type="button" class="btn">${t('ui_cancel', lang)}</button></a>`;
    if (isEdit)
-      out += ` &nbsp; <a href="${escA(self)}?action=duplicateTask&id=${escA(String(task.id))}${escA(groupsQ)}&backto=${escA(backto)}" onclick="${postOnClick()}" title="Aufgabe duplizieren">&#x29C9; Duplizieren</a>`
-           + ` &nbsp; <a href="${escA(self)}?action=deleteTask&id=${escA(String(task.id))}${escA(groupsQ)}&backto=${escA(backto)}" style="color:#c33;margin-left:2em;">Aufgabe löschen</a>`;
+      out += ` &nbsp; <a href="${escA(self)}?action=duplicateTask&id=${escA(String(task.id))}${escA(groupsQ)}&backto=${escA(backto)}" onclick="${postOnClick()}" title="${escA(t('taskform_duplicate_title', lang))}">&#x29C9; ${t('taskform_duplicate', lang)}</a>`
+           + ` &nbsp; <a href="${escA(self)}?action=deleteTask&id=${escA(String(task.id))}${escA(groupsQ)}&backto=${escA(backto)}" style="color:#c33;margin-left:2em;">${t('taskform_delete', lang)}</a>`;
    out += `\n</td></tr>\n</table>\n</form>\n`;
 
    return out;

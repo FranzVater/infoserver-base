@@ -8,6 +8,7 @@ import { parseArgs }  from '../lib/parseArgs.js';
 import { query, queryOne } from '../lib/db.js';
 import { esc }        from '../lib/formHelper.js';
 import { randomUUID } from 'node:crypto';
+import { t }               from '../lib/texts.js';
 
 const DB_COLS = [
    'uuid','oukind','name','name2','nickname','descr',
@@ -31,6 +32,7 @@ async function uniqueSymbol(text) {
 
 export default async function StammdatenLieferant(ctx, argsStr) {
    const urlP   = ctx.params ?? {};
+   const lang   = ctx.lang ?? 'de';
    const opts   = { oukind: '' };
    Object.assign(opts, parseArgs(argsStr, urlP));
    // view/edit come from the URL; create/update only from a POSTed form
@@ -69,21 +71,21 @@ export default async function StammdatenLieferant(ctx, argsStr) {
       fd.nickname ||= fd.name;
 
       if (!fd.name) {
-         msg = '<div class="error">Name ist ein Pflichtfeld.</div>';
+         msg = `<div class="error">${t('ou_name_required', lang)}</div>`;
       } else if (action === 'create') {
          const exists = await queryOne(
             `SELECT ouid FROM is_ou WHERE name=$1 OR nickname=$2`,
             [fd.name, fd.nickname]
          );
          if (exists) {
-            msg = '<div class="error">Ein Eintrag mit diesem Namen oder Kürzel existiert bereits.</div>';
+            msg = `<div class="error">${t('ou_exists', lang)}</div>`;
          } else {
             await query(
                `INSERT INTO is_ou (${DB_COLS.join(',')},symbol)
                 VALUES (${DB_COLS.map((_,i) => `$${i+1}`).join(',')},$${DB_COLS.length + 1})`,
                [...DB_COLS.map(c => fd[c] ?? null), await uniqueSymbol(fd.nickname)]
             );
-            msg  = '<div class="success">Eintrag angelegt.</div>';
+            msg  = `<div class="success">${t('ui_created', lang)}</div>`;
             fd   = { uuid: randomUUID(), oukind: opts.oukind };
             isNew = true;
          }
@@ -94,7 +96,7 @@ export default async function StammdatenLieferant(ctx, argsStr) {
               WHERE uuid=$${DB_COLS.length}`,
             [...DB_COLS.filter(c => c !== 'uuid').map(c => fd[c] ?? null), fd.uuid]
          );
-         msg  = '<div class="success">Änderungen gespeichert.</div>';
+         msg  = `<div class="success">${t('ou_saved', lang)}</div>`;
          fd.ouid = ouid;
          isNew = false;
       }
@@ -103,13 +105,14 @@ export default async function StammdatenLieferant(ctx, argsStr) {
    }
 
    if (action === 'view') {
-      if (isNew) return '<div class="error">Eintrag nicht gefunden.</div>';
-      return renderView(fd, countries, parents, canEdit, ctx.url ?? '');
+      if (isNew) return `<div class="error">${t('ou_not_found', lang)}</div>`;
+      return renderView(fd, countries, parents, canEdit, ctx.url ?? '', lang);
    }
-   return msg + renderForm(fd, isNew, oukinds, countries, parents, canEdit, ctx.url ?? '');
+   return msg + renderForm(fd, isNew, oukinds, countries, parents, canEdit, ctx.url ?? '', lang);
 }
 
-function renderForm(fd, isNew, oukinds, countries, parents, canEdit, url) {
+function renderForm(fd, isNew, oukinds, countries, parents, canEdit, url, lang) {
+   const L = f => t(`ou_f_${f}`, lang);
    const nextAction = isNew ? 'create' : 'update';
    const v   = k  => esc(String(fd[k] ?? ''));
    const dis = canEdit ? '' : ' disabled';
@@ -138,49 +141,47 @@ function renderForm(fd, isNew, oukinds, countries, parents, canEdit, url) {
 <input type="hidden" name="ouid"   value="${esc(String(fd.ouid ?? ''))}">
 <input type="hidden" name="action" value="${nextAction}">
 <table border="0" cellspacing="4" cellpadding="0">
-${sel('Art',            'oukind',    oukinds,  '-- bitte wählen --')}
-${row('Name *',         'name')}
-${row('Name 2',         'name2')}
-${row('Kürzel',         'nickname')}
-${ta( 'Notizen',        'descr')}
-${row('Straße',         'street')}
-${row('PLZ',            'zipcode')}
-${row('Stadt',          'city')}
-${sel('Land',           'country',   countries,'-- bitte wählen --')}
-${row('Postfach',       'postbox')}
-${row('Kontaktperson',  'contact')}
-${row('Telefon 1',      'phone1')}
-${row('Mobiltelefon 1', 'mobile1')}
-${row('Fax',            'fax1')}
-${row('eMail 1',        'email1')}
-${row('Internet',       'www')}
-${row('Telefon 2',      'phone2')}
-${row('Mobiltelefon 2', 'mobile2')}
-${row('eMail 2',        'email2')}
-${sel('Teil von',       'parentunit',
-      parents.map(p => ({ id: p.id, label: p.label })), '-- kein Teil --')}
-${row('Bank',           'bank')}
-${row('IBAN',           'iban')}
-${row('BIC',            'bic')}
-${row('UStID',          'ustid')}
-${row('Steuernr.',      'steuernr')}
+${sel(L('oukind'),            'oukind',    oukinds,  t('ui_select_empty', lang))}
+${row(L('name') + ' *',         'name')}
+${row(L('name2'),         'name2')}
+${row(L('nickname'),         'nickname')}
+${ta(L('descr'),        'descr')}
+${row(L('street'),         'street')}
+${row(L('zipcode'),            'zipcode')}
+${row(L('city'),          'city')}
+${sel(L('country'),           'country',   countries, t('ui_select_empty', lang))}
+${row(L('postbox'),       'postbox')}
+${row(L('contact'),  'contact')}
+${row(L('phone1'),      'phone1')}
+${row(L('mobile1'), 'mobile1')}
+${row(L('fax1'),            'fax1')}
+${row(L('email1'),        'email1')}
+${row(L('www'),       'www')}
+${row(L('phone2'),      'phone2')}
+${row(L('mobile2'), 'mobile2')}
+${row(L('email2'),        'email2')}
+${sel(L('parentunit'),       'parentunit',
+      parents.map(p => ({ id: p.id, label: p.label })), t('ou_no_parent', lang))}
+${row(L('bank'),           'bank')}
+${row(L('iban'),           'iban')}
+${row(L('bic'),            'bic')}
+${row(L('ustid'),          'ustid')}
+${row(L('steuernr'),      'steuernr')}
 <tr><td></td><td>
-  ${canEdit ? '<button type="submit" class="action_button">Eingaben speichern</button>' : ''}
+  ${canEdit ? `<button type="submit" class="action_button">${t('ou_save', lang)}</button>` : ''}
 </td></tr>
 </table></form>`;
 }
 
+// Felder der Detailansicht (Beschriftung: is_texts ou_f_<feld>)
 const VIEW_FIELDS = [
-   ['Art', 'oukind'], ['Name', 'name'], ['Name 2', 'name2'], ['Kürzel', 'nickname'], ['Notizen', 'descr'],
-   ['Straße', 'street'], ['PLZ', 'zipcode'], ['Stadt', 'city'], ['Land', 'country'], ['Postfach', 'postbox'],
-   ['Kontaktperson', 'contact'], ['Telefon 1', 'phone1'], ['Mobiltelefon 1', 'mobile1'], ['Fax', 'fax1'],
-   ['eMail 1', 'email1'], ['Internet', 'www'], ['Telefon 2', 'phone2'], ['Mobiltelefon 2', 'mobile2'],
-   ['eMail 2', 'email2'], ['Teil von', 'parentunit'], ['Bank', 'bank'], ['IBAN', 'iban'], ['BIC', 'bic'],
-   ['UStID', 'ustid'], ['Steuernr.', 'steuernr'],
+   'oukind', 'name', 'name2', 'nickname', 'descr', 'street', 'zipcode', 'city', 'country', 'postbox', 'contact', 'phone1',
+   'mobile1', 'fax1', 'email1', 'www', 'phone2', 'mobile2', 'email2', 'parentunit', 'bank', 'iban', 'bic', 'ustid', 'steuernr',
 ];
 
 // read-only detail view; empty fields are left out, mail and web addresses are links
-function renderView(fd, countries, parents, canEdit, url) {
+function renderView(fd, countries, parents, canEdit, url, lang) {
+   const L = f => t(`ou_f_${f}`, lang);
    const label = (list, id) => list.find(r => String(r.id) === String(id))?.label ?? id;
    const cell  = (field, val) => {
       const s = String(val);
@@ -193,7 +194,8 @@ function renderView(fd, countries, parents, canEdit, url) {
       return esc(s);
    };
    let out = '<table class="table_fine">\n';
-   for (const [lbl, field] of VIEW_FIELDS) {
+   for (const field of VIEW_FIELDS) {
+      const lbl = L(field);
       let val = fd[field];
       if (val == null || val === '') continue;
       if (field === 'country')    val = label(countries, val);
@@ -203,7 +205,7 @@ function renderView(fd, countries, parents, canEdit, url) {
    out += '</table>\n';
    if (canEdit) {
       const base = url.split('?')[0];
-      out += `<p><a class="action_button" href="${esc(`${base}?uuid=${encodeURIComponent(fd.uuid ?? '')}&action=edit`)}">bearbeiten</a></p>\n`;
+      out += `<p><a class="action_button" href="${esc(`${base}?uuid=${encodeURIComponent(fd.uuid ?? '')}&action=edit`)}">${t('ui_edit_link', lang)}</a></p>\n`;
    }
    return out;
 }

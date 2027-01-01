@@ -8,14 +8,8 @@ import { query }      from '../lib/db.js';
 import { esc }        from '../lib/formHelper.js';
 import { t }          from '../lib/texts.js';
 
-const REFTYPE_LABEL = {
-   usergroup: 'Gruppe',
-   beleg:     'Beleg',
-   ou:        'Org.-Einheit',
-   person:    'Person',
-   user:      'Benutzer',
-   page:      'Seite',
-};
+// Beschriftung der Referenztypen: is_texts journal_ref_<typ>; unbekannte Typen zeigen den Typ selbst
+const refLabel = (type, lang) => t(`journal_ref_${type}`, lang, '') || type;
 
 export default async function Journal(ctx, argsStr) {
    const urlP = ctx.params ?? {};
@@ -77,44 +71,44 @@ export default async function Journal(ctx, argsStr) {
    let out = `<form method="get" action="${esc(pageUrl)}" class="form_filter">\n`
            + `<table class="table_fine" style="margin-bottom:8px">\n`
            + `<tr>\n`
-           + `  <td><label>${t('journal_label_type', lang, 'Typ')}</label></td>\n`
+           + `  <td><label>${t('journal_label_type', lang)}</label></td>\n`
            + `  <td><select name="jf_reftype">\n`
-           + `    <option value="">${t('journal_all', lang, '-- alle --')}</option>\n`;
+           + `    <option value="">${t('journal_all', lang)}</option>\n`;
    for (const r of reftypeRows) {
       const sel = r.reftype === filterReftype ? ' selected' : '';
-      const lbl = REFTYPE_LABEL[r.reftype] ?? r.reftype;
+      const lbl = refLabel(r.reftype, lang);
       out += `    <option value="${esc(r.reftype)}"${sel}>${esc(lbl)}</option>\n`;
    }
    out += `  </select></td>\n`
-        + `  <td><label>${t('journal_label_ref', lang, 'Referenz')}</label></td>\n`
+        + `  <td><label>${t('journal_label_ref', lang)}</label></td>\n`
         + `  <td><input type="text" name="jf_reference" value="${esc(filterReference)}" size="20"></td>\n`
-        + `  <td><label>${t('journal_label_person', lang, 'Person')}</label></td>\n`
+        + `  <td><label>${t('journal_label_person', lang)}</label></td>\n`
         + `  <td><input type="text" name="jf_user" value="${esc(filterUser)}" size="15"></td>\n`
-        + `  <td><label>${t('journal_label_days', lang, 'Tage')}</label></td>\n`
+        + `  <td><label>${t('journal_label_days', lang)}</label></td>\n`
         + `  <td><input type="number" name="jf_days" value="${esc(filterDays)}" size="4" min="1" max="3650"></td>\n`
-        + `  <td><label>${t('journal_label_max', lang, 'Max.')}</label></td>\n`
+        + `  <td><label>${t('journal_label_max', lang)}</label></td>\n`
         + `  <td><input type="number" name="jf_limit" value="${limit}" size="5" min="1" max="1000"></td>\n`
         + `  <td><select name="jf_order">\n`
-        + `    <option value="DESC"${order === 'DESC' ? ' selected' : ''}>${t('journal_newest_first', lang, 'neueste zuerst')}</option>\n`
-        + `    <option value="ASC"${order === 'ASC'  ? ' selected' : ''}>${t('journal_oldest_first', lang, 'älteste zuerst')}</option>\n`
+        + `    <option value="DESC"${order === 'DESC' ? ' selected' : ''}>${t('journal_newest_first', lang)}</option>\n`
+        + `    <option value="ASC"${order === 'ASC'  ? ' selected' : ''}>${t('journal_oldest_first', lang)}</option>\n`
         + `  </select></td>\n`
-        + `  <td><input type="submit" value="${esc(t('journal_filter', lang, 'Filter'))}"></td>\n`
+        + `  <td><input type="submit" value="${esc(t('journal_filter', lang))}"></td>\n`
         + `</tr>\n</table>\n</form>\n`;
 
    // Ergebnistabelle
-   out += `<p>${rows.length} ${t('journal_entries', lang, 'Einträge')}</p>\n`
+   out += `<p>${rows.length} ${t('journal_entries', lang)}</p>\n`
         + `<table class="table_fine">\n`
-        + `<tr><th>${t('journal_col_date', lang, 'Datum')}</th><th>${t('journal_col_type', lang, 'Typ')}</th>`
-        + `<th>${t('journal_col_event', lang, 'Ereignis')}</th><th>${t('journal_col_ref', lang, 'Referenz')}</th>`
-        + `<th>${t('journal_col_person', lang, 'Person')}</th><th>${t('journal_col_sender', lang, 'Sender')}</th>`
-        + `<th>${t('journal_col_msg', lang, 'Meldung')}</th><th>${t('journal_col_changes', lang, 'Änderungen')}</th><th>✓</th></tr>\n`;
+        + `<tr><th>${t('journal_col_date', lang)}</th><th>${t('journal_col_type', lang)}</th>`
+        + `<th>${t('journal_col_event', lang)}</th><th>${t('journal_col_ref', lang)}</th>`
+        + `<th>${t('journal_col_person', lang)}</th><th>${t('journal_col_sender', lang)}</th>`
+        + `<th>${t('journal_col_msg', lang)}</th><th>${t('journal_col_changes', lang)}</th><th>✓</th></tr>\n`;
 
    for (const r of rows) {
       const dt      = new Date(r.event_at);
       const dateStr = `${String(dt.getDate()).padStart(2,'0')}.${String(dt.getMonth()+1).padStart(2,'0')}.${dt.getFullYear()} `
                     + `${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`;
       const person  = r.firstname ? `${esc(r.firstname)} ${esc(r.name)}` : `#${r.user_id ?? '?'}`;
-      const reftype = REFTYPE_LABEL[r.reftype] ?? esc(r.reftype ?? '');
+      const reftype = esc(refLabel(r.reftype ?? '', lang));
       const changes = r.changes
          ? `<pre style="margin:0;white-space:pre-wrap;font-size:0.8em">${esc(r.changes)}</pre>`
          : '';

@@ -13,13 +13,13 @@ export default async function DoctypesList(ctx, argsStr) {
       `SELECT doctype, doctypecmt, active FROM is_doctypes ORDER BY doctype`);
 
    let out = `<div style="margin-bottom:0.75em;">
-  <a href="./edit.html?action=new"><button class="action_button">+ Neuer Doctype</button></a>
+  <a href="./edit.html?action=new"><button class="action_button">+ ${t('doctype_new', lang)}</button></a>
   <span style="margin-left:1em;color:#666;">${rows.length} ${t('ui_entries', lang)}</span>
 </div>\n`;
 
    out += `<table class="table_fine" style="width:100%;">
 <tr>
-  <th>Doctype</th><th>Kommentar</th><th>${t('ui_col_active', lang)}</th><th></th>
+  <th>Doctype</th><th>${t('ui_col_comment', lang)}</th><th>${t('ui_col_active', lang)}</th><th></th>
 </tr>\n`;
 
    for (const r of rows) {

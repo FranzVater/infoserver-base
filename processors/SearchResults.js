@@ -65,14 +65,14 @@ export default async function SearchResults(ctx, argsStr) {
    }
 
    if (!rows.length)
-      return `<p style="color:#666;">${esc(t('search_no_results', lang, 'Keine Ergebnisse gefunden.'))}</p>`;
+      return `<p style="color:#666;">${esc(t('search_no_results', lang))}</p>`;
 
    const FILE_ICON = { pdf: '&#x1F4C4;', html: '&#x1F5CE;' };
    for (const ext of ['odt', 'ods', 'odp', 'odg', 'docx', 'xlsx', 'pptx', 'txt', 'md', 'csv']) FILE_ICON[ext] = '&#x1F4C4;';
    FILE_ICON.beleg = '&#x1F9FE;';
 
    let out = `<p style="color:#666;font-size:0.9em;margin-bottom:0.8em;">`
-           + `${rows.length} ${esc(t('search_results_count', lang, 'Treffer'))}</p>\n`;
+           + `${rows.length} ${esc(t('search_results_count', lang))}</p>\n`;
 
    for (const r of rows) {
       const icon    = FILE_ICON[r.file_type] ?? '';

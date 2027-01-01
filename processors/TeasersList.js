@@ -27,7 +27,7 @@ export default async function TeasersList(ctx, argsStr) {
        ORDER BY t.language, t.position, t.id`);
 
    let out = `<div style="margin-bottom:0.75em;">
-  <a href="./edit.html?action=new"><button class="action_button">+ Neuer Teaser</button></a>
+  <a href="./edit.html?action=new"><button class="action_button">+ ${t('teaser_new', lang)}</button></a>
   <span style="margin-left:1em;color:#666;">${rows.length} ${t('ui_entries', lang)}</span>
 </div>\n`;
 

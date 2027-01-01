@@ -5,6 +5,7 @@
  */
 import { parseArgs } from '../lib/parseArgs.js';
 import { query }     from '../lib/db.js';
+import { t }               from '../lib/texts.js';
 
 const COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
@@ -15,6 +16,7 @@ function esc(v) {
 
 export default async function TagsAdminTable(ctx, argsStr) {
    const urlParams = ctx.params ?? {};
+   const lang = ctx.lang ?? 'de';
    const opts = parseArgs(argsStr, urlParams);
 
    const params = [];
@@ -33,7 +35,7 @@ export default async function TagsAdminTable(ctx, argsStr) {
    const rows = await query(sql, params);
 
    if (rows.length === 0) {
-      return '<div class="info">Noch keine Tags vorhanden.</div>';
+      return `<div class="info">${t('tags_none', lang)}</div>`;
    }
 
    let out = '';
@@ -52,7 +54,7 @@ export default async function TagsAdminTable(ctx, argsStr) {
          }
          out += `<h4>${heading}</h4>\n`;
          out += '<table>\n';
-         out += '<tr><th>Tag-ID</th><th>Bezeichnung</th><th>Beschreibung</th><th>Sort</th>';
+         out += `<tr><th>Tag-ID</th><th>${t('pf_sh_col_label', lang)}</th><th>${t('ui_col_descr', lang)}</th><th>Sort</th>`;
          if (opts.editlink) out += '<th></th>';
          out += '</tr>\n';
          tableOpen = true;
@@ -64,7 +66,7 @@ export default async function TagsAdminTable(ctx, argsStr) {
       out += `<td>${esc(row.descr)}</td>`;
       out += `<td>${esc(row.sortkey)}</td>`;
       if (opts.editlink) {
-         out += `<td><a href="${esc(opts.editlink)}?tag_id=${esc(row.tag_id)}">Bearbeiten</a></td>`;
+         out += `<td><a href="${esc(opts.editlink)}?tag_id=${esc(row.tag_id)}">${t('table_edit', lang)}</a></td>`;
       }
       out += '</tr>\n';
    }

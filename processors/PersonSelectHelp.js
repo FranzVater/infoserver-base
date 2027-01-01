@@ -1,9 +1,10 @@
-/**
+
+import { t }               from '../lib/texts.js';/**
  * @desc  Renders the static filter-logic help block for PersonSelect's query builder, meant for the page sidebar.
  * @args  –
  * @example  #[PersonSelectHelp>ps_help]#
  */
-export default async function PersonSelectHelp() {
+export default async function PersonSelectHelp(ctx) {
    return `<style>
 .ps-help-box h3 {
   margin: 0 0 8px 0;
@@ -59,32 +60,6 @@ export default async function PersonSelectHelp() {
 }
 </style>
 
-<div class="sidenote ps-help-box">
-  <h3>Filter-Logik</h3>
-  <p>Die Verknüpfung auf der linken Seite einer Zeile beschreibt, wie diese Zeile angehängt wird:</p>
-  <table class="ps-help-ops">
-    <tr><th>UND</th><td>beide müssen zutreffen</td></tr>
-    <tr><th>ODER</th><td>mindestens eine</td></tr>
-    <tr><th>NICHT</th><td>nächste darf <em>nicht</em> zutreffen</td></tr>
-  </table>
-  <p><strong>ODER</strong> trennt die Kette in Gruppen. Jede Gruppe wird alternativ verknüpft:</p>
-  <div class="ps-help-example">
-    <div class="ps-ex-line">Z1 UND Z2 <span class="ps-op-or">ODER</span> Z3 UND Z4</div>
-    <div class="ps-help-arrow">&#8595;</div>
-    <div class="ps-ex-line">
-      <span class="ps-group-bracket">Z1 und Z2</span>
-      &nbsp;<span class="ps-op-or">oder</span>&nbsp;
-      <span class="ps-group-bracket">Z3 und Z4</span>
-    </div>
-  </div>
-  <p><strong>NICHT</strong> schließt die nächste Bedingung aus der aktuellen Gruppe aus:</p>
-  <div class="ps-help-example">
-    <div class="ps-ex-line">Z1 UND Z2 <span class="ps-op-not">NICHT</span> Z3</div>
-    <div class="ps-help-arrow">&#8595;</div>
-    <div class="ps-ex-line">
-      <span class="ps-group-bracket">Z1 und Z2 und <span class="ps-op-not">nicht</span> Z3</span>
-    </div>
-  </div>
-</div>
+${t('psh_help', ctx?.lang ?? 'de')}
 `;
 }

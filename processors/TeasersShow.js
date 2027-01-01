@@ -8,6 +8,7 @@ import { query }            from '../lib/db.js';
 import { esc }              from '../lib/formHelper.js';
 import { sessionMemorySet,
          sessionMemoryGet } from '../lib/session.js';
+import { t }               from '../lib/texts.js';
 
 const MEM_KEY = 'teasers_hidden';
 
@@ -59,7 +60,7 @@ export default async function TeasersShow(ctx, argsStr) {
    // Toggle button — only shown when there are visible teasers
    const sep       = pageUrl.includes('?') ? '&' : '?';
    const toggleUrl = `${pageUrl}${sep}teasers_toggle=1`;
-   const btnLabel  = hidden ? 'Teasers anzeigen' : 'Teasers ausblenden';
+   const btnLabel  = hidden ? t('teaser_show', lang) : t('teaser_hide', lang);
    const toggleBtn = `<div class="teaser-toggle"><a href="${esc(toggleUrl)}" class="btn btn-ghost btn-sm">${btnLabel}</a></div>\n`;
 
    if (hidden) return toggleBtn;

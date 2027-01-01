@@ -6,20 +6,18 @@
 import { query, queryOne } from '../lib/db.js';
 import { parseArgs }       from '../lib/parseArgs.js';
 import ComlogLink          from './ComlogLink.js';
+import { t }               from '../lib/texts.js';
 
 const esc  = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const escA = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
 const TODO_LIST_BASE = '../portal.todolist/_wiki.html';
-const TODO_COLS = 'col1=text&colname1=Text&col2=responsible&colname2=Verantwortlich&col3=duedate&colname3=Zieldatum&col4=priority&colname4=Priorit%C3%A4t&col5=status&colname5=Status';
+const todoCols = lang => [['text', 'grpblock_todo_col_text'], ['responsible', 'todo_field_responsible'], ['duedate', 'todo_field_duedate'],
+                          ['priority', 'todo_col_priority'], ['status', 'todo_col_status']]
+   .map(([col, sym], i) => `col${i + 1}=${col}&colname${i + 1}=${encodeURIComponent(t(sym, lang))}`).join('&');
 
-const DEFAULTS = {
-   minutes: { headline: 'Protokolle',     newLabel: 'Neues Protokoll'       },
-   issues:  { headline: 'Fallverfolgung', newLabel: 'Neue Aktion oder Fall' },
-   todo:    { headline: 'ToDo',           newLabel: 'Neuer offener Punkt'   },
-   threads: { headline: 'Diskussionen',   newLabel: 'Neue Diskussion'       },
-   comlog:  { headline: 'Kommunikation',  newLabel: ''                      },
-};
+// Überschrift und Link-Text je Typ: is_texts grpblock_<typ>_headline / grpblock_<typ>_new
+const TYPES = new Set(['minutes', 'issues', 'todo', 'threads', 'comlog']);
 
 export default async function GroupBlock(ctx, argsStr) {
    const opts      = parseArgs(argsStr, ctx.params);
@@ -32,8 +30,8 @@ export default async function GroupBlock(ctx, argsStr) {
    if (isNaN(limit) || limit < 1) limit = 50;
    if (limit > 500) limit = 500;
 
-   const def = DEFAULTS[type];
-   if (!def) return '';
+   if (!TYPES.has(type)) return '';
+   const lang = ctx.lang ?? 'de';
 
    // Use the first (or only) group ID from the parameter
    const groupId = groupsRaw.split(',')[0].trim();
@@ -42,8 +40,8 @@ export default async function GroupBlock(ctx, argsStr) {
    const session = ctx.session;
    if (!session?.userid) return '';
 
-   const headline = opts.headline ?? def.headline;
-   const newLabel = opts.newlabel ?? def.newLabel;
+   const headline = opts.headline ?? t(`grpblock_${type}_headline`, lang);
+   const newLabel = opts.newlabel ?? (type === 'comlog' ? '' : t(`grpblock_${type}_new`, lang));
 
    const userGroups = session.groups ?? [];
    const isMember   = userGroups.includes(groupId) || userGroups.includes(Number(groupId));
@@ -119,7 +117,6 @@ export default async function GroupBlock(ctx, argsStr) {
 
    // ── threads ───────────────────────────────────────────────────────────────
    else if (type === 'threads') {
-      const lang = ctx.lang ?? 'de';
       const vals = [lang];
       const whereParts = [];
       if (kind   && kind   !== '*') { whereParts.push(`t.kind   = $${vals.length + 1}`); vals.push(kind); }
@@ -152,11 +149,11 @@ export default async function GroupBlock(ctx, argsStr) {
 
    // ── todo ──────────────────────────────────────────────────────────────────
    else if (type === 'todo') {
-      const qBase = `${TODO_LIST_BASE}?query=ToDo_NachGruppen&groups=${groupId}&${TODO_COLS}`;
+      const qBase = `${TODO_LIST_BASE}?query=ToDo_NachGruppen&groups=${groupId}&${todoCols(lang)}`;
       extraHtml =
-         `<div class="downnavigation"><a href="${escA(`${qBase}&status=1,2`)}">ToDo-Liste (offene Punkte)</a></div>\n` +
-         `<div class="downnavigation"><a href="${escA(`${qBase}&status=1,2,8`)}">ToDo-Liste (offene und erledigte Punkte)</a></div>\n` +
-         `<div class="downnavigation"><a href="${escA(`${qBase}&status=9`)}">Geschlossene Punkte</a></div>\n`;
+         `<div class="downnavigation"><a href="${escA(`${qBase}&status=1,2`)}">${t('grpblock_todo_open', lang)}</a></div>\n` +
+         `<div class="downnavigation"><a href="${escA(`${qBase}&status=1,2,8`)}">${t('grpblock_todo_open_done', lang)}</a></div>\n` +
+         `<div class="downnavigation"><a href="${escA(`${qBase}&status=9`)}">${t('grpblock_todo_closed', lang)}</a></div>\n`;
 
       if (isMember) {
          const href = `../portal.todos.edit/_wiki.html?groups=${groupId}&backto=${backto}`;
@@ -203,7 +200,7 @@ export default async function GroupBlock(ctx, argsStr) {
          listHtml = `<ul class="downnavigation">\n${items}\n</ul>\n`;
       }
       if (isMember) {
-         newLinkHtml = `<div class="newnavigation"><a href="${escA(href)}">Alle / Neu</a></div>\n`;
+         newLinkHtml = `<div class="newnavigation"><a href="${escA(href)}">${t('grpblock_comlog_all_new', lang)}</a></div>\n`;
       }
    }
 

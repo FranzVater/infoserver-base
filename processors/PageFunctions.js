@@ -46,18 +46,18 @@ export default async function PageFunctions(ctx) {
    let out = `<div class="pagemenu-container">\n`
            + `  <div class="pagemenu-icon">⚙</div>\n`
            + `  <ul class="pagemenu-dropdown">\n`
-           + `    <li><a target="edit0" href="${esc(urlBase)}?editor=ace${backtoParam}">${t('pf_menu_source', lang, 'Quelltext (ACE)')}</a></li>\n`
-           + `    <li><a target="edit1" href="${esc(urlBase)}?editor=tinymce${backtoParam}">${t('pf_menu_visual', lang, 'Visuell (WYSIWYG)')}</a></li>\n`;
+           + `    <li><a target="edit0" href="${esc(urlBase)}?editor=ace${backtoParam}">${t('pf_menu_source', lang)}</a></li>\n`
+           + `    <li><a target="edit1" href="${esc(urlBase)}?editor=tinymce${backtoParam}">${t('pf_menu_visual', lang)}</a></li>\n`;
    if (canEditTemplates) {
-      out += `    <li><a target="edit0" href="${esc(ptEditHref)}">${t('pf_menu_pagetemplate', lang, 'Seiten-Template')}</a></li>\n`;
+      out += `    <li><a target="edit0" href="${esc(ptEditHref)}">${t('pf_menu_pagetemplate', lang)}</a></li>\n`;
    }
-   out += `    <li><a href="${esc(propsHref)}">${t('pf_menu_properties', lang, 'Seiteneigenschaften')}</a></li>\n`;
+   out += `    <li><a href="${esc(propsHref)}">${t('pf_menu_properties', lang)}</a></li>\n`;
 
    if (nlpUid) {
-      out += `    <li><a href="#" onclick="document.getElementById('${esc(nlpUid)}').showModal();return false;">${t('pf_menu_newpage', lang, 'Neue Seite anlegen')}</a></li>\n`;
+      out += `    <li><a href="#" onclick="document.getElementById('${esc(nlpUid)}').showModal();return false;">${t('pf_menu_newpage', lang)}</a></li>\n`;
    }
    if (shUid) {
-      out += `    <li><a href="#" id="${esc(shUid)}-open">${t('pf_menu_share', lang, 'Teilen…')}</a></li>\n`;
+      out += `    <li><a href="#" id="${esc(shUid)}-open">${t('pf_menu_share', lang)}</a></li>\n`;
    }
 
    out += `  </ul>\n</div>\n`;
@@ -90,31 +90,31 @@ export default async function PageFunctions(ctx) {
       const jsBranch = nlpJsBranch.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
       out += `<dialog id="${esc(nlpUid)}" class="nlp-dialog">
   <form id="${esc(nlpUid)}-form" method="dialog">
-    <h3>${t('pf_dlg_title', lang, 'Neue Seite anlegen')}</h3>
+    <h3>${t('pf_dlg_title', lang)}</h3>
     <p>
-      <label for="${esc(nlpUid)}-title">${t('pf_dlg_field_title', lang, 'Titel')}</label><br>
+      <label for="${esc(nlpUid)}-title">${t('pf_dlg_field_title', lang)}</label><br>
       <input id="${esc(nlpUid)}-title" name="title" type="text" size="50" required autofocus>
     </p>
     <p>
-      <label for="${esc(nlpUid)}-doctype">${t('pf_dlg_field_doctype', lang, 'Typ')}</label><br>
+      <label for="${esc(nlpUid)}-doctype">${t('pf_dlg_field_doctype', lang)}</label><br>
       <select id="${esc(nlpUid)}-doctype" name="doctype">
       ${doctypeOptions}
       </select>
       <br><small id="${esc(nlpUid)}-dphint" style="color:#888;"></small>
     </p>
     <p>
-      <label for="${esc(nlpUid)}-docname">${t('pf_dlg_field_docname', lang, 'Seitenname')}</label><br>
+      <label for="${esc(nlpUid)}-docname">${t('pf_dlg_field_docname', lang)}</label><br>
       <input id="${esc(nlpUid)}-docname" name="docname" type="text" size="50"
              required pattern="[a-zA-Z][a-zA-Z0-9._-]*"
-             title="Buchstaben, Ziffern, Punkt, Bindestrich">
-      <br><small>z.B. <em>${esc(jsSrc)}.neue-seite</em></small>
+             title="${esc(t('pf_docname_chars', lang))}">
+      <br><small>${t('pf_example', lang)} <em>${esc(jsSrc)}.${esc(t('pf_example_page', lang))}</em></small>
     </p>
     <p>
-      <label><input type="checkbox" id="${esc(nlpUid)}-link" name="insertlink" checked> ${t('pf_dlg_insertlink', lang, 'Link hier einfügen')}</label>
+      <label><input type="checkbox" id="${esc(nlpUid)}-link" name="insertlink" checked> ${t('pf_dlg_insertlink', lang)}</label>
     </p>
     <p class="nlp-actions">
-      <button type="submit" class="btn btn-primary" id="${esc(nlpUid)}-submit">${t('pf_dlg_but_create', lang, 'Anlegen')}</button>
-      <button type="button" class="btn" onclick="document.getElementById('${esc(nlpUid)}').close()">${t('pf_dlg_but_cancel', lang, 'Abbrechen')}</button>
+      <button type="submit" class="btn btn-primary" id="${esc(nlpUid)}-submit">${t('pf_dlg_but_create', lang)}</button>
+      <button type="button" class="btn" onclick="document.getElementById('${esc(nlpUid)}').close()">${t('pf_dlg_but_cancel', lang)}</button>
     </p>
     <p id="${esc(nlpUid)}-msg" class="nlp-msg" style="display:none;color:red"></p>
   </form>
@@ -182,13 +182,13 @@ export default async function PageFunctions(ctx) {
       if (d.Result === 'OK') {
         window.location.href = d.Records.propsUrl;
       } else {
-        msgEl.textContent = d.Message || d.message || ${JSON.stringify(t('pf_dlg_error', lang, 'Fehler'))};
+        msgEl.textContent = d.Message || d.message || ${JSON.stringify(t('pf_dlg_error', lang))};
         msgEl.style.display = 'block';
         btn.disabled = false;
       }
     })
     .catch(function(err) {
-      msgEl.textContent = ${JSON.stringify(t('pf_dlg_net_error', lang, 'Netzwerkfehler:'))} + ' ' + err;
+      msgEl.textContent = ${JSON.stringify(t('pf_dlg_net_error', lang))} + ' ' + err;
       msgEl.style.display = 'block';
       btn.disabled = false;
     });
@@ -202,32 +202,32 @@ export default async function PageFunctions(ctx) {
       const jsDocPath = `${nlpJsBranch}/${nlpJsLng}/${nlpJsSrc}`.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
       out += `<dialog id="${esc(shUid)}" class="pfsh-dialog">
   <form method="dialog">
-    <h3>${t('pf_sh_title', lang, 'Freigabelinks')}</h3>
-    <div id="${esc(shUid)}-list" style="min-height:2em"><em>${t('pf_sh_loading', lang, 'Lädt…')}</em></div>
+    <h3>${t('pf_sh_title', lang)}</h3>
+    <div id="${esc(shUid)}-list" style="min-height:2em"><em>${t('pf_sh_loading', lang)}</em></div>
     <hr style="margin:0.75em 0">
     <p style="margin:0.5em 0">
-      <label>${t('pf_sh_label', lang, 'Bezeichnung (Zweck / Empfänger):')}</label>
+      <label>${t('pf_sh_label', lang)}</label>
       <input id="${esc(shUid)}-label" type="text" maxlength="200" style="width:100%;box-sizing:border-box;padding:0.3em 0.4em;">
     </p>
     <p style="margin:0.5em 0">
-      <label>${t('pf_sh_days', lang, 'Gültig (Tage, leer = unbegrenzt):')}</label>
+      <label>${t('pf_sh_days', lang)}</label>
       <input id="${esc(shUid)}-days" type="number" min="1" size="6" placeholder="∞" style="width:5em;margin:0 0.5em">
     </p>
     <p style="margin:0.3em 0 0.6em">
-      <label><input type="checkbox" id="${esc(shUid)}-writable" style="margin-right:0.4em">${t('pf_sh_writable', lang, 'Schreibberechtigung (Contribute)')}</label>
+      <label><input type="checkbox" id="${esc(shUid)}-writable" style="margin-right:0.4em">${t('pf_sh_writable', lang)}</label>
     </p>
     <p style="margin:0.5em 0">
-      <label>${t('pf_sh_password', lang, 'Passwort (optional):')}</label>
+      <label>${t('pf_sh_password', lang)}</label>
       <input id="${esc(shUid)}-pw" type="text" size="20" autocomplete="off" style="width:100%;box-sizing:border-box;padding:0.3em 0.4em;">
     </p>
     <p style="margin:0.5em 0">
-      <button type="button" id="${esc(shUid)}-create" class="btn btn-primary">${t('pf_sh_create', lang, 'Link erzeugen')}</button>
+      <button type="button" id="${esc(shUid)}-create" class="btn btn-primary">${t('pf_sh_create', lang)}</button>
     </p>
     <div id="${esc(shUid)}-result" style="display:none;margin:0.5em 0">
     </div>
     <p id="${esc(shUid)}-err" style="display:none;color:red;margin:0.5em 0"></p>
     <p style="margin-top:0.75em">
-      <button type="button" class="btn" onclick="document.getElementById('${esc(shUid)}').close()">${t('pf_dlg_but_cancel', lang, 'Schließen')}</button>
+      <button type="button" class="btn" onclick="document.getElementById('${esc(shUid)}').close()">${t('pf_dlg_but_cancel', lang)}</button>
     </p>
   </form>
 </dialog>
@@ -243,8 +243,8 @@ export default async function PageFunctions(ctx) {
   var resultEl   = document.getElementById("${shUid}-result");
   var labelEl    = document.getElementById("${shUid}-label");
   var errEl      = document.getElementById("${shUid}-err");
-  var txtCopy    = '${t('pf_sh_copy', lang, 'Kopieren')}';
-  var txtLabel   = '${t('pf_sh_label', lang, 'Bezeichnung (Zweck / Empfänger):')}';
+  var txtCopy    = '${t('pf_sh_copy', lang)}';
+  var txtLabel   = '${t('pf_sh_label', lang)}';
 
   function escHtml(v) {
     return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -252,13 +252,13 @@ export default async function PageFunctions(ctx) {
 
   // Link (and password) with copy buttons into el
   function showSecret(el, url, pw) {
-    if (!url) { el.textContent = '${t('pf_sh_nourl', lang, 'Der Link wurde vor dem Speichern der Links erzeugt und kann nicht mehr angezeigt werden.')}'; return; }
+    if (!url) { el.textContent = '${t('pf_sh_nourl', lang)}'; return; }
     var row = function(label, v) {
       return '<div style="display:flex;gap:0.4em;align-items:center;margin:0.2em 0"><span style="min-width:5.5em">' + label + '</span>'
         + '<input type="text" readonly value="' + escHtml(v) + '" style="flex:1;font-size:0.85em">'
         + '<button type="button" class="btn pfsh-copy" style="font-size:0.85em">' + txtCopy + '</button></div>';
     };
-    el.innerHTML = row('${t('pf_sh_link', lang, 'Link:')}', url) + (pw ? row('${t('pf_sh_pwlabel', lang, 'Passwort:')}', pw) : '');
+    el.innerHTML = row('${t('pf_sh_link', lang)}', url) + (pw ? row('${t('pf_sh_pwlabel', lang)}', pw) : '');
   }
 
   function fmtDate(d) {
@@ -266,38 +266,38 @@ export default async function PageFunctions(ctx) {
   }
 
   function loadShares() {
-    listEl.innerHTML = '<em>${t('pf_sh_loading', lang, 'Lädt…')}</em>';
+    listEl.innerHTML = '<em>${t('pf_sh_loading', lang)}</em>';
     fetch('/node/ajax/page-share?docPath=' + encodeURIComponent(docPath))
       .then(function(r) { return r.json(); })
       .then(function(d) {
-        if (d.Result !== 'OK') { listEl.textContent = d.Message || 'Fehler'; return; }
-        if (!d.Records.length) { listEl.textContent = '${t('pf_sh_empty', lang, 'Keine aktiven Freigabelinks.')}'; return; }
+        if (d.Result !== 'OK') { listEl.textContent = d.Message || ${JSON.stringify(t('pf_dlg_error', lang))}; return; }
+        if (!d.Records.length) { listEl.textContent = '${t('pf_sh_empty', lang)}'; return; }
         var tbl = '<table style="width:100%;border-collapse:collapse;font-size:0.9em">'
-          + '<tr><th style="text-align:left;padding:0.2em 0.4em">${t('pf_sh_col_label', lang, 'Bezeichnung')}</th>'
-          + '<th style="text-align:left;padding:0.2em 0.4em">${t('pf_sh_col_created', lang, 'Erstellt')}</th>'
-          + '<th style="text-align:left;padding:0.2em 0.4em">${t('pf_sh_col_expires', lang, 'Läuft ab')}</th>'
-          + '<th style="padding:0.2em 0.4em">${t('pf_sh_col_count', lang, 'Aufrufe')}</th>'
-          + '<th style="padding:0.2em 0.4em">${t('pf_sh_col_access', lang, 'Zugriff')}</th>'
-          + '<th style="text-align:left;padding:0.2em 0.4em">${t('pf_sh_col_scope', lang, 'Bereich')}</th><th></th><th></th><th></th><th></th></tr>';
+          + '<tr><th style="text-align:left;padding:0.2em 0.4em">${t('pf_sh_col_label', lang)}</th>'
+          + '<th style="text-align:left;padding:0.2em 0.4em">${t('pf_sh_col_created', lang)}</th>'
+          + '<th style="text-align:left;padding:0.2em 0.4em">${t('pf_sh_col_expires', lang)}</th>'
+          + '<th style="padding:0.2em 0.4em">${t('pf_sh_col_count', lang)}</th>'
+          + '<th style="padding:0.2em 0.4em">${t('pf_sh_col_access', lang)}</th>'
+          + '<th style="text-align:left;padding:0.2em 0.4em">${t('pf_sh_col_scope', lang)}</th><th></th><th></th><th></th><th></th></tr>';
         d.Records.forEach(function(r) {
           tbl += '<tr>'
-            + '<td style="padding:0.2em 0.4em">' + (r.label ? escHtml(r.label) : '<em style="color:#888">${t('pf_sh_nolabel', lang, 'ohne Bezeichnung')}</em>') + '</td>'
+            + '<td style="padding:0.2em 0.4em">' + (r.label ? escHtml(r.label) : '<em style="color:#888">${t('pf_sh_nolabel', lang)}</em>') + '</td>'
             + '<td style="padding:0.2em 0.4em">' + fmtDate(r.created_at) + '</td>'
             + '<td style="padding:0.2em 0.4em">' + fmtDate(r.expires_at) + '</td>'
             + '<td style="text-align:center;padding:0.2em 0.4em">' + (r.access_count || 0) + '</td>'
-            + '<td style="padding:0.2em 0.4em">' + (r.writable ? '${t('pf_sh_access_rw', lang, 'Lesen+Schreiben')}' : '${t('pf_sh_access_ro', lang, 'Nur lesen')}') + '</td>'
+            + '<td style="padding:0.2em 0.4em">' + (r.writable ? '${t('pf_sh_access_rw', lang)}' : '${t('pf_sh_access_ro', lang)}') + '</td>'
             + '<td style="padding:0.2em 0.4em">' + (r.subpath
                  ? '${icon('folder')} ' + String(r.subpath).replace(/&/g, '&amp;').replace(/</g, '&lt;')
-                 : '${t('pf_sh_scope_page', lang, 'Seite')}') + '</td>'
-            + '<td style="padding:0.2em 0.4em;text-align:center">' + (r.has_password ? '<span title="Mit Passwort">${icon('lock')}</span>' : '') + '</td>'
-            + '<td style="padding:0.2em 0.4em"><button type="button" class="btn pfsh-show" data-id="' + r.id + '" style="font-size:0.85em">${t('pf_sh_show', lang, 'Link')}</button></td>'
+                 : '${t('pf_sh_scope_page', lang)}') + '</td>'
+            + '<td style="padding:0.2em 0.4em;text-align:center">' + (r.has_password ? '<span title="${esc(t('pf_with_password', lang))}">${icon('lock')}</span>' : '') + '</td>'
+            + '<td style="padding:0.2em 0.4em"><button type="button" class="btn pfsh-show" data-id="' + r.id + '" style="font-size:0.85em">${t('pf_sh_show', lang)}</button></td>'
             + '<td style="padding:0.2em 0.4em"><button type="button" class="btn pfsh-label" data-id="' + r.id + '" data-label="' + escHtml(r.label || '') + '" style="font-size:0.85em">${ICON_PENCIL}</button></td>'
-            + '<td style="padding:0.2em 0.4em"><button type="button" class="btn pfsh-revoke" data-id="' + r.id + '" style="color:#c33;font-size:0.85em">${t('pf_sh_revoke', lang, 'Widerrufen')}</button></td>'
+            + '<td style="padding:0.2em 0.4em"><button type="button" class="btn pfsh-revoke" data-id="' + r.id + '" style="color:#c33;font-size:0.85em">${t('pf_sh_revoke', lang)}</button></td>'
             + '</tr><tr class="pfsh-secret" data-id="' + r.id + '" style="display:none"><td colspan="10" style="padding:0.2em 0.4em 0.5em"></td></tr>';
         });
         listEl.innerHTML = tbl + '</table>';
       })
-      .catch(function() { listEl.textContent = '${t('pf_dlg_net_error', lang, 'Netzwerkfehler:')}'; });
+      .catch(function() { listEl.textContent = '${t('pf_dlg_net_error', lang)}'; });
   }
 
   // Copy buttons in the list and in the result of a new link
@@ -320,7 +320,7 @@ export default async function PageFunctions(ctx) {
       fetch('/node/ajax/page-share/' + parseInt(show.dataset.id, 10) + '/secret')
         .then(function(r) { return r.json(); })
         .then(function(d) {
-          if (d.Result !== 'OK') { alert(d.Message || 'Fehler'); return; }
+          if (d.Result !== 'OK') { alert(d.Message || ${JSON.stringify(t('pf_dlg_error', lang))}); return; }
           showSecret(sec.firstElementChild, d.Records.url, d.Records.password);
           sec.style.display = '';
         });
@@ -334,16 +334,16 @@ export default async function PageFunctions(ctx) {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ label: n })
       })
         .then(function(r) { return r.json(); })
-        .then(function(d) { if (d.Result === 'OK') loadShares(); else alert(d.Message || 'Fehler'); });
+        .then(function(d) { if (d.Result === 'OK') loadShares(); else alert(d.Message || ${JSON.stringify(t('pf_dlg_error', lang))}); });
       return;
     }
     var btn = e.target.closest('.pfsh-revoke');
     if (!btn) return;
-    if (!confirm('${t('pf_sh_confirm_revoke', lang, 'Freigabelink widerrufen?')}')) return;
+    if (!confirm('${t('pf_sh_confirm_revoke', lang)}')) return;
     var id = parseInt(btn.dataset.id, 10);
     fetch('/node/ajax/page-share/' + id, { method: 'DELETE' })
       .then(function(r) { return r.json(); })
-      .then(function(d) { if (d.Result === 'OK') loadShares(); else alert(d.Message || 'Fehler'); });
+      .then(function(d) { if (d.Result === 'OK') loadShares(); else alert(d.Message || ${JSON.stringify(t('pf_dlg_error', lang))}); });
   });
 
   btnCreate.addEventListener('click', function() {
@@ -368,13 +368,13 @@ export default async function PageFunctions(ctx) {
         pwEl.value = '';
         loadShares();
       } else {
-        errEl.textContent = d.Message || 'Fehler';
+        errEl.textContent = d.Message || ${JSON.stringify(t('pf_dlg_error', lang))};
         errEl.style.display = 'block';
       }
     })
     .catch(function(err) {
       btnCreate.disabled = false;
-      errEl.textContent = '${t('pf_dlg_net_error', lang, 'Netzwerkfehler:')} ' + err;
+      errEl.textContent = '${t('pf_dlg_net_error', lang)} ' + err;
       errEl.style.display = 'block';
     });
   });

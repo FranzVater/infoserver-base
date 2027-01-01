@@ -27,7 +27,7 @@ async function createGroupPage(ugid, lang, docpath, docdir, wikif, config) {
          if (existsSync(tmplWiki)) {
             copyFileSync(tmplWiki, wikif);
          } else {
-            writeFileSync(wikif, '#[SetGroupID]#\n<h3>Gruppe</h3>\n', 'utf8');
+            writeFileSync(wikif, `#[SetGroupID]#\n<h3>${t('grouppage_heading', lang)}</h3>\n`, 'utf8');
          }
       } catch (e) {
          console.error(`UserGroupPage: could not write wiki file for ${docpath}: ${e.message}`);
@@ -69,11 +69,12 @@ async function createGroupPage(ugid, lang, docpath, docdir, wikif, config) {
 
 export default async function UserGroupPage(ctx, argsStr) {
    const urlP = ctx.params ?? {};
+   const lang = ctx.lang ?? 'de';
    const opts = {
       ugid:       '',
       href:       '',
-      textexists: 'Zur Gruppenseite',
-      textnew:    'Gruppenseite erstellen',
+      textexists: t('grouppage_link_exists', lang),
+      textnew:    t('grouppage_link_new', lang),
       class:      'page-link-btn',
    };
    Object.assign(opts, parseArgs(argsStr, urlP));
@@ -81,7 +82,6 @@ export default async function UserGroupPage(ctx, argsStr) {
    const ugid = parseInt(opts.ugid || urlP.ugid || urlP.id || '0', 10);
    if (!ugid || ugid <= 0) return '';
 
-   const lang    = ctx.lang ?? 'de';
    const docname = `group.${ugid}`;
    const docpath = `works/${lang}/${docname}`;
    const docdir  = path.join(config.workbase, lang, docname);
@@ -93,7 +93,7 @@ export default async function UserGroupPage(ctx, argsStr) {
    if (urlP.createGroupPage === String(ugid)) {
       const result = await createGroupPage(ugid, lang, docpath, docdir, wikif, config);
       if (!result.ok) {
-         return `<span class="error">${t('grouppage_error_create', lang, 'Fehler beim Anlegen der Gruppenseite')}: ${esc(result.msg)}</span>`;
+         return `<span class="error">${t('grouppage_error_create', lang)}: ${esc(result.msg)}</span>`;
       }
    }
 

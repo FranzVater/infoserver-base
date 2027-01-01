@@ -6,11 +6,13 @@
 import { parseArgs } from '../lib/parseArgs.js';
 import { query }     from '../lib/db.js';
 import { esc }       from '../lib/formHelper.js';
+import { t }               from '../lib/texts.js';
 
 const SELECT_WHITELIST = new Set(['publisher', 'audience', 'contribute', 'owner', 'observer']);
 
 export default async function LinkCoopDocs(ctx, argsStr) {
    const urlP = ctx.params ?? {};
+   const lang = ctx.lang ?? 'de';
    const opts = {
       select:   'publisher',
       doctypes: '',        // kommagetrennte Liste, z.B. "ablage,info"
@@ -22,14 +24,14 @@ export default async function LinkCoopDocs(ctx, argsStr) {
    Object.assign(opts, parseArgs(argsStr, urlP));
 
    const groupsParam = opts.groups || urlP.groups || '';
-   if (!groupsParam) return '<div class="error">Keine Gruppe ausgewählt!</div>';
+   if (!groupsParam) return `<div class="error">${t('grpmembers_no_group', lang)}</div>`;
 
    // Validate group IDs (integers only)
    const groupIds = String(groupsParam).split(',')
       .map(s => s.trim())
       .filter(s => /^\d+$/.test(s))
       .map(Number);
-   if (!groupIds.length) return '<div class="error">Ungültige Gruppe!</div>';
+   if (!groupIds.length) return `<div class="error">${t('ui_invalid_group', lang)}</div>`;
 
    if (!SELECT_WHITELIST.has(opts.select)) return '';
 

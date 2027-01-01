@@ -64,13 +64,13 @@ function toUserDbVal(col, val) {
 
 // ── OU section ────────────────────────────────────────────────────────────────
 
-function renderOuRows(slots, ouOptions) {
-   let out = `<tr><td colspan="2"><strong>Organisationszugehörigkeit</strong></td></tr>\n`;
+function renderOuRows(slots, ouOptions, lang) {
+   let out = `<tr><td colspan="2"><strong>${t('personedit_ou_title', lang)}</strong></td></tr>\n`;
    for (let i = 0; i < OU_SLOTS; i++) {
       const ouId = slots[i]?.ou_id   ?? '';
       const func = slots[i]?.function ?? '';
       const sel  = `<select name="ou_id_${i}" class="chosen-select" style="width:260px">\n`
-         + `<option value="">-- keine --</option>\n`
+         + `<option value="">${t('personedit_ou_none', lang)}</option>\n`
          + ouOptions.map(([id, label]) => {
               const s = String(ouId) === String(id) ? ' selected' : '';
               return `<option value="${esc(id)}"${s}>${esc(label)}</option>`;
@@ -115,34 +115,34 @@ function renderUserSection(u, editUser, miss, tagOptions, privOptions, lang) {
       return `<tr>\n  <td class="form_label">${label}${star}${help}</td>\n  <td class="form_in">${input}</td>\n</tr>\n`;
    }
 
-   let out = `<tr><td colspan="2"><hr><strong>Benutzerkonto</strong></td></tr>\n`;
-   out += `<tr>\n  <td class="form_label">Benutzerkonto</td>\n`
+   let out = `<tr><td colspan="2"><hr><strong>${t('personedit_account', lang)}</strong></td></tr>\n`;
+   out += `<tr>\n  <td class="form_label">${t('personedit_account', lang)}</td>\n`
         + `  <td class="form_in"><label>`
-        + `<input type="checkbox" name="edit_user" value="1"${checked} id="cb_edit_user"> anlegen / bearbeiten`
+        + `<input type="checkbox" name="edit_user" value="1"${checked} id="cb_edit_user"> ${t('personedit_create_edit', lang)}`
         + `</label></td>\n</tr>\n`;
 
    out += `<tbody id="user_fields">\n`;
    out += field('user_nickname',  'Nickname',      'text',   u.nickname,     { required: true, helptext: help('nickname') });
-   out += field('user_login',     'Login',         'text',   u.login,        { required: true, helptext: help('login') });
+   out += field('user_login',     t('personedit_login', lang),         'text',   u.login,        { required: true, helptext: help('login') });
    out += field('user_status',    'Status',        'select', String(u.status ?? '1'), {
-      options: [['1','aktiv'],['0','inaktiv']], helptext: help('status'),
+      options: [['1', t('personedit_active', lang)], ['0', t('personedit_inactive', lang)]], helptext: help('status'),
    });
-   out += field('user_salutation', 'Anrede',       'text',   u.salutation    ?? '', { helptext: help('salutation') });
-   out += field('user_entrydate', 'Eintrittsdatum','date',   u.entrydate     ?? '', { helptext: help('entrydate') });
-   out += field('user_exitdate',  'Austrittsdatum','date',   u.exitdate      ?? '', { helptext: help('exitdate') });
-   out += field('user_note',      'Anmerkung',     'text',   u.note          ?? '', { helptext: help('note') });
-   out += field('user_privileges','Berechtigungen','select', pgArrayToJs(u.privileges), {
+   out += field('user_salutation', t('useredit_field_salutation', lang),       'text',   u.salutation    ?? '', { helptext: help('salutation') });
+   out += field('user_entrydate', t('useredit_field_entrydate', lang),'date',   u.entrydate     ?? '', { helptext: help('entrydate') });
+   out += field('user_exitdate',  t('useredit_field_exitdate', lang),'date',   u.exitdate      ?? '', { helptext: help('exitdate') });
+   out += field('user_note',      t('personedit_note', lang),     'text',   u.note          ?? '', { helptext: help('note') });
+   out += field('user_privileges', t('personedit_privileges', lang),'select', pgArrayToJs(u.privileges), {
       options: privOptions, multiple: true, helptext: help('privileges'),
    });
-   out += field('user_tags',      'Tags',          'select', pgArrayToJs(u.tags), {
+   out += field('user_tags',      t('todo_field_tags', lang),          'select', pgArrayToJs(u.tags), {
       options: tagOptions, multiple: true, helptext: help('tags'),
    });
-   out += `<tr>\n  <td class="form_label">Ist Gast${help('is_guest') ? ` <span class="helpbutton" id="help_user_is_guest" data-helptext="${esc(help('is_guest'))}">&#10067;</span>` : ''}</td>\n`
+   out += `<tr>\n  <td class="form_label">${t('useredit_field_is_guest', lang)}${help('is_guest') ? ` <span class="helpbutton" id="help_user_is_guest" data-helptext="${esc(help('is_guest'))}">&#10067;</span>` : ''}</td>\n`
         + `  <td class="form_in"><input type="checkbox" name="user_is_guest" value="1"${u.is_guest ? ' checked' : ''}></td>\n</tr>\n`;
 
    // initpw: show read-only if present
    if (u.initpw) {
-      out += `<tr>\n  <td class="form_label">Initiales PW</td>\n`
+      out += `<tr>\n  <td class="form_label">${t('personedit_initpw', lang)}</td>\n`
            + `  <td class="form_in"><code>${esc(u.initpw)}</code></td>\n</tr>\n`;
    }
 
@@ -167,7 +167,7 @@ $(function(){
 
 // ── Group membership section ──────────────────────────────────────────────────
 
-function renderGroupSection(ugOptions, selectedUgids, editGroups, hasUser) {
+function renderGroupSection(ugOptions, selectedUgids, editGroups, hasUser, lang) {
    const disabled = hasUser ? '' : ' disabled';
    const checked  = (editGroups && hasUser) ? ' checked' : '';
 
@@ -176,16 +176,16 @@ function renderGroupSection(ugOptions, selectedUgids, editGroups, hasUser) {
       return `<option value="${esc(id)}"${sel}>${esc(label)}</option>`;
    }).join('\n');
 
-   let out = `<tr><td colspan="2"><hr><strong>Gruppenberechtigungen</strong></td></tr>\n`;
-   out += `<tr>\n  <td class="form_label">Gruppen bearbeiten</td>\n`
+   let out = `<tr><td colspan="2"><hr><strong>${t('personedit_group_rights', lang)}</strong></td></tr>\n`;
+   out += `<tr>\n  <td class="form_label">${t('personedit_edit_groups', lang)}</td>\n`
         + `  <td class="form_in"><label>`
-        + `<input type="checkbox" name="edit_groups" value="1"${checked}${disabled} id="cb_edit_groups"> bearbeiten`
+        + `<input type="checkbox" name="edit_groups" value="1"${checked}${disabled} id="cb_edit_groups"> ${t('ui_edit_link', lang)}`
         + `</label>`;
-   if (!hasUser) out += ` <span class="muted">(erfordert Benutzerkonto)</span>`;
+   if (!hasUser) out += ` <span class="muted">(${t('personedit_needs_account', lang)})</span>`;
    out += `</td>\n</tr>\n`;
 
    out += `<tbody id="group_fields">\n`;
-   out += `<tr>\n  <td class="form_label">Gruppen</td>\n`
+   out += `<tr>\n  <td class="form_label">${t('personedit_groups', lang)}</td>\n`
         + `  <td class="form_in">`
         + `<select name="user_groups" multiple class="chosen-select" style="width:400px">\n`
         + groupOptions
@@ -224,7 +224,7 @@ export default async function PersonEditForm(ctx, argsStr) {
    const mayRemove     = sessionPrivs.includes('may_remove_persons');
 
    if (action === 'remove' && id > 0) {
-      if (!mayRemove) return `<div class="error">${esc(t('no_permission', lang, 'Keine Erlaubnis.'))}</div>\n`;
+      if (!mayRemove) return `<div class="error">${esc(t('no_permission', lang))}</div>\n`;
       try {
          // Zugehörigen Benutzer-Account mitlöschen (is_users hat keinen FK auf
          // is_persons) - sonst bleibt der Login dauerhaft über idx_17009_login
@@ -489,8 +489,8 @@ export default async function PersonEditForm(ctx, argsStr) {
             }
 
             if (newInitpw) {
-               return `<div class="info"><strong>Benutzerkonto angelegt.</strong> Initiales Passwort: <code>${esc(newInitpw)}</code></div>\n`
-                    + `<p><a href="/coop/works/de/wikipage/portal.admin.persons/_wiki.html">← Zurück zur Personenliste</a></p>\n`;
+               return `<div class="info"><strong>${t('personedit_account_created', lang)}</strong> ${t('useredit_field_initpw', lang)}: <code>${esc(newInitpw)}</code></div>\n`
+                    + `<p><a href="/coop/works/de/wikipage/portal.admin.persons/_wiki.html">← ${t('personedit_back_to_list', lang)}</a></p>\n`;
             }
          }
 
@@ -503,66 +503,66 @@ export default async function PersonEditForm(ctx, argsStr) {
    }
 
    // ── Render form ───────────────────────────────────────────────────────────
-   let out = `<h3>${t('person_title', lang, 'Personendaten:')}</h3>\n`;
+   let out = `<h3>${t('person_title', lang)}</h3>\n`;
    if (filled && somethingmissing) {
-      out += `<div class="form_label_undef">${t('form_pleasecomplete', lang, 'Bitte vervollständige oder korrigiere die Angaben.')}</div>\n`;
+      out += `<div class="form_label_undef">${t('form_pleasecomplete', lang)}</div>\n`;
    }
 
    out += `<form action="_wiki.html?id=${esc(String(id))}&amp;action=update" method="post" accept-charset="UTF-8">\n`
         + `<div style="margin-left:10px">\n`
         + `<table border="0" cellspacing="0" cellpadding="0">\n`
-        + `<tr><td colspan="2">* = ${t('form_mustfill', lang, 'Pflichtfelder')}</td></tr>\n`;
+        + `<tr><td colspan="2">* = ${t('form_mustfill', lang)}</td></tr>\n`;
 
    // Person fields
    const help = makeHelpGetter('person', lang);
    out += makeRow({ datasym: 'pid',        label: 'ID',             mandatory: false, editable: false, type: 'text',          value: formdata.pid, helptext: help('pid') });
    out += makeRow({ datasym: 'uuid',       label: 'UUID',           mandatory: false, editable: false, type: 'text',          value: formdata.uuid, helptext: help('uuid') });
-   out += makeRow({ datasym: 'name',        label: 'Nachname',       mandatory: false, editable: true,  type: 'text',          value: formdata.name, helptext: help('name') });
-   out += makeRow({ datasym: 'firstname',   label: 'Vorname',        mandatory: true,  editable: true,  type: 'text',          value: formdata.firstname,   missing: miss.firstname, helptext: help('firstname') });
-   out += makeRow({ datasym: 'middlename',  label: 'Mittelname',     mandatory: false, editable: true,  type: 'text',          value: formdata.middlename, helptext: help('middlename') });
-   out += makeRow({ datasym: 'title',       label: 'Titel',          mandatory: false, editable: true,  type: 'text',          value: formdata.title, helptext: help('title') });
-   out += makeRow({ datasym: 'displayname', label: 'Anzeigenname',   mandatory: true,  editable: true,  type: 'text',          value: formdata.displayname, missing: miss.displayname, helptext: help('displayname') });
-   out += makeRow({ datasym: 'sex',         label: 'Geschlecht',     mandatory: false, editable: true,  type: 'select_single', value: formdata.sex, options: SEX_OPTIONS, helptext: help('sex') });
-   out += makeRow({ datasym: 'birthdate',   label: 'Geburtsdatum',   mandatory: false, editable: true,  type: 'date',          value: formdata.birthdate, helptext: help('birthdate') });
-   out += makeRow({ datasym: 'postbox',     label: 'Postfach',       mandatory: false, editable: true,  type: 'text',          value: formdata.postbox, helptext: help('postbox') });
-   out += makeRow({ datasym: 'phone1',      label: 'Telefon 1',      mandatory: false, editable: true,  type: 'text',          value: formdata.phone1, helptext: help('phone1') });
-   out += makeRow({ datasym: 'mobile1',     label: 'Mobiltelefon 1', mandatory: false, editable: true,  type: 'text',          value: formdata.mobile1, helptext: help('mobile1') });
-   out += makeRow({ datasym: 'fax1',        label: 'Fax 1',          mandatory: false, editable: true,  type: 'text',          value: formdata.fax1, helptext: help('fax1') });
-   out += makeRow({ datasym: 'email1',      label: 'eMail 1',        mandatory: false, editable: true,  type: 'text',          value: formdata.email1, helptext: help('email1') });
-   out += makeRow({ datasym: 'phone2',      label: 'Telefon 2',      mandatory: false, editable: true,  type: 'text',          value: formdata.phone2, helptext: help('phone2') });
-   out += makeRow({ datasym: 'mobile2',     label: 'Mobiltelefon 2', mandatory: false, editable: true,  type: 'text',          value: formdata.mobile2, helptext: help('mobile2') });
-   out += makeRow({ datasym: 'email2',      label: 'eMail 2',        mandatory: false, editable: true,  type: 'text',          value: formdata.email2, helptext: help('email2') });
+   out += makeRow({ datasym: 'name',        label: t('personedit_f_name', lang),       mandatory: false, editable: true,  type: 'text',          value: formdata.name, helptext: help('name') });
+   out += makeRow({ datasym: 'firstname',   label: t('personedit_f_firstname', lang),        mandatory: true,  editable: true,  type: 'text',          value: formdata.firstname,   missing: miss.firstname, helptext: help('firstname') });
+   out += makeRow({ datasym: 'middlename',  label: t('personedit_f_middlename', lang),     mandatory: false, editable: true,  type: 'text',          value: formdata.middlename, helptext: help('middlename') });
+   out += makeRow({ datasym: 'title',       label: t('ui_col_title', lang),          mandatory: false, editable: true,  type: 'text',          value: formdata.title, helptext: help('title') });
+   out += makeRow({ datasym: 'displayname', label: t('personedit_f_displayname', lang),   mandatory: true,  editable: true,  type: 'text',          value: formdata.displayname, missing: miss.displayname, helptext: help('displayname') });
+   out += makeRow({ datasym: 'sex',         label: t('personedit_f_sex', lang),     mandatory: false, editable: true,  type: 'select_single', value: formdata.sex, options: SEX_OPTIONS, helptext: help('sex') });
+   out += makeRow({ datasym: 'birthdate',   label: t('personedit_f_birthdate', lang),   mandatory: false, editable: true,  type: 'date',          value: formdata.birthdate, helptext: help('birthdate') });
+   out += makeRow({ datasym: 'postbox',     label: t('personedit_f_postbox', lang),       mandatory: false, editable: true,  type: 'text',          value: formdata.postbox, helptext: help('postbox') });
+   out += makeRow({ datasym: 'phone1',      label: t('personedit_f_phone1', lang),      mandatory: false, editable: true,  type: 'text',          value: formdata.phone1, helptext: help('phone1') });
+   out += makeRow({ datasym: 'mobile1',     label: t('personedit_f_mobile1', lang), mandatory: false, editable: true,  type: 'text',          value: formdata.mobile1, helptext: help('mobile1') });
+   out += makeRow({ datasym: 'fax1',        label: t('personedit_f_fax1', lang),          mandatory: false, editable: true,  type: 'text',          value: formdata.fax1, helptext: help('fax1') });
+   out += makeRow({ datasym: 'email1',      label: t('personedit_f_email1', lang),        mandatory: false, editable: true,  type: 'text',          value: formdata.email1, helptext: help('email1') });
+   out += makeRow({ datasym: 'phone2',      label: t('personedit_f_phone2', lang),      mandatory: false, editable: true,  type: 'text',          value: formdata.phone2, helptext: help('phone2') });
+   out += makeRow({ datasym: 'mobile2',     label: t('personedit_f_mobile2', lang), mandatory: false, editable: true,  type: 'text',          value: formdata.mobile2, helptext: help('mobile2') });
+   out += makeRow({ datasym: 'email2',      label: t('personedit_f_email2', lang),        mandatory: false, editable: true,  type: 'text',          value: formdata.email2, helptext: help('email2') });
    out += makeRow({ datasym: 'www',         label: 'WWW',            mandatory: false, editable: true,  type: 'text',          value: formdata.www, helptext: help('www') });
-   out += makeRow({ datasym: 'street',      label: 'Straße',         mandatory: false, editable: true,  type: 'text',          value: formdata.street, helptext: help('street') });
-   out += makeRow({ datasym: 'zipcode',     label: 'Postleitzahl',   mandatory: false, editable: true,  type: 'text',          value: formdata.zipcode, helptext: help('zipcode') });
-   out += makeRow({ datasym: 'city',        label: 'Ort',            mandatory: false, editable: true,  type: 'text',          value: formdata.city, helptext: help('city') });
-   out += makeRow({ datasym: 'country',     label: 'Land',           mandatory: false, editable: true,  type: 'text',          value: formdata.country, helptext: help('country') });
-   out += makeRow({ datasym: 'note',        label: 'Anmerkung',      mandatory: false, editable: true,  type: 'textarea',      value: formdata.note, helptext: help('note') });
-   out += makeRow({ datasym: 'creditorid',  label: 'Kreditor-Nr.',   mandatory: false, editable: true,  type: 'text',          value: formdata.creditorid, helptext: help('creditorid') });
-   out += makeRow({ datasym: 'debitorid',   label: 'Debitor-Nr.',    mandatory: false, editable: true,  type: 'text',          value: formdata.debitorid, helptext: help('debitorid') });
+   out += makeRow({ datasym: 'street',      label: t('personedit_f_street', lang),         mandatory: false, editable: true,  type: 'text',          value: formdata.street, helptext: help('street') });
+   out += makeRow({ datasym: 'zipcode',     label: t('personedit_f_zipcode', lang),   mandatory: false, editable: true,  type: 'text',          value: formdata.zipcode, helptext: help('zipcode') });
+   out += makeRow({ datasym: 'city',        label: t('personedit_f_city', lang),            mandatory: false, editable: true,  type: 'text',          value: formdata.city, helptext: help('city') });
+   out += makeRow({ datasym: 'country',     label: t('personedit_f_country', lang),           mandatory: false, editable: true,  type: 'text',          value: formdata.country, helptext: help('country') });
+   out += makeRow({ datasym: 'note',        label: t('personedit_f_note', lang),      mandatory: false, editable: true,  type: 'textarea',      value: formdata.note, helptext: help('note') });
+   out += makeRow({ datasym: 'creditorid',  label: t('personedit_f_creditorid', lang),   mandatory: false, editable: true,  type: 'text',          value: formdata.creditorid, helptext: help('creditorid') });
+   out += makeRow({ datasym: 'debitorid',   label: t('personedit_f_debitorid', lang),    mandatory: false, editable: true,  type: 'text',          value: formdata.debitorid, helptext: help('debitorid') });
    out += makeRow({ datasym: 'iban',        label: 'IBAN',           mandatory: false, editable: true,  type: 'text',          value: formdata.iban, helptext: help('iban') });
    out += makeRow({ datasym: 'ibans',       label: 'IBANs',          mandatory: false, editable: true,  type: 'textarea',      value: formdata.ibans, helptext: help('ibans') });
-   out += makeRow({ datasym: 'tags',        label: 'Tags',           mandatory: false, editable: true,  type: 'select',        value: formdata.tags, options: tagOptions, helptext: help('tags') });
+   out += makeRow({ datasym: 'tags',        label: t('todo_field_tags', lang),           mandatory: false, editable: true,  type: 'select',        value: formdata.tags, options: tagOptions, helptext: help('tags') });
 
-   out += renderOuRows(ouSlots, ouOptions);
+   out += renderOuRows(ouSlots, ouOptions, lang);
    if (mayEditUsers) {
       out += renderUserSection(userFD, editUser, miss, tagOptions, privOptions, lang);
       const hasUserAccount = editUser || dbUser != null;
-      out += renderGroupSection(ugOptions, selectedUgids, editGroups, hasUserAccount);
+      out += renderGroupSection(ugOptions, selectedUgids, editGroups, hasUserAccount, lang);
    }
 
    out += `<tr><td colspan="2"></td></tr>\n`
         + `<tr><td></td><td><div class="form_in">\n`
-        + `<input type="submit" value="${esc(t('but_submit', lang, 'Abschicken'))}">\n`
-        + `<input type="reset" value="${esc(t('but_reset', lang, 'Zurücksetzen'))}">\n`;
+        + `<input type="submit" value="${esc(t('but_submit', lang))}">\n`
+        + `<input type="reset" value="${esc(t('but_reset', lang))}">\n`;
    if (id > 0 && mayRemove) {
-      out += `<button type="button" id="remove_person" class="btn btn-danger">${t('person_but_delete', lang, 'Person löschen')}</button>\n`;
+      out += `<button type="button" id="remove_person" class="btn btn-danger">${t('person_but_delete', lang)}</button>\n`;
    }
    out += `</div></td></tr>\n</table>\n</div>\n</form>\n`;
 
-   out += `<div id="dialog" style="display:none" title="VORSICHT!">\n`
-        + `<p>${t('confirm_delete_person', lang, 'Soll die Person wirklich gelöscht werden?')} <strong>"${esc(formdata.displayname)}"</strong></p>\n`
-        + `<p>${t('confirm_irreversible', lang, 'Diese Aktion ist unumkehrbar')}</p>\n`
+   out += `<div id="dialog" style="display:none" title="${esc(t('ui_caution', lang))}">\n`
+        + `<p>${t('confirm_delete_person', lang)} <strong>"${esc(formdata.displayname)}"</strong></p>\n`
+        + `<p>${t('confirm_irreversible', lang)}</p>\n`
         + `<form id="delete_person_form" action="_wiki.html" method="post" accept-charset="UTF-8">\n`
         + `<input name="id" type="hidden" value="${esc(String(id))}">\n`
         + `<input name="action" type="hidden" value="remove">\n`
@@ -573,8 +573,8 @@ $(function(){
    var dlg = $('#dialog').dialog({
       autoOpen: false, resizable: false, modal: true,
       buttons: {
-         '${t('person_confirm_delete_yes', lang, 'Wirklich löschen')}': function(){ document.getElementById('delete_person_form').submit(); },
-         '${t('but_cancel', lang, 'Abbrechen')}':                        function(){ $(this).dialog('close'); }
+         '${t('person_confirm_delete_yes', lang)}': function(){ document.getElementById('delete_person_form').submit(); },
+         '${t('but_cancel', lang)}':                        function(){ $(this).dialog('close'); }
       }
    });
    $('#remove_person').on('click', function(){ dlg.dialog('open'); });

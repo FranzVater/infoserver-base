@@ -6,6 +6,7 @@
 import { query, queryOne } from '../lib/db.js';
 import { parseArgs }       from '../lib/parseArgs.js';
 import { ICON_PENCIL }     from '../lib/formHelper.js';
+import { t, tf }               from '../lib/texts.js';
 
 const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
@@ -43,9 +44,9 @@ function formRow(label, widget) {
    return `<tr><td>${label}</td><td>${widget}</td></tr>\n`;
 }
 
-function renderForm(pageurl, row = {}) {
+function renderForm(pageurl, row = {}, lang = 'de') {
    const isNew  = !row.symbol;
-   const title  = isNew ? 'Neuer Eintrag' : 'Eintrag bearbeiten';
+   const title  = isNew ? t('configadm_new', lang) : t('configadm_edit', lang);
    const action = isNew ? 'create' : 'update';
    const r = { symbol: '', kind: '', value: '', comment: '', ...row };
 
@@ -57,18 +58,19 @@ function renderForm(pageurl, row = {}) {
    h += `<table>\n`;
    h += formRow('Symbol *',   `<input type="text" name="symbol" value="${esc(r.symbol)}"${!isNew ? ' readonly style="background:#f0f0f0"' : ''} required>`);
    h += formRow('Kind *',     `<input type="text" name="kind"    value="${esc(r.kind)}"   required>`);
-   h += formRow('Wert *',     `<input type="text" name="value"   value="${esc(r.value)}"  required>`);
-   h += formRow('Kommentar',  `<input type="text" name="comment" value="${esc(r.comment)}">`);
+   h += formRow(`${t('ui_col_value', lang)} *`,     `<input type="text" name="value"   value="${esc(r.value)}"  required>`);
+   h += formRow(t('ui_col_comment', lang),  `<input type="text" name="comment" value="${esc(r.comment)}">`);
    h += `</table>\n`;
    h += `<div class="ca-btns">`;
-   h += `<button type="submit" class="btn btn-primary">Speichern</button>`;
-   h += `<a href="${esc(pageurl)}"><button type="button" class="btn">Abbrechen</button></a>`;
+   h += `<button type="submit" class="btn btn-primary">${t('ui_save', lang)}</button>`;
+   h += `<a href="${esc(pageurl)}"><button type="button" class="btn">${t('ui_cancel', lang)}</button></a>`;
    h += `</div>\n</form>\n</div>\n`;
    return h;
 }
 
 export default async function ConfigAdmin(ctx, argsStr) {
    const p       = ctx.params ?? {};
+   const lang    = ctx.lang ?? 'de';
    const action  = p.action ?? 'list';
    const symbol  = p.symbol ?? '';
    const pageurl = (ctx.url ?? '').split('?')[0];
@@ -78,14 +80,14 @@ export default async function ConfigAdmin(ctx, argsStr) {
    if (action === 'create') {
       const { symbol: sym, kind, value, comment } = p;
       if (!sym || !kind || !value)
-         return `<div class="error">Symbol, Kind und Wert sind Pflichtfelder.</div>` + renderForm(pageurl, p);
+         return `<div class="error">${t('config_required', lang)}</div>` + renderForm(pageurl, p, lang);
       try {
          await query(
             `INSERT INTO is_config (symbol, kind, value, comment) VALUES ($1,$2,$3,$4)`,
             [sym, kind, value, comment ?? '']
          );
       } catch (e) {
-         return `<div class="error">Speichern fehlgeschlagen: ${esc(e.message)}</div>` + renderForm(pageurl, p);
+         return `<div class="error">${t('configadm_saved_failed', lang)}: ${esc(e.message)}</div>` + renderForm(pageurl, p, lang);
       }
       return `<script>location.href=${JSON.stringify(pageurl)};</script>`;
    }
@@ -98,7 +100,7 @@ export default async function ConfigAdmin(ctx, argsStr) {
             [kind ?? '', value ?? '', comment ?? '', symbol]
          );
       } catch (e) {
-         return `<div class="error">Aktualisieren fehlgeschlagen: ${esc(e.message)}</div>`;
+         return `<div class="error">${t('configadm_update_failed', lang)}: ${esc(e.message)}</div>`;
       }
       return `<script>location.href=${JSON.stringify(pageurl)};</script>`;
    }
@@ -107,7 +109,7 @@ export default async function ConfigAdmin(ctx, argsStr) {
       try {
          await query(`DELETE FROM is_config WHERE symbol=$1`, [symbol]);
       } catch (e) {
-         return `<div class="error">Löschen fehlgeschlagen: ${esc(e.message)}</div>`;
+         return `<div class="error">${t('configadm_delete_failed', lang)}: ${esc(e.message)}</div>`;
       }
       return `<script>location.href=${JSON.stringify(pageurl)};</script>`;
    }
@@ -115,25 +117,25 @@ export default async function ConfigAdmin(ctx, argsStr) {
    // ── Read-only views ───────────────────────────────────────────────────────
 
    if (action === 'new') {
-      return renderForm(pageurl);
+      return renderForm(pageurl, {}, lang);
    }
 
    if (action === 'edit' && symbol) {
       const row = await queryOne(`SELECT symbol,kind,value,comment FROM is_config WHERE symbol=$1`, [symbol]);
-      if (!row) return `<div class="warning">Eintrag nicht gefunden.</div>`;
-      return renderForm(pageurl, row);
+      if (!row) return `<div class="warning">${t('ou_not_found', lang)}</div>`;
+      return renderForm(pageurl, row, lang);
    }
 
    if (action === 'delete' && symbol) {
       let h = STYLES;
       h += `<div class="ca-del-box">\n`;
-      h += `<p>Eintrag <strong>${esc(symbol)}</strong> wirklich löschen?</p>\n`;
+      h += `<p>${tf('configadm_confirm_delete', lang, { symbol: `<strong>${esc(symbol)}</strong>` })}</p>\n`;
       h += `<form method="post" action="${esc(pageurl)}">\n`;
       h += `<input type="hidden" name="action" value="deleteConfirmed">\n`;
       h += `<input type="hidden" name="symbol" value="${esc(symbol)}">\n`;
       h += `<div class="ca-btns">`;
-      h += `<button type="submit" class="btn btn-danger">Löschen</button>`;
-      h += `<a href="${esc(pageurl)}"><button type="button" class="btn">Abbrechen</button></a>`;
+      h += `<button type="submit" class="btn btn-danger">${t('ui_delete', lang)}</button>`;
+      h += `<a href="${esc(pageurl)}"><button type="button" class="btn">${t('ui_cancel', lang)}</button></a>`;
       h += `</div>\n</form>\n</div>\n`;
       return h;
    }
@@ -143,15 +145,15 @@ export default async function ConfigAdmin(ctx, argsStr) {
    const rows = await query(`SELECT symbol,kind,value,comment FROM is_config ORDER BY kind, symbol`).catch(() => []);
 
    let h = STYLES;
-   h += `<div class="ca-toolbar"><a href="${esc(pageurl)}?action=new"><button class="btn btn-primary">&#43; Neuer Eintrag</button></a></div>\n`;
+   h += `<div class="ca-toolbar"><a href="${esc(pageurl)}?action=new"><button class="btn btn-primary">&#43; ${t('configadm_new', lang)}</button></a></div>\n`;
 
    if (!rows.length) {
-      h += `<p>Keine Einträge vorhanden.</p>`;
+      h += `<p>${t('configadm_none', lang)}</p>`;
       return h;
    }
 
    h += `<table class="ca-table">\n<thead><tr>`;
-   h += `<th>Symbol</th><th>Kind</th><th>Wert</th><th>Kommentar</th><th></th>`;
+   h += `<th>Symbol</th><th>Kind</th><th>${t('ui_col_value', lang)}</th><th>${t('ui_col_comment', lang)}</th><th></th>`;
    h += `</tr></thead>\n<tbody>\n`;
 
    for (const r of rows) {
@@ -161,8 +163,8 @@ export default async function ConfigAdmin(ctx, argsStr) {
       h += `<td class="ca-value">${esc(r.value)}</td>`;
       h += `<td class="ca-comment">${esc(r.comment ?? '')}</td>`;
       h += `<td class="ca-actions">`;
-      h += `<a href="${esc(pageurl)}?action=edit&amp;symbol=${encodeURIComponent(r.symbol)}">${ICON_PENCIL} Bearbeiten</a>`;
-      h += `<a href="${esc(pageurl)}?action=delete&amp;symbol=${encodeURIComponent(r.symbol)}">&#10006; L&ouml;schen</a>`;
+      h += `<a href="${esc(pageurl)}?action=edit&amp;symbol=${encodeURIComponent(r.symbol)}">${ICON_PENCIL} ${t('table_edit', lang)}</a>`;
+      h += `<a href="${esc(pageurl)}?action=delete&amp;symbol=${encodeURIComponent(r.symbol)}">&#10006; ${t('ui_delete', lang)}</a>`;
       h += `</td></tr>\n`;
    }
 

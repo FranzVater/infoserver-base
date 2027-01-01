@@ -5,14 +5,16 @@
  */
 import { query }    from '../lib/db.js';
 import { esc }      from '../lib/formHelper.js';
+import { t }               from '../lib/texts.js';
 
 function escA(s) {
    return String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 }
 
 export default async function ProcessorsList(ctx, argsStr) {
+   const lang = ctx.lang ?? 'de';
    if (!(ctx.session?.privileges?.includes('content_admin'))) {
-      return `<div class="error">Zugriff verweigert.</div>`;
+      return `<div class="error">${t('ui_access_denied', lang)}</div>`;
    }
 
    const urlP       = ctx.params ?? {};
@@ -42,30 +44,30 @@ export default async function ProcessorsList(ctx, argsStr) {
    // Filter form
    out += `<form method="get" action="${baseUrl}" style="background:#f5f5f5;border:1px solid #ccc;border-radius:4px;padding:0.75em 1em;margin-bottom:1em;display:flex;gap:1em;align-items:flex-end;flex-wrap:wrap;">
 <div>
-  <label style="display:block;font-size:0.85em;margin-bottom:2px;">Prozessor</label>
+  <label style="display:block;font-size:0.85em;margin-bottom:2px;">${t('procdocs_col_processor', lang)}</label>
   <input type="text" name="filter_name" value="${escA(filterName)}" style="width:16em;">
 </div>
 <div>
-  <label style="display:block;font-size:0.85em;margin-bottom:2px;">Privileg</label>
-  <input type="text" name="filter_needpriv" value="${escA(filterPriv === '__set__' ? '' : filterPriv)}" placeholder="z.B. content_admin" style="width:14em;">
+  <label style="display:block;font-size:0.85em;margin-bottom:2px;">${t('procform_priv', lang)}</label>
+  <input type="text" name="filter_needpriv" value="${escA(filterPriv === '__set__' ? '' : filterPriv)}" placeholder="${escA(t('proclist_priv_placeholder', lang))}" style="width:14em;">
 </div>
 <div style="align-self:flex-end;">
-  <button type="submit" class="action_button">Filtern</button>
-  <a href="${baseUrl}" style="margin-left:0.5em;">Zurücksetzen</a>
-  <a href="${baseUrl}?filter_needpriv=__set__" style="margin-left:0.75em;font-size:0.9em;">nur mit Privileg</a>
+  <button type="submit" class="action_button">${t('ui_filter', lang)}</button>
+  <a href="${baseUrl}" style="margin-left:0.5em;">${t('but_reset', lang)}</a>
+  <a href="${baseUrl}?filter_needpriv=__set__" style="margin-left:0.75em;font-size:0.9em;">${t('proclist_only_priv', lang)}</a>
 </div>
 </form>`;
 
    out += `<div style="margin-bottom:0.75em;">
-  <a href="${escA(`${editUrl}?action=new`)}" class="action_button">+ Neuer Eintrag</a>
-  <span style="margin-left:1em;color:#666;font-size:0.9em;">${rows.length} Einträge</span>
+  <a href="${escA(`${editUrl}?action=new`)}" class="action_button">${t('ui_new_entry', lang)}</a>
+  <span style="margin-left:1em;color:#666;font-size:0.9em;">${rows.length} ${t('ui_entries', lang)}</span>
 </div>`;
 
    out += `<table class="list_table" style="width:100%;">
 <thead><tr>
-  <th style="text-align:left;">Prozessor</th>
-  <th style="text-align:left;">Erforderliches Privileg</th>
-  <th style="text-align:left;">Beschreibung</th>
+  <th style="text-align:left;">${t('procdocs_col_processor', lang)}</th>
+  <th style="text-align:left;">${t('proclist_col_needpriv', lang)}</th>
+  <th style="text-align:left;">${t('ui_col_descr', lang)}</th>
   <th></th>
 </tr></thead><tbody>`;
 
@@ -78,12 +80,12 @@ export default async function ProcessorsList(ctx, argsStr) {
   <td style="font-family:monospace;">${esc(r.processor)}</td>
   <td>${privCell}</td>
   <td style="color:#666;font-size:0.9em;">${esc(r.description ?? '')}</td>
-  <td style="white-space:nowrap;"><a href="${escA(ep)}">bearbeiten</a></td>
+  <td style="white-space:nowrap;"><a href="${escA(ep)}">${t('ui_edit_link', lang)}</a></td>
 </tr>`;
    }
 
    if (!rows.length) {
-      out += `<tr><td colspan="4" style="padding:0.5em;color:#888;">Keine Einträge gefunden.</td></tr>`;
+      out += `<tr><td colspan="4" style="padding:0.5em;color:#888;">${t('ui_no_entries', lang)}</td></tr>`;
    }
 
    out += `</tbody></table>`;

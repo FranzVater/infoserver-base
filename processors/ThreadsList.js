@@ -5,6 +5,7 @@
  */
 import { query }      from '../lib/db.js';
 import { parseArgs } from '../lib/parseArgs.js';
+import { tf }               from '../lib/texts.js';
 
 const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 
@@ -45,7 +46,7 @@ export default async function ThreadsList(ctx, argsStr) {
       return `<div class="mnav" data-id="${esc(String(r.threadid))}">` +
          `<span class="ntitle">${esc(r.title)}</span>` +
          `<span class="nmeta"><span class="status-badge status-${status}">${status}</span>` +
-         ` &middot; ${postCount} Beiträge</span>` +
+         ` &middot; ${tf('threads_posts', lang, { n: postCount })}</span>` +
          `</div>`;
    }).join('\n');
 }

@@ -7,6 +7,7 @@ import { parseArgs }           from '../lib/parseArgs.js';
 import { query, queryOne }     from '../lib/db.js';
 import { esc, postOnClick }    from '../lib/formHelper.js';
 import { config }              from '../lib/config.js';
+import { t, tf }               from '../lib/texts.js';
 
 const ADMIN_GROUPS = (config.adminAccounts ?? '2005000').split(',').map(s => s.trim());
 const RE_COL = /^[a-z_][a-z0-9_]*$/i;
@@ -28,15 +29,16 @@ function pageUrl(ctx, changes) {
 
 export default async function SQL2Table(ctx, argsStr) {
    const opts = parseArgs(argsStr, ctx.params ?? {});
+   const lang = ctx.lang ?? 'de';
    const name = String(opts.query ?? '');
-   if (!name) return `<div class="error">SQL2Table: -query fehlt</div>\n`;
+   if (!name) return `<div class="error">SQL2Table: ${t('sql2table_no_query', lang)}</div>\n`;
 
    const row = await queryOne('SELECT query, read FROM is_queries WHERE name = $1', [name]);
-   if (!row) return `<div class="error">SQL2Table: unbekannte Abfrage ${esc(name)}</div>\n`;
+   if (!row) return `<div class="error">SQL2Table: ${esc(tf('sql2table_unknown_query', lang, { name }))}</div>\n`;
    const groups = ctx.session?.groups ?? ['1'];
    if (row.read != null && !groups.includes(String(row.read)) && !ADMIN_GROUPS.some(g => groups.includes(g))) return '';
    // Abfragen mit $option(...) brauchen Werte, die SQL2Table nicht kennt
-   if (/\$option\(/.test(row.query)) return `<div class="error">SQL2Table: Abfrage ${esc(name)} hat Platzhalter</div>\n`;
+   if (/\$option\(/.test(row.query)) return `<div class="error">SQL2Table: ${esc(tf('sql2table_placeholder', lang, { name }))}</div>\n`;
    const sql = String(row.query).trim().replace(/;\s*$/, '');
 
    // Spalten in der Reihenfolge ihrer Nummer
@@ -50,7 +52,7 @@ export default async function SQL2Table(ctx, argsStr) {
       needWrite: /w/.test(String(opts[`needperm${n}`] ?? '')),
    })).filter(c => !c.needWrite || canWrite);
    const bad = cols.find(c => c.db && !RE_COL.test(c.db));
-   if (bad) return `<div class="error">SQL2Table: ungültiger Spaltenname ${esc(bad.db)}</div>\n`;
+   if (bad) return `<div class="error">SQL2Table: ${esc(tf('sql2table_bad_column', lang, { name: bad.db }))}</div>\n`;
    const dbCols = cols.map(c => c.db).filter(Boolean);
 
    // Suche, Sortierung, Seite
@@ -114,11 +116,11 @@ export default async function SQL2Table(ctx, argsStr) {
 
    // Seitenleiste
    const from = total ? (page - 1) * perPage + 1 : 0;
-   out += `<div class="sql2table_pager">${from}–${Math.min(total, page * perPage)} von ${total}`;
+   out += `<div class="sql2table_pager">${tf('psm_block_range', lang, { from, to: Math.min(total, page * perPage), total })}`;
    if (pages > 1) {
-      if (page > 1)     out += ` <a href="${esc(pageUrl(ctx, { [pageP]: page - 1 }))}">« zurück</a>`;
-      out += ` Seite ${page}/${pages}`;
-      if (page < pages) out += ` <a href="${esc(pageUrl(ctx, { [pageP]: page + 1 }))}">weiter »</a>`;
+      if (page > 1)     out += ` <a href="${esc(pageUrl(ctx, { [pageP]: page - 1 }))}">« ${t('sql2table_prev', lang)}</a>`;
+      out += ` ${tf('sql2table_page', lang, { page, pages })}`;
+      if (page < pages) out += ` <a href="${esc(pageUrl(ctx, { [pageP]: page + 1 }))}">${t('sql2table_next', lang)} »</a>`;
    }
    out += `</div>\n</div>\n`;
    return out;

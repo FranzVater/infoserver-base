@@ -6,8 +6,11 @@
 import { parseArgs } from '../lib/parseArgs.js';
 import { query }     from '../lib/db.js';
 import { parseColumns, argWarnings, isGroupAdmin } from '../lib/adminTable.js';
+import { t }               from '../lib/texts.js';
 
-const DEFAULT_COLS = ['pgid', 'ID', 'name', 'Name', 'email', 'E-Mail', 'descr', 'Beschreibung'];
+// Standardspalten ohne -columns: pgid, name, email, descr
+const defaultCols = lang => ({ cols: ['pgid', 'name', 'email', 'descr'],
+   labels: ['ID', t('ui_col_name', lang), t('ps_col_email1', lang), t('ui_col_descr', lang)], bad: [] });
 
 function esc(v) {
    if (v == null) return '';
@@ -21,8 +24,8 @@ export default async function PeergroupsAdminTable(ctx, argsStr) {
    const urlParams = ctx.params ?? {};
    const opts = parseArgs(argsStr, urlParams);
 
-   const spec = opts.columns || DEFAULT_COLS.join(' ');
-   const { cols, labels, bad } = parseColumns(spec, ALLOWED_COLS);
+   const lang = ctx.lang ?? 'de';
+   const { cols, labels, bad } = opts.columns ? parseColumns(opts.columns, ALLOWED_COLS) : defaultCols(lang);
    if (!cols.length) return argWarnings('PeergroupsAdminTable', bad, opts);
 
    const allowedSort = new Set(['pgid', 'uuid', ...cols]);
@@ -73,7 +76,7 @@ export default async function PeergroupsAdminTable(ctx, argsStr) {
       if (editlink) {
          let href = `${esc(editlink)}?uuid=${esc(row.uuid)}&pgid=${esc(row.pgid)}`;
          if (opts.backto) href += `&backto=${encodeURIComponent(opts.backto)}`;
-         out += `<td><a href="${href}">Bearbeiten</a></td>`;
+         out += `<td><a href="${href}">${t('table_edit', lang)}</a></td>`;
       }
       out += '</tr>\n';
    }

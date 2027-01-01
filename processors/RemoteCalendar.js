@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { join }         from 'node:path';
 import { parseArgs }    from '../lib/parseArgs.js';
 import { config }       from '../lib/config.js';
+import { t, tf }               from '../lib/texts.js';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -57,7 +58,7 @@ function formatDate(isoDate) {
 export default async function RemoteCalendar(ctx, argsStr) {
    const opts = parseArgs(argsStr, ctx.params);
    const id   = opts['-id'] || opts.id || '';
-   if (!id) return '<div class="warn">RemoteCalendar: -id fehlt</div>';
+   if (!id) return `<div class="warn">RemoteCalendar: ${t('remotecal_no_id', ctx.lang ?? 'de')}</div>`;
 
    const max  = parseInt(opts['-max']  ?? '50', 10);
    const days = parseInt(opts['-days'] ?? '90', 10);
@@ -69,7 +70,7 @@ export default async function RemoteCalendar(ctx, argsStr) {
    try {
       icsText = readFileSync(icsPath, 'utf8');
    } catch {
-      return `<div class="warn">Kalender nicht gefunden: ${esc(id)}</div>`;
+      return `<div class="warn">${t('remotecal_not_found', lang)}: ${esc(id)}</div>`;
    }
 
    const events  = parseICS(icsText);
@@ -90,15 +91,15 @@ export default async function RemoteCalendar(ctx, argsStr) {
       .slice(0, max);
 
    if (!filtered.length) {
-      return `<p class="muted">Keine Termine in den nächsten ${days} Tagen.</p>`;
+      return `<p class="muted">${tf('remotecal_none', lang, { days })}</p>`;
    }
 
    const rows = filtered.map(e => {
       const time    = icsTime(e.DTSTART);
       const endTime = icsTime(e.DTEND);
-      const timeStr = time ? (endTime ? ` ${time}–${endTime} Uhr` : ` ${time} Uhr`) : '';
+      const timeStr = time ? ` ${tf('remotecal_time', lang, { time: endTime ? `${time}–${endTime}` : time })}` : '';
       const loc     = e.LOCATION
-         ? `<div class="cal-location"><span class="label">Ort:</span> ${esc(e.LOCATION)}</div>` : '';
+         ? `<div class="cal-location"><span class="label">${t('ps_col_city', lang)}:</span> ${esc(e.LOCATION)}</div>` : '';
       const desc    = e.DESCRIPTION
          ? `<div class="cal-desc">${esc(e.DESCRIPTION).replace(/\n/g, '<br>')}</div>` : '';
       return `<div class="cal-event">

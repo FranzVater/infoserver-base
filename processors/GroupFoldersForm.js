@@ -6,9 +6,11 @@
 import { parseArgs }        from '../lib/parseArgs.js';
 import { query, queryOne } from '../lib/db.js';
 import { esc }             from '../lib/formHelper.js';
+import { t }               from '../lib/texts.js';
 
 export default async function GroupFoldersForm(ctx, argsStr) {
    const urlP = ctx.params ?? {};
+   const lang = ctx.lang ?? 'de';
    const opts = { groups: '', nameprefix: '', action: '' };
    Object.assign(opts, parseArgs(argsStr, urlP));
 
@@ -19,7 +21,7 @@ export default async function GroupFoldersForm(ctx, argsStr) {
    }
 
    if (!ugid) {
-      return `<div class="info">Ordner können nur für bestehende Gruppen angezeigt werden.</div>\n`;
+      return `<div class="info">${t('grpfolders_only_existing', lang)}</div>\n`;
    }
 
    // All is_docs where this group appears in any access column
@@ -36,12 +38,13 @@ export default async function GroupFoldersForm(ctx, argsStr) {
    );
 
    if (docs.length === 0) {
-      return `<div class="info">Diese Gruppe hat keinen direkten Zugang zu Seiten.</div>\n`;
+      return `<div class="info">${t('grpfolders_none', lang)}</div>\n`;
    }
 
-   let out = `<h4>Seiten mit direktem Gruppen-Zugang:</h4>\n`
+   let out = `<h4>${t('grpfolders_title', lang)}</h4>\n`
            + `<table class="table_fine">\n`
-           + `<tr><th>Pfad</th><th>Titel</th><th>Audience</th><th>Mitarbeit</th><th>Publisher</th><th>Eigentümer</th><th></th></tr>\n`;
+           + `<tr><th>${t('photostock_label_path', lang)}</th><th>${t('ui_col_title', lang)}</th><th>Audience</th><th>${t('grpfolders_col_contribute', lang)}</th>`
+            + `<th>Publisher</th><th>${t('grpfolders_col_owner', lang)}</th><th></th></tr>\n`;
 
    for (const d of docs) {
       const pathParts = String(d.path).split('/');

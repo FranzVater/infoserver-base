@@ -87,7 +87,7 @@ export default async function AppointmentList(ctx, argsStr) {
    const lang    = ctx.lang ?? 'de';
 
    if (!session?.userid)
-      return `<div class="info">${t('msg_please_login', lang, 'Bitte anmelden.')}</div>`;
+      return `<div class="info">${t('msg_please_login', lang)}</div>`;
 
    const gids = (session.groups ?? []).filter(g => /^\d+$/.test(g) && BigInt(g) > 0n);
 
@@ -140,13 +140,14 @@ export default async function AppointmentList(ctx, argsStr) {
 
    if (rows.error) return `<div class="error">${esc(rows.error)}</div>`;
    if (!rows.length)
-      return CSS + `<div class="appt-empty">${t('appt_none', lang, 'Keine Termine im gewählten Zeitraum.')}</div>`;
+      return CSS + `<div class="appt-empty">${t('appt_none', lang)}</div>`;
 
    const today = new Date().toISOString().slice(0, 10);
 
    let out = CSS;
    out += `<table class="appt-list-table"><thead><tr>`;
-   out += `<th>Datum / Zeit</th><th>Titel</th><th>Art</th><th>Gruppe</th><th>Kontext</th><th></th>`;
+   out += `<th>${t('appt_col_datetime', lang)}</th><th>${t('ui_col_title', lang)}</th><th>${t('appt_col_kind', lang)}</th>`
+        + `<th>${t('ui_col_group', lang)}</th><th>${t('appt_col_context', lang)}</th><th></th>`;
    out += `</tr></thead><tbody>\n`;
 
    const icalMap = {};

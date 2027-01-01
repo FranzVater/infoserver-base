@@ -42,7 +42,7 @@ function icgFilter(inp){
 export default async function IconGallery(ctx, argsStr) {
    const opts = parseArgs(argsStr ?? '', {});
    const { lang, docdir } = ctx;
-   const T   = (s, f) => t(s, lang, f);
+   const T   = s => t(s, lang);
    const dir = safeRel(opts.dir ?? 'icons');
    if (!dir) return '';
 
@@ -51,7 +51,7 @@ export default async function IconGallery(ctx, argsStr) {
       names = (await readdir(path.join(config.workbase, lang, docdir, dir)))
          .filter(f => f.endsWith('.svg')).map(f => f.slice(0, -4)).sort();
    } catch {
-      return `<div class="warn">${esc(T('icongallery_no_folder', 'Icon-Ordner fehlt'))}: ${esc(dir)}</div>`;
+      return `<div class="warn">${esc(T('icongallery_no_folder'))}: ${esc(dir)}</div>`;
    }
 
    let tags = {};
@@ -62,15 +62,15 @@ export default async function IconGallery(ctx, argsStr) {
 
    const dirUrl = (ctx.url ?? '').split('?')[0].replace(/\/[^/]+$/, '') + '/' + dir;
    let out = `${STYLE}\n<div class="icg">\n<div class="icg_bar">`
-      + `<input type="search" placeholder="${esc(T('icongallery_search', 'Suchen (Name oder Stichwort) …'))}" oninput="icgFilter(this)">`
-      + `<span><span class="icg_count">${names.length}</span> ${esc(T('icongallery_icons', 'Icons'))}</span></div>\n<div class="icg_grid">\n`;
+      + `<input type="search" placeholder="${esc(T('icongallery_search'))}" oninput="icgFilter(this)">`
+      + `<span><span class="icg_count">${names.length}</span> ${esc(T('icongallery_icons'))}</span></div>\n<div class="icg_grid">\n`;
    for (const name of names) {
       const src    = `${dirUrl}/${encodeURIComponent(name)}.svg`;
       const search = [name, ...(Array.isArray(tags[name]) ? tags[name] : [])].join(' ').toLowerCase();
       out += `<div class="icg_item" data-search="${esc(search)}" title="${esc(search)}">`
            + `<img src="${esc(src)}" alt="" loading="lazy">`
            + `<span class="icg_name">${esc(name)}</span>`
-           + `<a href="${esc(src)}" download>${esc(T('icongallery_download', 'Download'))}</a></div>\n`;
+           + `<a href="${esc(src)}" download>${esc(T('icongallery_download'))}</a></div>\n`;
    }
    return out + `</div>\n</div>\n${SCRIPT}`;
 }

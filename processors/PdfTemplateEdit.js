@@ -8,7 +8,7 @@ import path from 'node:path';
 import { parseArgs } from '../lib/parseArgs.js';
 import { esc, ICON_PENCIL, icon } from '../lib/formHelper.js';
 import { config }    from '../lib/config.js';
-import { t }         from '../lib/texts.js';
+import { t, tf } from '../lib/texts.js';
 
 const TEMPLATE_DOCDIR = 'site.pdftemplates';
 const TEMPLATE_SUBDIR = 'files';
@@ -26,7 +26,7 @@ export default async function PdfTemplateEdit(ctx, argsStr) {
 
    let relFile = String(ctx.params?.file ?? opts.file ?? '');
    if (relFile && !/^[\w.\-]+$/.test(relFile))
-      return `<div class="error">Ungültiger Dateiname.</div>`;
+      return `<div class="error">${t('pdftpl_bad_name', lang)}</div>`;
 
    const templateRoot = path.join(config.workbase, lang, TEMPLATE_DOCDIR, TEMPLATE_SUBDIR);
 
@@ -66,10 +66,10 @@ export default async function PdfTemplateEdit(ctx, argsStr) {
       filesHtml += `  <td class="docfiles_size">${esc(sz)}</td>\n`;
       filesHtml += `  <td class="docfiles_date">${esc(mt)}</td>\n`;
       filesHtml += `  <td class="docfiles_actions">`
-                 + `<button type="button" class="btn btn-sm" title="Umbenennen"`
+                 + `<button type="button" class="btn btn-sm" title="${esc(t('but_rename', lang))}"`
                  + ` onclick="pteRename(${JSON.stringify(fname)},${JSON.stringify(pageUrl)})">${ICON_PENCIL}</button> `
-                 + `<button type="button" class="btn btn-sm btn-danger" title="Löschen"`
-                 + ` onclick="if(confirm(${JSON.stringify(fname + ' löschen?')}))postAction('${esc(delUrl)}')">`
+                 + `<button type="button" class="btn btn-sm btn-danger" title="${esc(t('ui_delete', lang))}"`
+                 + ` onclick="if(confirm(${JSON.stringify(tf('pdftpl_confirm_delete', lang, { name: fname }))}))postAction('${esc(delUrl)}')">`
                  + `${icon('trash-2')}</button></td>\n`;
       filesHtml += `</tr>\n`;
    }
@@ -79,7 +79,7 @@ export default async function PdfTemplateEdit(ctx, argsStr) {
    filesHtml += `<div class="docfiles_uploadtoggle">`
              + `<button type="button" class="btn btn-sm"`
              + ` onclick="var f=document.getElementById('pte_uploadform');f.style.display=f.style.display==='none'?'block':'none';">`
-             + `+ PDF hochladen</button></div>\n`
+             + `+ ${t('pdftpl_upload', lang)}</button></div>\n`
              + `<div id="pte_uploadform" class="docfiles_uploadform" style="display:none">\n`
              + `  <form enctype="multipart/form-data" accept-charset="UTF-8" method="post" action="/node/files/upload">\n`
              + `    <input type="hidden" name="lang"   value="${esc(lang)}">\n`
@@ -87,20 +87,20 @@ export default async function PdfTemplateEdit(ctx, argsStr) {
              + `    <input type="hidden" name="subdir" value="${TEMPLATE_SUBDIR}">\n`
              + `    <input type="hidden" name="back"   value="${esc(pageUrl)}">\n`
              + `    <input type="file" name="the_file" accept="application/pdf" multiple>\n`
-             + `    <input type="submit" value="Hochladen">\n`
+             + `    <input type="submit" value="${esc(t('but_upload', lang))}">\n`
              + `  </form>\n`
              + `</div>\n`;
 
    // --- Vorschau-Bereich ---
    const backLink = backto
-      ? ` &nbsp;<a href="${esc(backto)}" class="btn btn-sm">← ${t('ui_back', lang, 'Zurück')}</a>` : '';
+      ? ` &nbsp;<a href="${esc(backto)}" class="btn btn-sm">← ${t('ui_back', lang)}</a>` : '';
 
    let previewHtml;
    if (relFile && files.includes(relFile)) {
       previewHtml = `<div style="margin-bottom:0.5em;"><strong>${esc(relFile)}</strong>${backLink}</div>\n`
                   + `<embed src="${esc(fileUrl(relFile))}" type="application/pdf" style="width:100%;height:80vh;border:1px solid #ccc;">\n`;
    } else {
-      const msg = relFile ? `Datei nicht gefunden: <code>${esc(relFile)}</code>` : `Bitte links eine PDF-Vorlage auswählen.`;
+      const msg = relFile ? `${t('pdftpl_not_found', lang)}: <code>${esc(relFile)}</code>` : t('pdftpl_select', lang);
       previewHtml = `<div style="padding:1em;color:#888;">${msg}${backLink}</div>\n`;
    }
 
@@ -136,7 +136,7 @@ function pteRename(fname, pageUrl){
 </script>
 <div class="container">
   <div class="docfiles">
-    <h4 class="docfiles_title">PDF-Vorlagen</h4>
+    <h4 class="docfiles_title">${t('pdftpl_title', lang)}</h4>
 ${filesHtml}  </div>
   <div class="editor-form-area">
 ${previewHtml}  </div>

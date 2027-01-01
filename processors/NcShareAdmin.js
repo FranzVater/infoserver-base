@@ -27,10 +27,10 @@ function decPw(enc) {
 }
 
 function statusDot(syncOk, lastSync, lang = 'de') {
-   if (!lastSync) return `<span style="color:#888" title="${t('nc_status_never', lang, 'Noch nie synchronisiert')}">&#9679;</span>`;
+   if (!lastSync) return `<span style="color:#888" title="${t('nc_status_never', lang)}">&#9679;</span>`;
    if (syncOk === 't' || syncOk === 'true' || syncOk === '1')
-      return `<span style="color:green" title="${t('nc_status_ok', lang, 'OK:')} ${esc(lastSync)}">&#9679;</span>`;
-   return `<span style="color:red" title="${t('nc_status_error', lang, 'Fehler:')} ${esc(lastSync)}">&#9679;</span>`;
+      return `<span style="color:green" title="${t('nc_status_ok', lang)} ${esc(lastSync)}">&#9679;</span>`;
+   return `<span style="color:red" title="${t('nc_status_error', lang)} ${esc(lastSync)}">&#9679;</span>`;
 }
 
 function validLocalname(s) {
@@ -56,7 +56,7 @@ function groupSelect(fname, current, grouplist, allowEmpty = true, lang = 'de') 
    let h = `<select name="${esc(fname)}">`;
    if (allowEmpty) {
       const sel = !current ? ' selected' : '';
-      h += `<option value=""${sel}>${t('nc_no_select', lang, '— keine —')}</option>`;
+      h += `<option value=""${sel}>${t('nc_no_select', lang)}</option>`;
    }
    for (const r of grouplist) {
       const sel = String(r.ugid) === String(current) ? ' selected' : '';
@@ -80,24 +80,24 @@ async function renderList(ctx, lang = 'de') {
        FROM is_shares ORDER BY nc_name`
    );
 
-   let ret = `<div class="nca-section">\n<h3>${t('nc_title_list', lang, 'Nextcloud-Shares')}</h3>\n`;
-   ret += `<p><a class="btn btn-primary" href="${esc(pageUrl)}?nca_action=new">${t('nc_but_new', lang, 'Neuen Share anlegen')}</a></p>\n`;
+   let ret = `<div class="nca-section">\n<h3>${t('nc_title_list', lang)}</h3>\n`;
+   ret += `<p><a class="btn btn-primary" href="${esc(pageUrl)}?nca_action=new">${t('nc_but_new', lang)}</a></p>\n`;
 
    if (!rows.length) {
-      ret += `<p class="ps-hint">${t('nc_no_shares', lang, 'Keine Shares konfiguriert.')}</p>\n`;
+      ret += `<p class="ps-hint">${t('nc_no_shares', lang)}</p>\n`;
    } else {
       ret += `<table class="table_fine" style="width:100%">\n<thead><tr>`;
-      ret += `<th>${t('nc_col_status', lang, 'Status')}</th><th>${t('nc_col_name', lang, 'Name')}</th><th>${t('nc_col_type', lang, 'Typ')}</th><th>${t('nc_col_server', lang, 'NC-Server')}</th>`;
-      ret += `<th>${t('nc_col_local', lang, 'Lokal')}</th><th>${t('nc_col_interval', lang, 'Intervall')}</th><th>${t('nc_col_active', lang, 'Aktiv')}</th><th>${t('nc_col_actions', lang, 'Aktionen')}</th>`;
+      ret += `<th>${t('nc_col_status', lang)}</th><th>${t('nc_col_name', lang)}</th><th>${t('nc_col_type', lang)}</th><th>${t('nc_col_server', lang)}</th>`;
+      ret += `<th>${t('nc_col_local', lang)}</th><th>${t('nc_col_interval', lang)}</th><th>${t('nc_col_active', lang)}</th><th>${t('nc_col_actions', lang)}</th>`;
       ret += `</tr></thead>\n<tbody>\n`;
       for (const r of rows) {
          const [share_id, nc_name, auth_type, nc_url, localname, , interval, enabled, last_sync, sync_ok, sync_msg] = Object.values(r);
          const dot   = statusDot(sync_ok, last_sync, lang);
-         const typ   = auth_type === 'link' ? t('nc_type_link', lang, 'Link') : t('nc_type_user', lang, 'Benutzer');
-         const aktiv = (enabled === 't' || enabled === 'true') ? t('nc_active_yes', lang, 'ja') : t('nc_active_no', lang, 'nein');
+         const typ   = auth_type === 'link' ? t('nc_type_link', lang) : t('nc_type_user', lang);
+         const aktiv = (enabled === 't' || enabled === 'true') ? t('nc_active_yes', lang) : t('nc_active_no', lang);
          const msgE  = esc(String(sync_msg ?? '').slice(0, 200));
-         const syncConfirm = JSON.stringify(t('nc_confirm_sync', lang, 'Jetzt synchronisieren?'));
-         const delConfirm  = JSON.stringify(t('nc_confirm_delete', lang, 'Eintrag wirklich löschen?') + '\n' + t('nc_ok_deleted_note', lang, 'Lokales Verzeichnis bleibt erhalten.'));
+         const syncConfirm = JSON.stringify(t('nc_confirm_sync', lang));
+         const delConfirm  = JSON.stringify(t('nc_confirm_delete', lang) + '\n' + t('nc_ok_deleted_note', lang));
          ret += `<tr>\n`;
          ret += `  <td title="${msgE}">${dot}</td>\n`;
          ret += `  <td>${esc(nc_name)}</td>\n`;
@@ -107,9 +107,9 @@ async function renderList(ctx, lang = 'de') {
          ret += `  <td>${esc(String(interval))} min</td>\n`;
          ret += `  <td>${aktiv}</td>\n`;
          ret += `  <td nowrap>\n`;
-         ret += `    <a href="${esc(pageUrl)}?nca_action=edit&amp;nca_id=${esc(String(share_id))}">${t('nc_act_edit', lang, 'Bearbeiten')}</a> &nbsp;\n`;
-         ret += `    <a href="${esc(pageUrl)}?nca_action=manualsync&amp;nca_id=${esc(String(share_id))}" onclick="return confirm(${syncConfirm})">${t('nc_act_sync', lang, 'Sync')}</a> &nbsp;\n`;
-         ret += `    <a href="${esc(pageUrl)}?nca_action=remove&amp;nca_id=${esc(String(share_id))}" style="color:red" onclick="return confirm(${delConfirm})">${t('nc_act_delete', lang, 'Löschen')}</a>\n`;
+         ret += `    <a href="${esc(pageUrl)}?nca_action=edit&amp;nca_id=${esc(String(share_id))}">${t('nc_act_edit', lang)}</a> &nbsp;\n`;
+         ret += `    <a href="${esc(pageUrl)}?nca_action=manualsync&amp;nca_id=${esc(String(share_id))}" onclick="return confirm(${syncConfirm})">${t('nc_act_sync', lang)}</a> &nbsp;\n`;
+         ret += `    <a href="${esc(pageUrl)}?nca_action=remove&amp;nca_id=${esc(String(share_id))}" style="color:red" onclick="return confirm(${delConfirm})">${t('nc_act_delete', lang)}</a>\n`;
          ret += `  </td>\n</tr>\n`;
       }
       ret += `</tbody></table>\n`;
@@ -149,7 +149,7 @@ async function renderForm(ctx, shareId, msg = '', lang = 'de') {
    }
 
    const grouplist = await query('SELECT ugid, nickname FROM is_usergroups ORDER BY nickname');
-   const title     = isNew ? t('nc_title_new', lang, 'Neuen Nextcloud-Share anlegen') : t('nc_title_edit', lang, 'Share bearbeiten');
+   const title     = isNew ? t('nc_title_new', lang) : t('nc_title_edit', lang);
    const actionVal = isNew ? 'create' : 'update';
 
    let ret = `<div class="nca-section">\n<h3>${esc(title)}</h3>\n`;
@@ -160,57 +160,57 @@ async function renderForm(ctx, shareId, msg = '', lang = 'de') {
    if (!isNew) ret += `<input type="hidden" name="nca_id" value="${esc(String(shareId))}">\n`;
 
    ret += `<table class="ps-qb-table" style="width:100%;max-width:700px">\n`;
-   ret += row(t('nc_field_name', lang, 'Name (intern)'), `<input type="text" name="nc_name" value="${esc(fd.nc_name)}" size="50" required>`);
+   ret += row(t('nc_field_name', lang), `<input type="text" name="nc_name" value="${esc(fd.nc_name)}" size="50" required>`);
 
    const selLink = fd.auth_type === 'link' ? ' selected' : '';
    const selUser = fd.auth_type === 'user' ? ' selected' : '';
-   ret += row(t('nc_field_type', lang, 'Share-Typ'),
+   ret += row(t('nc_field_type', lang),
       `<select name="auth_type" id="nca-auth-type" onchange="ncaToggleAuthType(this.value)">` +
-      `<option value="link"${selLink}>${t('nc_type_link_label', lang, 'Öffentlicher Link-Share')}</option>` +
-      `<option value="user"${selUser}>${t('nc_type_user_label', lang, 'NC-Benutzer-Authentifizierung')}</option>` +
+      `<option value="link"${selLink}>${t('nc_type_link_label', lang)}</option>` +
+      `<option value="user"${selUser}>${t('nc_type_user_label', lang)}</option>` +
       `</select>`);
 
-   ret += row(t('nc_field_url', lang, 'Nextcloud-URL'), `<input type="url" name="nc_url" value="${esc(fd.nc_url)}" size="50" required placeholder="https://cloud.beispiel.de">`);
-   ret += row(`<span id="nca-token-label">${t('nc_field_token', lang, 'Share-Token')}</span>`, `<input type="text" name="token" id="nca-token" value="${esc(fd.token)}" size="40" required>`);
+   ret += row(t('nc_field_url', lang), `<input type="url" name="nc_url" value="${esc(fd.nc_url)}" size="50" required placeholder="https://cloud.beispiel.de">`);
+   ret += row(`<span id="nca-token-label">${t('nc_field_token', lang)}</span>`, `<input type="text" name="token" id="nca-token" value="${esc(fd.token)}" size="40" required>`);
 
    const displayPath = fd.auth_type === 'user' ? '' : 'display:none';
    ret += `<tr id="nca-row-ncpath" style="${displayPath}">`;
-   ret += `<td style="padding:4px 8px"><label>${t('nc_field_ncpath', lang, 'Pfad im NC')}</label></td>`;
+   ret += `<td style="padding:4px 8px"><label>${t('nc_field_ncpath', lang)}</label></td>`;
    ret += `<td style="padding:4px 8px"><input type="text" name="nc_path" value="${esc(fd.nc_path)}" size="40" placeholder="/Ordner/Unterordner"></td>`;
    ret += `</tr>\n`;
 
-   const pwHint = isNew ? t('nc_pw_hint_new', lang, 'Leer lassen wenn kein Passwort') : t('nc_pw_hint_edit', lang, 'Leer lassen = unveraendert');
-   ret += row(t('nc_field_password', lang, 'Passwort'), `<input type="password" name="password" size="40" autocomplete="new-password"><br><small>${pwHint}</small>`);
+   const pwHint = isNew ? t('nc_pw_hint_new', lang) : t('nc_pw_hint_edit', lang);
+   ret += row(t('nc_field_password', lang), `<input type="password" name="password" size="40" autocomplete="new-password"><br><small>${pwHint}</small>`);
 
    if (isNew) {
-      ret += row(`${t('nc_field_localname', lang, 'Lokaler Verzeichnisname')}<br><small>(nc.<b>name</b>)</small>`,
-         `<input type="text" name="localname" id="nca-localname" value="${esc(fd.localname)}" size="40" required pattern="[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}"><br><small>${t('nc_localname_hint', lang, 'Wird aus Token abgeleitet, anpassbar')}</small>`);
+      ret += row(`${t('nc_field_localname', lang)}<br><small>(nc.<b>name</b>)</small>`,
+         `<input type="text" name="localname" id="nca-localname" value="${esc(fd.localname)}" size="40" required pattern="[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}"><br><small>${t('nc_localname_hint', lang)}</small>`);
    } else {
-      ret += row(t('nc_field_localname', lang, 'Lokaler Verzeichnisname'), `<code>nc.${esc(fd.localname)}</code> <small>${t('nc_localname_fixed', lang, '(nicht änderbar)')}</small><input type="hidden" name="localname" value="${esc(fd.localname)}">`);
+      ret += row(t('nc_field_localname', lang), `<code>nc.${esc(fd.localname)}</code> <small>${t('nc_localname_fixed', lang)}</small><input type="hidden" name="localname" value="${esc(fd.localname)}">`);
    }
 
-   ret += row(t('nc_field_language', lang, 'Sprache'), `<input type="text" name="language" value="${esc(fd.language)}" size="5">`);
-   ret += row(t('nc_field_interval', lang, 'Sync-Intervall (Minuten)'), `<input type="number" name="sync_interval_min" value="${esc(fd.sync_interval_min)}" min="5" max="1440" size="6">`);
+   ret += row(t('nc_field_language', lang), `<input type="text" name="language" value="${esc(fd.language)}" size="5">`);
+   ret += row(t('nc_field_interval', lang), `<input type="number" name="sync_interval_min" value="${esc(fd.sync_interval_min)}" min="5" max="1440" size="6">`);
 
    const selDown = fd.sync_direction === 'down' ? ' selected' : '';
    const selBoth = fd.sync_direction === 'both' ? ' selected' : '';
-   ret += row(t('nc_field_direction', lang, 'Sync-Richtung'),
+   ret += row(t('nc_field_direction', lang),
       `<select name="sync_direction">` +
-      `<option value="down"${selDown}>${t('nc_dir_down', lang, '1-Wege: Nextcloud → lokal')}</option>` +
-      `<option value="both"${selBoth}>${t('nc_dir_both', lang, '2-Wege: bidirektional (rclone bisync)')}</option>` +
+      `<option value="down"${selDown}>${t('nc_dir_down', lang)}</option>` +
+      `<option value="both"${selBoth}>${t('nc_dir_both', lang)}</option>` +
       `</select>`);
 
-   ret += row(t('nc_field_audience', lang, 'Leserecht (audience)'),       groupSelect('audience',  fd.audience,  grouplist, true,  lang));
-   ret += row(t('nc_field_owner', lang, 'Owner-Gruppe (is_docs)'),        groupSelect('owner',     fd.owner,     grouplist, false, lang));
-   ret += row(t('nc_field_publisher', lang, 'Publisher-Gruppe (is_docs)'),groupSelect('publisher', fd.publisher, grouplist, true,  lang));
+   ret += row(t('nc_field_audience', lang),       groupSelect('audience',  fd.audience,  grouplist, true,  lang));
+   ret += row(t('nc_field_owner', lang),        groupSelect('owner',     fd.owner,     grouplist, false, lang));
+   ret += row(t('nc_field_publisher', lang),groupSelect('publisher', fd.publisher, grouplist, true,  lang));
 
    const chk = fd.enabled === '1' ? ' checked' : '';
-   ret += row(t('nc_field_enabled', lang, 'Aktiv'), `<input type="checkbox" name="enabled" value="1"${chk}>`);
+   ret += row(t('nc_field_enabled', lang), `<input type="checkbox" name="enabled" value="1"${chk}>`);
 
    ret += `</table>\n`;
    ret += `<div class="ps-form-actions" style="margin-top:0.8rem">\n`;
-   ret += `  <button type="submit" class="btn btn-primary">${isNew ? t('nc_but_create', lang, 'Anlegen') : t('nc_but_save', lang, 'Speichern')}</button>\n`;
-   ret += `  <a href="${esc(pageUrl)}">${t('nc_but_cancel', lang, 'Abbrechen')}</a>\n`;
+   ret += `  <button type="submit" class="btn btn-primary">${isNew ? t('nc_but_create', lang) : t('nc_but_save', lang)}</button>\n`;
+   ret += `  <a href="${esc(pageUrl)}">${t('nc_but_cancel', lang)}</a>\n`;
    ret += `</div>\n</form>\n`;
 
    ret += `<script>\n(function(){\n`;
@@ -218,7 +218,7 @@ async function renderForm(ctx, shareId, msg = '', lang = 'de') {
    ret += `    var rowP=document.getElementById('nca-row-ncpath');\n`;
    ret += `    var lblT=document.getElementById('nca-token-label');\n`;
    ret += `    rowP.style.display=(v==='user')?'':'none';\n`;
-   ret += `    lblT.textContent=(v==='link')?${JSON.stringify(t('nc_token_label_link', lang, 'Share-Token'))}:${JSON.stringify(t('nc_token_label_user', lang, 'NC-Benutzername'))};\n`;
+   ret += `    lblT.textContent=(v==='link')?${JSON.stringify(t('nc_token_label_link', lang))}:${JSON.stringify(t('nc_token_label_user', lang))};\n`;
    ret += `  }\n`;
    ret += `  window.ncaToggleAuthType=ncaToggleAuthType;\n`;
    ret += `  ncaToggleAuthType('${fd.auth_type === 'link' ? 'link' : 'user'}');\n`;
@@ -254,7 +254,7 @@ async function doCreate(ctx, lang = 'de') {
    const publisher       = get('publisher');
    const enabled         = p.enabled ? 'true' : 'false';
 
-   if (!nc_name || !nc_url || !token) return renderForm(ctx, null, t('nc_err_required', lang, 'Name, NC-URL und Token sind Pflichtfelder.'), lang);
+   if (!nc_name || !nc_url || !token) return renderForm(ctx, null, t('nc_err_required', lang), lang);
    if (!['link','user'].includes(auth_type)) auth_type = 'link';
    if (!['down','both'].includes(sync_direction)) sync_direction = 'down';
    if (isNaN(sync_interval_min) || sync_interval_min < 5) sync_interval_min = 60;
@@ -264,14 +264,14 @@ async function doCreate(ctx, lang = 'de') {
 
    if (!localname) localname = deriveLocalname(auth_type, token, nc_path);
    if (localname.startsWith('nc.')) localname = localname.slice(3);
-   if (!validLocalname(localname)) return renderForm(ctx, null, t('nc_err_localname', lang, 'Ungültiger Verzeichnisname: nur Buchstaben, Ziffern, Punkt, Bindestrich erlaubt.'), lang);
+   if (!validLocalname(localname)) return renderForm(ctx, null, t('nc_err_localname', lang), lang);
 
    const existing = await queryOne('SELECT share_id FROM is_shares WHERE localname = $1', [localname]);
-   if (existing) return renderForm(ctx, null, `nc.${localname} ${t('nc_err_localname_exists', lang, 'Verzeichnisname existiert bereits.')}`, lang);
+   if (existing) return renderForm(ctx, null, `nc.${localname} ${t('nc_err_localname_exists', lang)}`, lang);
 
    const localDir = `${WORKBASE}/nc.${localname}`;
    try { await mkdir(localDir, { recursive: true }); } catch {}
-   if (!existsSync(localDir)) return renderForm(ctx, null, `${t('nc_err_mkdir', lang, 'Konnte Verzeichnis nicht erstellen:')} ${localDir}`, lang);
+   if (!existsSync(localDir)) return renderForm(ctx, null, `${t('nc_err_mkdir', lang)} ${localDir}`, lang);
 
    const pwEnc = encPw(password);
 
@@ -296,11 +296,11 @@ async function doCreate(ctx, lang = 'de') {
          [docPath, nc_name, 'nc_share', randomUUID(), audNum ?? 0, pubNum ?? 0, ownNum]
       );
    } catch (e) {
-      return renderForm(ctx, null, `${t('nc_err_db', lang, 'Datenbankfehler:')} ${e.message}`, lang);
+      return renderForm(ctx, null, `${t('nc_err_db', lang)} ${e.message}`, lang);
    }
 
    runSyncBackground(null);
-   let out = `<div class="success">Share '<b>${esc(nc_name)}</b>' ${t('nc_ok_created', lang, 'angelegt. Erster Sync läuft im Hintergrund.')}</div>\n`;
+   let out = `<div class="success">Share '<b>${esc(nc_name)}</b>' ${t('nc_ok_created', lang)}</div>\n`;
    out += await renderList(ctx, lang);
    return out;
 }
@@ -327,7 +327,7 @@ async function doUpdate(ctx, lang = 'de') {
    const publisher       = get('publisher');
    const enabled         = p.enabled ? 'true' : 'false';
 
-   if (!nc_name || !nc_url || !token) return renderForm(ctx, shareId, t('nc_err_required', lang, 'Name, NC-URL und Token sind Pflichtfelder.'), lang);
+   if (!nc_name || !nc_url || !token) return renderForm(ctx, shareId, t('nc_err_required', lang), lang);
    if (!['down','both'].includes(sync_direction)) sync_direction = 'down';
    if (isNaN(sync_interval_min) || sync_interval_min < 5) sync_interval_min = 60;
 
@@ -364,10 +364,10 @@ async function doUpdate(ctx, lang = 'de') {
          await query(`UPDATE is_docs SET ${docUpdates.join(',')} WHERE path=$${dv.length}`, dv);
       }
    } catch (e) {
-      return renderForm(ctx, shareId, `${t('nc_err_db', lang, 'Datenbankfehler:')} ${e.message}`, lang);
+      return renderForm(ctx, shareId, `${t('nc_err_db', lang)} ${e.message}`, lang);
    }
 
-   let out = `<div class="success">Share '<b>${esc(nc_name)}</b>' ${t('nc_ok_updated', lang, 'aktualisiert.')}</div>\n`;
+   let out = `<div class="success">Share '<b>${esc(nc_name)}</b>' ${t('nc_ok_updated', lang)}</div>\n`;
    out += await renderList(ctx, lang);
    return out;
 }
@@ -386,10 +386,10 @@ async function doRemove(ctx, lang = 'de') {
       await query('DELETE FROM is_shares WHERE share_id = $1', [shareId]);
       await query('DELETE FROM is_docs WHERE path = $1', [docPath]);
    } catch (e) {
-      return `<div class="error">${t('nc_err_db', lang, 'Datenbankfehler:')} ${esc(e.message)}</div>\n` + await renderList(ctx, lang);
+      return `<div class="error">${t('nc_err_db', lang)} ${esc(e.message)}</div>\n` + await renderList(ctx, lang);
    }
 
-   let out = `<div class="success">Share '<b>${esc(nc_name)}</b>' ${t('nc_ok_deleted', lang, 'gelöscht.')}<br><small>${t('nc_ok_deleted_note', lang, 'Lokales Verzeichnis bleibt erhalten.')} nc.${esc(localname)}</small></div>\n`;
+   let out = `<div class="success">Share '<b>${esc(nc_name)}</b>' ${t('nc_ok_deleted', lang)}<br><small>${t('nc_ok_deleted_note', lang)} nc.${esc(localname)}</small></div>\n`;
    out += await renderList(ctx, lang);
    return out;
 }
@@ -398,7 +398,7 @@ async function doSync(ctx, lang = 'de') {
    const shareId = parseInt(String(ctx.params?.nca_id ?? ''), 10);
    if (!shareId) return '';
    runSyncBackground(shareId);
-   return `<div class="success">Share ${shareId}: ${t('nc_sync_started', lang, 'Sync gestartet (läuft im Hintergrund).')}</div>\n`;
+   return `<div class="success">Share ${shareId}: ${t('nc_sync_started', lang)}</div>\n`;
 }
 
 export default async function NcShareAdmin(ctx, argsStr) {

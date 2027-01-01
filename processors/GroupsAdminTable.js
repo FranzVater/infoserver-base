@@ -6,8 +6,11 @@
 import { parseArgs } from '../lib/parseArgs.js';
 import { query }     from '../lib/db.js';
 import { parseColumns, argWarnings, isGroupAdmin } from '../lib/adminTable.js';
+import { t }               from '../lib/texts.js';
 
-const DEFAULT_COLS = ['name', 'Name', 'email', 'E-Mail', 'descr', 'Beschreibung'];  // gidCol + 'ID' prepended at runtime
+// Standardspalten ohne -columns: name, email, descr (gidCol + 'ID' kommt davor)
+const defaultCols = lang => ({ cols: ['name', 'email', 'descr'],
+   labels: [t('ui_col_name', lang), t('ps_col_email1', lang), t('ui_col_descr', lang)], bad: [] });
 
 function esc(v) {
    if (v == null) return '';
@@ -29,7 +32,8 @@ export default async function GroupsAdminTable(ctx, argsStr) {
    const gidCol   = kind === 'peergroup' ? 'pgid' : 'ugid';
    const editlink = opts.editlink !== undefined ? opts.editlink : 'edit.html';
 
-   const { cols, labels, bad } = parseColumns(opts.columns || DEFAULT_COLS.join(' '), ALLOWED_COLS[kind]);
+   const lang = ctx.lang ?? 'de';
+   const { cols, labels, bad } = opts.columns ? parseColumns(opts.columns, ALLOWED_COLS[kind]) : defaultCols(lang);
    const userCols   = [gidCol, ...cols];
    const userLabels = ['ID', ...labels];
 
@@ -79,7 +83,7 @@ export default async function GroupsAdminTable(ctx, argsStr) {
       if (editlink) {
          let href = `${esc(editlink)}?uuid=${esc(row.uuid)}&${gidCol}=${esc(row[gidCol])}`;
          if (opts.backto) href += `&backto=${encodeURIComponent(opts.backto)}`;
-         out += `<td><a href="${href}">Bearbeiten</a></td>`;
+         out += `<td><a href="${href}">${t('table_edit', lang)}</a></td>`;
       }
       out += '</tr>\n';
    }

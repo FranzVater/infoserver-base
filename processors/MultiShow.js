@@ -24,15 +24,15 @@ export default async function MultiShow(ctx) {
 
    const pageUrl = `/coop/works/${lang}/wikipage/${docdir}/${ctx.docfile ?? '_wiki.html'}`;
    const editBtn = canEdit
-      ? `<a id="ms_editbtn" href="${esc(pageUrl)}?edit=1" title="${esc(t('ms_edit', lang, 'Show bearbeiten'))}">⚙</a>\n`
+      ? `<a id="ms_editbtn" href="${esc(pageUrl)}?edit=1" title="${esc(t('ms_edit', lang))}">⚙</a>\n`
       : '';
    let out = `<link rel="stylesheet" href="/public/js/multishow/multishow.css">\n`;
 
    const cfg = await readConfig(lang, docdir);
    const images = cfg ? cfg.series.reduce((n, s) => n + s.images.length, 0) : 0;
    if (!cfg || !images) {
-      return out + `<div class="ms_empty">${esc(t('ms_empty', lang, 'Diese Show enthält noch keine Bilder.'))}`
-         + (canEdit ? ` <a href="${esc(pageUrl)}?edit=1">${esc(t('ms_edit', lang, 'Show bearbeiten'))}</a>` : '')
+      return out + `<div class="ms_empty">${esc(t('ms_empty', lang))}`
+         + (canEdit ? ` <a href="${esc(pageUrl)}?edit=1">${esc(t('ms_edit', lang))}</a>` : '')
          + `</div>\n`;
    }
 

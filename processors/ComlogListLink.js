@@ -6,6 +6,7 @@
 import { query }        from '../lib/db.js';
 import { checkAccess } from '../lib/session.js';
 import { parseArgs }   from '../lib/parseArgs.js';
+import { t }               from '../lib/texts.js';
 
 const esc  = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const escA = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -19,7 +20,7 @@ export default async function ComlogListLink(ctx, argsStr) {
    const opts      = parseArgs(resolvedArgs, ctx.params);
    const session   = ctx.session;
    const publisher = String(opts.publisher ?? '').trim();
-   const label     = opts.label ?? 'Kommunikation';
+   const label     = opts.label ?? t('comlog_label_default', ctx.lang ?? 'de');
    let   target    = String(opts.target ?? '').trim();
    if (!target) target = '../portal.admin.comlogs/_wiki.html';
 

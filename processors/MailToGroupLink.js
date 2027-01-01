@@ -6,9 +6,11 @@
 import { parseArgs }  from '../lib/parseArgs.js';
 import { namedQuery } from '../lib/namedQuery.js';
 import { esc }        from '../lib/formHelper.js';
+import { t, tf }               from '../lib/texts.js';
 
 export default async function MailToGroupLink(ctx, argsStr) {
    const urlP = ctx.params ?? {};
+   const lang = ctx.lang ?? 'de';
    const opts = {
       groups:  '',
       nickname: '',
@@ -25,7 +27,7 @@ export default async function MailToGroupLink(ctx, argsStr) {
    }
 
    const groups = opts.groups || urlP.groups || '';
-   if (!groups) return '<div class="error">Keine Gruppe ausgewählt!</div>';
+   if (!groups) return `<div class="error">${t('grpmembers_no_group', lang)}</div>`;
 
    // Get group name for subject line
    const { query } = await import('../lib/db.js');
@@ -35,8 +37,8 @@ export default async function MailToGroupLink(ctx, argsStr) {
 
    if (!opts.subject) {
       opts.subject = groupDescr
-         ? `eMail an die Gruppe '${groupDescr}'`
-         : 'eMail an diese Gruppe';
+         ? tf('mailgroup_subject', lang, { group: groupDescr })
+         : t('mailgroup_subject_nogroup', lang);
    }
 
    // Collect member emails via named query

@@ -14,6 +14,7 @@ import { esc, postOnClick, ICON_PENCIL } from '../lib/formHelper.js';
 import { sessionMemorySet } from '../lib/session.js';
 import { taskGroups, isTaskAdmin, groupsParam, restrictGroups } from '../lib/taskGroups.js';
 import TaskForm from './TaskForm.js';
+import { t, tf }               from '../lib/texts.js';
 
 // Aktionen des Formulars: TaskList zeigt dann TaskForm an ihrer Stelle, die Seite braucht kein edit.html
 const FORM_ACTIONS = new Set(['newTask', 'editTask', 'saveTask', 'duplicateTask', 'deleteTask', 'deleteConfirmedTask']);
@@ -30,21 +31,21 @@ function fmtDateTime(d) {
    return new Date(d).toISOString().slice(0, 16).replace('T', ' ');
 }
 
-function signalBadge(t) {
-   if (!t.signal_token) return '';
-   if (t.signal_updated_at) {
-      const ageMs   = Date.now() - new Date(t.signal_updated_at).getTime();
-      const staleMs = (t.signal_stale_after_seconds ?? 172800) * 1000;
+function signalBadge(task, lang) {
+   if (!task.signal_token) return '';
+   if (task.signal_updated_at) {
+      const ageMs   = Date.now() - new Date(task.signal_updated_at).getTime();
+      const staleMs = (task.signal_stale_after_seconds ?? 172800) * 1000;
       if (ageMs > staleMs) {
-         return `<span title="Letztes Signal: ${esc(fmtDateTime(t.signal_updated_at))}">&#10067; kein aktuelles Signal</span>`;
+         return `<span title="${esc(tf('task_signal_last', lang, { time: fmtDateTime(task.signal_updated_at) }))}">&#10067; ${t('task_signal_stale', lang)}</span>`;
       }
    } else {
-      return `<span title="Noch kein Signal empfangen">&#10067; kein aktuelles Signal</span>`;
+      return `<span title="${esc(t('task_signal_never', lang))}">&#10067; ${t('task_signal_stale', lang)}</span>`;
    }
-   const label = t.signal_value ? esc(t.signal_value) : (t.signal_active ? 'fällig' : 'nicht fällig');
-   return t.signal_active
-      ? `<span style="color:#1a7a1a;" title="${esc(fmtDateTime(t.signal_updated_at))}">&#128994; ${label}</span>`
-      : `<span style="color:#888;" title="${esc(fmtDateTime(t.signal_updated_at))}">&#9898; ${label}</span>`;
+   const label = task.signal_value ? esc(task.signal_value) : (task.signal_active ? t('task_due', lang) : t('task_not_due', lang));
+   return task.signal_active
+      ? `<span style="color:#1a7a1a;" title="${esc(fmtDateTime(task.signal_updated_at))}">&#128994; ${label}</span>`
+      : `<span style="color:#888;" title="${esc(fmtDateTime(task.signal_updated_at))}">&#9898; ${label}</span>`;
 }
 
 export default async function TaskList(ctx, argsStr) {
@@ -58,7 +59,7 @@ export default async function TaskList(ctx, argsStr) {
    const pid     = ctx.session?.userid ? String(ctx.session.userid) : '';
    // Eintragen darf jedes Mitglied der Gruppe, der die Aufgabe gehört
    const myGroups = (ctx.session?.groups ?? []).map(String);
-   const isMember = t => !!pid && myGroups.includes(String(t.ugid));
+   const isMember = task => !!pid && myGroups.includes(String(task.ugid));
 
    const action  = urlP.action ?? '';
    const taskId  = urlP.task_id ?? '';
@@ -77,16 +78,16 @@ export default async function TaskList(ctx, argsStr) {
             `INSERT INTO is_task_signups (task_id, person_id) VALUES ($1, $2)
              ON CONFLICT (task_id, person_id) DO NOTHING`,
             [taskId, pid]
-         ).catch(e => ctx.sid && sessionMemorySet(ctx.sid, 'Message', `Eintragen fehlgeschlagen: ${e.message}`));
+         ).catch(e => ctx.sid && sessionMemorySet(ctx.sid, 'Message', `${t('task_signup_failed', lang)}: ${e.message}`));
       } else if (ctx.sid) {
-         sessionMemorySet(ctx.sid, 'Message', 'Eintragen nur für Mitglieder der Gruppe dieser Aufgabe.');
+         sessionMemorySet(ctx.sid, 'Message', t('task_signup_members_only', lang));
       }
       ctx.redirect = backto;
       return '';
    }
    if (action === 'withdraw' && taskId && pid) {
       await query(`DELETE FROM is_task_signups WHERE task_id = $1 AND person_id = $2`, [taskId, pid])
-         .catch(e => ctx.sid && sessionMemorySet(ctx.sid, 'Message', `Austragen fehlgeschlagen: ${e.message}`));
+         .catch(e => ctx.sid && sessionMemorySet(ctx.sid, 'Message', `${t('task_withdraw_failed', lang)}: ${e.message}`));
       ctx.redirect = backto;
       return '';
    }
@@ -113,7 +114,7 @@ export default async function TaskList(ctx, argsStr) {
             JOIN is_persons p ON p.pid = su.person_id
             WHERE su.task_id = ANY($1::uuid[])
             ORDER BY su.signed_up_at`,
-           [tasks.map(t => t.id)]
+           [tasks.map(task => task.id)]
         )
       : [];
    const signupsByTask = new Map();
@@ -125,33 +126,34 @@ export default async function TaskList(ctx, argsStr) {
    if (canEdit && groups.length) {
       out += `<div style="margin-bottom:1em;"><a class="btn btn-primary" href="${escA(self)}?action=newTask${escA(groupsQ)}&backto=${escA(backto)}">`
            + `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`
-           + ` Aufgabe anlegen</a></div>\n`;
+           + ` ${t('task_create', lang)}</a></div>\n`;
    }
 
    if (!tasks.length) {
-      out += `<p class="text-muted">(noch keine Aufgaben)</p>\n`;
+      out += `<p class="text-muted">(${t('task_none', lang)})</p>\n`;
       return out;
    }
 
    out += `<table class="table_fine" style="width:100%;">\n`
-        + `<tr><th>Titel</th><th>Beschreibung</th><th>Gruppe</th><th>Datum</th><th>Signal</th><th>Trägt sich ein</th><th></th>${canEdit ? '<th></th>' : ''}</tr>\n`;
+        + `<tr><th>${t('ui_col_title', lang)}</th><th>${t('ui_col_descr', lang)}</th><th>${t('ui_col_group', lang)}</th><th>${t('task_col_date', lang)}</th>`
+        + `<th>${t('task_col_signal', lang)}</th><th>${t('task_col_signups', lang)}</th><th></th>${canEdit ? '<th></th>' : ''}</tr>\n`;
 
-   for (const t of tasks) {
-      const mine     = signupsByTask.get(t.id)?.some(s => s.person_id === pid) ?? false;
-      const names    = (signupsByTask.get(t.id) ?? []).map(s => esc(s.name)).join(', ') || '<span class="text-muted">–</span>';
-      const joinLink = !(mine || isMember(t)) ? '' : mine
-         ? `<a href="./_wiki.html?action=withdraw&task_id=${escA(t.id)}&backto=${escA(backto)}" onclick="${postOnClick('Von dieser Aufgabe austragen?')}">Austragen</a>`
-         : `<a class="btn btn-sm btn-primary" href="./_wiki.html?action=signup&task_id=${escA(t.id)}&backto=${escA(backto)}" onclick="${postOnClick()}">Ich übernehme das</a>`;
+   for (const task of tasks) {
+      const mine     = signupsByTask.get(task.id)?.some(s => s.person_id === pid) ?? false;
+      const names    = (signupsByTask.get(task.id) ?? []).map(s => esc(s.name)).join(', ') || '<span class="text-muted">–</span>';
+      const joinLink = !(mine || isMember(task)) ? '' : mine
+         ? `<a href="./_wiki.html?action=withdraw&task_id=${escA(task.id)}&backto=${escA(backto)}" onclick="${postOnClick(t('task_confirm_withdraw', lang))}">${t('task_withdraw', lang)}</a>`
+         : `<a class="btn btn-sm btn-primary" href="./_wiki.html?action=signup&task_id=${escA(task.id)}&backto=${escA(backto)}" onclick="${postOnClick()}">${t('task_signup', lang)}</a>`;
       const editCell = canEdit
-         ? `\n  <td><a href="${escA(self)}?action=editTask&id=${escA(t.id)}${escA(groupsQ)}&backto=${escA(backto)}" title="Bearbeiten" aria-label="Bearbeiten">${ICON_PENCIL}</a></td>`
+         ? `\n  <td><a href="${escA(self)}?action=editTask&id=${escA(task.id)}${escA(groupsQ)}&backto=${escA(backto)}" title="${escA(t('table_edit', lang))}" aria-label="${escA(t('table_edit', lang))}">${ICON_PENCIL}</a></td>`
          : '';
 
       out += `<tr>
-  <td>${esc(t.title)}</td>
-  <td>${esc(t.description ?? '').replace(/\r?\n/g, '<br>')}</td>
-  <td>${esc(groupLabels.get(String(t.ugid)) ?? String(t.ugid))}</td>
-  <td>${esc(fmtDate(t.due_date)) || '<span class="text-muted">laufend</span>'}</td>
-  <td>${signalBadge(t)}</td>
+  <td>${esc(task.title)}</td>
+  <td>${esc(task.description ?? '').replace(/\r?\n/g, '<br>')}</td>
+  <td>${esc(groupLabels.get(String(task.ugid)) ?? String(task.ugid))}</td>
+  <td>${esc(fmtDate(task.due_date)) || `<span class="text-muted">${t('task_ongoing', lang)}</span>`}</td>
+  <td>${signalBadge(task, lang)}</td>
   <td>${names}</td>
   <td style="white-space:nowrap;">${joinLink}</td>${editCell}
 </tr>\n`;

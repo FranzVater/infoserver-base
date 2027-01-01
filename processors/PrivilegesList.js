@@ -13,13 +13,13 @@ export default async function PrivilegesList(ctx, argsStr) {
       `SELECT name, descr FROM is_privileges ORDER BY name`);
 
    let out = `<div style="margin-bottom:0.75em;">
-  <a href="./edit.html?action=new"><button class="action_button">+ Neues Privileg</button></a>
+  <a href="./edit.html?action=new"><button class="action_button">+ ${t('priv_new', lang)}</button></a>
   <span style="margin-left:1em;color:#666;">${rows.length} ${t('ui_entries', lang)}</span>
 </div>\n`;
 
    out += `<table class="table_fine" style="width:100%;">
 <tr>
-  <th>${t('ui_col_name', lang)}</th><th>Beschreibung</th><th></th>
+  <th>${t('ui_col_name', lang)}</th><th>${t('ui_col_descr', lang)}</th><th></th>
 </tr>\n`;
 
    for (const r of rows) {

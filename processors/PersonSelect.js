@@ -6,24 +6,24 @@
 import { query }                          from '../lib/db.js';
 import { parseArgs }                       from '../lib/parseArgs.js';
 import { sessionMemorySet, sessionMemoryGet } from '../lib/session.js';
-import { t }                              from '../lib/texts.js';
+import { t, tf } from '../lib/texts.js';
 
 const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 
 function COL_LABELS(lang) {
    return {
-      pid: t('ps_col_pid', lang, 'ID'),
-      name: t('ps_col_name', lang, 'Nachname'),
-      firstname: t('ps_col_firstname', lang, 'Vorname'),
-      middlename: t('ps_col_middlename', lang, 'Mittelname'),
-      displayname: t('ps_col_displayname', lang, 'Anzeigename'),
-      email1: t('ps_col_email1', lang, 'E-Mail'),
-      phone1: t('ps_col_phone1', lang, 'Telefon'),
-      mobile1: t('ps_col_mobile1', lang, 'Mobiltelefon'),
-      city: t('ps_col_city', lang, 'Ort'),
-      sex: t('ps_col_sex', lang, 'Geschlecht'),
-      is_user: t('ps_col_is_user', lang, 'Portal-Benutzer'),
-      nickname: t('ps_col_nickname', lang, 'Benutzername'),
+      pid: t('ps_col_pid', lang),
+      name: t('ps_col_name', lang),
+      firstname: t('ps_col_firstname', lang),
+      middlename: t('ps_col_middlename', lang),
+      displayname: t('ps_col_displayname', lang),
+      email1: t('ps_col_email1', lang),
+      phone1: t('ps_col_phone1', lang),
+      mobile1: t('ps_col_mobile1', lang),
+      city: t('ps_col_city', lang),
+      sex: t('ps_col_sex', lang),
+      is_user: t('ps_col_is_user', lang),
+      nickname: t('ps_col_nickname', lang),
    };
 }
 const REGULAR_COLS  = ['name','firstname','middlename','displayname','email1','phone1','mobile1','city','sex'];
@@ -126,11 +126,11 @@ function baseQuery(qs) {
 function renderFieldSelect(i, params, lang) {
    const cur = params[`qb_f_${i}`] ?? '';
    const opts = [
-      ['', t('ps_field_select', lang, '— wählen —')], ['alle', t('ps_field_all', lang, 'Alle Personen')],
-      ['reguser_yes', t('ps_field_reguser_yes', lang, 'ist Portal-Benutzer')], ['reguser_no', t('ps_field_reguser_no', lang, 'ist kein Portal-Benutzer')],
-      ['gruppe', t('ps_field_gruppe', lang, 'Mitglied der Gruppe')], ['gruppe_not', t('ps_field_gruppe_not', lang, 'kein Mitglied der Gruppe')],
-      ['peergruppe', t('ps_field_peergruppe', lang, 'Mitglied der Peergruppe')], ['peergruppe_not', t('ps_field_peergrp_not', lang, 'kein Mitglied der Peergruppe')],
-      ['tags', t('ps_field_tags', lang, 'hat Tag')], ['tags_not', t('ps_field_tags_not', lang, 'hat nicht Tag')],
+      ['', t('ps_field_select', lang)], ['alle', t('ps_field_all', lang)],
+      ['reguser_yes', t('ps_field_reguser_yes', lang)], ['reguser_no', t('ps_field_reguser_no', lang)],
+      ['gruppe', t('ps_field_gruppe', lang)], ['gruppe_not', t('ps_field_gruppe_not', lang)],
+      ['peergruppe', t('ps_field_peergruppe', lang)], ['peergruppe_not', t('ps_field_peergrp_not', lang)],
+      ['tags', t('ps_field_tags', lang)], ['tags_not', t('ps_field_tags_not', lang)],
    ];
    let h = `<select id="qb-f-${i}" name="qb_f_${i}" class="ps-qb-field">\n`;
    for (const [val, lbl] of opts)
@@ -142,7 +142,7 @@ function renderLinkSelect(i, params, lang) {
    const raw = params[`qb_link_${i}`] ?? 'and';
    const cur = ['and','or','not'].includes(raw) ? raw : 'and';
    let h = `<select name="qb_link_${i}" class="ps-qb-link">\n`;
-   for (const [val, lbl] of [['and', t('ps_link_and', lang, 'UND')], ['or', t('ps_link_or', lang, 'ODER')], ['not', t('ps_link_not', lang, 'NICHT')]])
+   for (const [val, lbl] of [['and', t('ps_link_and', lang)], ['or', t('ps_link_or', lang)], ['not', t('ps_link_not', lang)]])
       h += `  <option value="${val}"${cur === val ? ' selected' : ''}>${lbl}</option>\n`;
    return h + '</select>';
 }
@@ -219,8 +219,8 @@ export default async function PersonSelect(ctx, argsStr) {
          .filter(n => Number.isInteger(n) && n > 0).map(String);
       if (sid) await sessionMemorySet(sid, sessionKey, selPids.join(',')).catch(() => {});
       auswahlMsg = selPids.length === 1
-         ? t('ps_saved_single', lang, '1 Person ausgewählt und in der Sitzung gespeichert.')
-         : `${selPids.length} ${t('ps_saved_multi', lang, 'Personen ausgewählt und in der Sitzung gespeichert.')}`;
+         ? t('ps_saved_single', lang)
+         : `${selPids.length} ${t('ps_saved_multi', lang)}`;
    }
 
    // ── Filter-Presets (global; Anlegen/Löschen nur mit Privileg, nur per POST) ──
@@ -232,21 +232,21 @@ export default async function PersonSelect(ctx, argsStr) {
          const name = String(post.ps_preset_name ?? '').trim().slice(0, 100);
          const filter = pickFilterParams(post, maxrows);
          if (!name) {
-            presetMsg = t('ps_preset_noname', lang, 'Bitte einen Namen für das Preset angeben.');
+            presetMsg = t('ps_preset_noname', lang);
          } else if (!Object.keys(filter).some(k => k.startsWith('qb_f_'))) {
-            presetMsg = t('ps_preset_nofilter', lang, 'Kein Filter zum Speichern definiert.');
+            presetMsg = t('ps_preset_nofilter', lang);
          } else {
             await query(
                `INSERT INTO is_person_select_presets (name, params, created_by) VALUES ($1,$2::jsonb,$3)
                 ON CONFLICT (name) DO UPDATE SET params = EXCLUDED.params`,
                [name, JSON.stringify(filter), /^\d+$/.test(String(ctx.session.userid)) ? ctx.session.userid : null]).catch(() => {});
-            presetMsg = `${t('ps_preset_saved', lang, 'Preset gespeichert:')} ${name}`;
+            presetMsg = `${t('ps_preset_saved', lang)} ${name}`;
          }
       } else if (post.ps_preset_del !== undefined) {
          const id = parseInt(post.ps_preset_del, 10);
          if (Number.isInteger(id))
             await query('DELETE FROM is_person_select_presets WHERE preset_id=$1', [id]).catch(() => {});
-         presetMsg = t('ps_preset_deleted', lang, 'Preset gelöscht.');
+         presetMsg = t('ps_preset_deleted', lang);
       }
    }
    const presetRows = await query('SELECT preset_id, name, params FROM is_person_select_presets ORDER BY lower(name)').catch(() => []);
@@ -350,15 +350,15 @@ export default async function PersonSelect(ctx, argsStr) {
 
    // Gespeicherte Presets: Laden = Link mit den Filterwerten, Löschen = POST
    if (presetRows.length) {
-      out += `<div class="ps-presets"><span>${t('ps_preset_label', lang, 'Gespeicherte Filter:')}</span>\n`;
+      out += `<div class="ps-presets"><span>${t('ps_preset_label', lang)}</span>\n`;
       for (const r of presetRows) {
          const href = `${pageUrl}?${filterQuery(pickFilterParams(r.params ?? {}, maxrows))}`;
          const name = esc(r.name ?? '');
          out += `<span class="ps-preset"><a href="${esc(href)}">${name}</a>`;
          if (canEditPresets) {
-            out += `<form method="post" action="${pageUrl}" style="display:inline" onsubmit="return confirm('${esc(t('ps_preset_confirm_del', lang, 'Preset wirklich löschen?'))}');">`;
+            out += `<form method="post" action="${pageUrl}" style="display:inline" onsubmit="return confirm('${esc(t('ps_preset_confirm_del', lang))}');">`;
             out += `<input type="hidden" name="ps_preset_del" value="${esc(String(r.preset_id))}">`;
-            out += `<button type="submit" class="ps-preset-del" title="${esc(t('ps_preset_del', lang, 'Preset löschen'))}">&times;</button></form>`;
+            out += `<button type="submit" class="ps-preset-del" title="${esc(t('ps_preset_del', lang))}">&times;</button></form>`;
          }
          out += '</span>\n';
       }
@@ -380,11 +380,11 @@ export default async function PersonSelect(ctx, argsStr) {
    }
    out += '</tbody></table>\n';
    out += '<div class="ps-form-actions">\n';
-   out += `  <button type="submit" class="btn btn-primary">${t('ps_but_search', lang, 'Suchen')}</button>\n`;
-   out += `  <button type="button" class="btn" onclick="window.location.href='${pageUrl}?ps_reset=1'">${t('ps_but_reset', lang, 'Zurücksetzen')}</button>\n`;
+   out += `  <button type="submit" class="btn btn-primary">${t('ps_but_search', lang)}</button>\n`;
+   out += `  <button type="button" class="btn" onclick="window.location.href='${pageUrl}?ps_reset=1'">${t('ps_but_reset', lang)}</button>\n`;
    if (canEditPresets) {
-      out += `  <span class="ps-preset-save"><input type="text" name="ps_preset_name" maxlength="100" placeholder="${esc(t('ps_preset_name', lang, 'Name des Presets'))}">\n`;
-      out += `  <button type="submit" formmethod="post" name="ps_preset_save" value="1" class="btn">${t('ps_preset_save', lang, 'Filter speichern')}</button></span>\n`;
+      out += `  <span class="ps-preset-save"><input type="text" name="ps_preset_name" maxlength="100" placeholder="${esc(t('ps_preset_name', lang))}">\n`;
+      out += `  <button type="submit" formmethod="post" name="ps_preset_save" value="1" class="btn">${t('ps_preset_save', lang)}</button></span>\n`;
    }
    out += '</div>\n</form>\n';
 
@@ -392,16 +392,16 @@ export default async function PersonSelect(ctx, argsStr) {
    if (submitted) {
       out += '<div class="ps-results">\n';
       if (hasIncomplete) {
-         out += `<p class="ps-warn">${t('ps_warn_incomplete', lang, 'Zeile(n)')} ${incompleteRows.join(', ')}: Bedingungstyp gewählt, aber kein Wert ausgewählt.</p>\n`;
+         out += `<p class="ps-warn">${t('ps_warn_incomplete', lang)} ${incompleteRows.join(', ')}: ${t('ps_warn_incomplete_text', lang)}</p>\n`;
       } else if (!hasConditions) {
-         out += `<p class="ps-hint">${t('ps_hint_nocondition', lang, 'Bitte mindestens eine Bedingung definieren.')}</p>\n`;
+         out += `<p class="ps-hint">${t('ps_hint_nocondition', lang)}</p>\n`;
       } else if (totalCount === 0) {
-         out += `<p class="ps-hint">${t('ps_hint_noresult', lang, 'Keine Personen gefunden.')}</p>\n`;
+         out += `<p class="ps-hint">${t('ps_hint_noresult', lang)}</p>\n`;
       } else {
          const rangeFrom = offset + 1;
          const rangeTo   = Math.min(offset + pagesize, totalCount);
-         out += `<p class="ps-count">Ergebnis: <strong>${totalCount}</strong> Person(en)`;
-         if (totalPages > 1) out += ` — Seite ${page} von ${totalPages} (Zeilen ${rangeFrom}–${rangeTo})`;
+         out += `<p class="ps-count">${tf('ps_result_total', lang, { n: `<strong>${totalCount}</strong>` })}`;
+         if (totalPages > 1) out += ` — ${tf('ps_result_page', lang, { page, pages: totalPages, from: rangeFrom, to: rangeTo })}`;
          out += '</p>\n';
 
          out += '<form id="ps-sel-form">\n';
@@ -417,7 +417,7 @@ export default async function PersonSelect(ctx, argsStr) {
             for (const c of dispCols) {
                let val = '';
                if (c === 'pid')      val = pid;
-               else if (c === 'is_user')  val = row.is_user ? t('ps_field_reguser_yes', lang, 'ja') : '';
+               else if (c === 'is_user')  val = row.is_user ? t('ps_field_reguser_yes', lang) : '';
                else if (c === 'nickname') val = String(row.nickname ?? '');
                else if (c in colIdx) val = String(row[c] ?? '');
                out += `  <td>${esc(val)}</td>\n`;
@@ -429,15 +429,15 @@ export default async function PersonSelect(ctx, argsStr) {
          // Paginierung
          if (totalPages > 1) {
             out += '<div class="ps-pagination">\n';
-            if (page > 1)          out += `<a href="${pageUrl}?${setPage(bq, page - 1)}">&#8592; Zurück</a>&nbsp;\n`;
-            out += `<span>Seite ${page} von ${totalPages}</span>\n`;
-            if (page < totalPages) out += `&nbsp;<a href="${pageUrl}?${setPage(bq, page + 1)}">Weiter &#8594;</a>\n`;
+            if (page > 1)          out += `<a href="${pageUrl}?${setPage(bq, page - 1)}">&#8592; ${t('ui_back', lang)}</a>&nbsp;\n`;
+            out += `<span>${tf('ps_page_of', lang, { page, pages: totalPages })}</span>\n`;
+            if (page < totalPages) out += `&nbsp;<a href="${pageUrl}?${setPage(bq, page + 1)}">${t('ps_next', lang)} &#8594;</a>\n`;
             out += '</div>\n';
          }
 
          // Auswahl-Aktionen + JS
          out += '<div class="ps-sel-actions">\n';
-         out += `  <button type="button" class="btn btn-primary" id="ps-auswahl-btn">${t('ps_but_select', lang, 'Auswählen')}</button>\n`;
+         out += `  <button type="button" class="btn btn-primary" id="ps-auswahl-btn">${t('ps_but_select', lang)}</button>\n`;
          out += '  <span id="ps-sel-count"></span>\n';
          out += '</div>\n';
 
@@ -449,7 +449,7 @@ export default async function PersonSelect(ctx, argsStr) {
   var boxes=document.querySelectorAll('#ps-sel-form input[name="ps_sel"]');
   var cntEl=document.getElementById('ps-sel-count');
   var btn=document.getElementById('ps-auswahl-btn');
-  function updCount(){var n=Array.from(boxes).filter(b=>b.checked).length;if(cntEl)cntEl.textContent=n>0?n+' ausgewählt':'';}
+  function updCount(){var n=Array.from(boxes).filter(b=>b.checked).length;if(cntEl)cntEl.textContent=n>0?n+' '+${JSON.stringify(t('ps_selected', lang))}:'';}
   if(chkAll)chkAll.addEventListener('change',function(){boxes.forEach(b=>{b.checked=chkAll.checked;});updCount();});
   boxes.forEach(b=>b.addEventListener('change',updCount));
   updCount();

@@ -53,11 +53,11 @@ export default async function UserEditForm(ctx, argsStr) {
       if (action === 'remove') {
          try { await query('DELETE FROM is_users WHERE pid = $1', [id]); }
          catch (e) { return `<div class="error">${esc(e.message)}</div>\n`; }
-         acktext += `<p>${t('user_removed', lang, 'Der/die BenutzerIn wurde aus der Datenbank entfernt')}</p>`;
+         acktext += `<p>${t('user_removed', lang)}</p>`;
       }
       await query('DELETE FROM is_ugmembers WHERE userid = $1', [id]).catch(() => {});
       await query('DELETE FROM is_pgmembers WHERE ugid   = $1', [id]).catch(() => {});
-      acktext += `<p>${t('user_removed_groups', lang, 'Der/die BenutzerIn wurde aus allen Gruppen entfernt')}</p>`;
+      acktext += `<p>${t('user_removed_groups', lang)}</p>`;
       return `<div class="ack">${acktext}</div>\n`;
    }
 
@@ -113,8 +113,8 @@ export default async function UserEditForm(ctx, argsStr) {
          );
          let dupMsg = '';
          for (const r of dupes) {
-            if (r.login    === formdata.login)    { dupMsg += '<p>Der Login-Name ist schon vergeben</p>';  miss.login    = true; }
-            if (r.nickname === formdata.nickname) { dupMsg += '<p>Der Spitzname ist schon vergeben</p>';   miss.nickname = true; }
+            if (r.login    === formdata.login)    { dupMsg += `<p>${t('useredit_login_taken', lang)}</p>`;  miss.login    = true; }
+            if (r.nickname === formdata.nickname) { dupMsg += `<p>${t('useredit_nickname_taken', lang)}</p>`;   miss.nickname = true; }
          }
          if (dupMsg) { messagepending = `<div class="error">${dupMsg}</div>\n`; somethingmissing = true; }
       }
@@ -162,51 +162,51 @@ export default async function UserEditForm(ctx, argsStr) {
    // Render form
    let out = '';
    if (messagepending) out += messagepending;
-   out += `<h3>${t('user_title', lang, 'Benutzerdaten:')}</h3>\n`;
+   out += `<h3>${t('user_title', lang)}</h3>\n`;
    if (filled && somethingmissing) {
-      out += `<div class="form_label_undef">${t('form_pleasecomplete', lang, 'Bitte vervollständige oder korrigiere die Angaben.')}</div>\n`;
+      out += `<div class="form_label_undef">${t('form_pleasecomplete', lang)}</div>\n`;
    }
 
    out += `<form action="_wiki.html?id=${esc(String(id))}&amp;action=update" method="post" accept-charset="UTF-8">\n`
         + `<div style="margin-left:10px">\n`
         + `<table border="0" cellspacing="0" cellpadding="0">\n`
-        + `<tr><td colspan="2">* = ${t('form_mustfill', lang, 'Pflichtfelder')}</td></tr>\n`;
+        + `<tr><td colspan="2">* = ${t('form_mustfill', lang)}</td></tr>\n`;
 
    const help = makeHelpGetter('user', lang);
 
    out += makeRow({ datasym: 'pid',          label: 'ID',                 mandatory: false, editable: false, type: 'text',          value: formdata.pid, helptext: help('pid') });
-   out += makeRow({ datasym: 'nickname',      label: 'Spitzname',         mandatory: true,  editable: true,  type: 'text',          value: formdata.nickname,      missing: miss.nickname, helptext: help('nickname') });
-   out += makeRow({ datasym: 'login',         label: 'LoginName',         mandatory: true,  editable: true,  type: 'text',          value: formdata.login,         missing: miss.login, helptext: help('login') });
-   out += makeRow({ datasym: 'entrydate',     label: 'Eintrittsdatum',    mandatory: false, editable: true,  type: 'date',          value: formdata.entrydate, helptext: help('entrydate') });
-   out += makeRow({ datasym: 'exitdate',      label: 'Austrittsdatum',    mandatory: false, editable: true,  type: 'date',          value: formdata.exitdate, helptext: help('exitdate') });
+   out += makeRow({ datasym: 'nickname',      label: t('whitelist_col_nickname', lang),         mandatory: true,  editable: true,  type: 'text',          value: formdata.nickname,      missing: miss.nickname, helptext: help('nickname') });
+   out += makeRow({ datasym: 'login',         label: t('useredit_field_login', lang),         mandatory: true,  editable: true,  type: 'text',          value: formdata.login,         missing: miss.login, helptext: help('login') });
+   out += makeRow({ datasym: 'entrydate',     label: t('useredit_field_entrydate', lang),    mandatory: false, editable: true,  type: 'date',          value: formdata.entrydate, helptext: help('entrydate') });
+   out += makeRow({ datasym: 'exitdate',      label: t('useredit_field_exitdate', lang),    mandatory: false, editable: true,  type: 'date',          value: formdata.exitdate, helptext: help('exitdate') });
    out += makeRow({ datasym: 'status',        label: 'Status',            mandatory: true,  editable: true,  type: 'select_single', value: formdata.status,        missing: miss.status,     options: USER_STATUS_OPTIONS, helptext: help('status') });
-   out += makeRow({ datasym: 'salutation',    label: 'Anrede',            mandatory: true,  editable: true,  type: 'text',          value: formdata.salutation,    missing: miss.salutation, helptext: help('salutation') });
-   out += makeRow({ datasym: 'note',          label: 'Notiz',             mandatory: false, editable: true,  type: 'textarea',      value: formdata.note, helptext: help('note') });
-   out += makeRow({ datasym: 'is_guest',      label: 'Ist Gast',          mandatory: false, editable: true,  type: 'checkbox',      value: formdata.is_guest, helptext: help('is_guest') });
-   out += makeRow({ datasym: 'privileges',    label: 'Privilegien',       mandatory: false, editable: true,  type: 'select',        value: formdata.privileges,    options: privOpts, helptext: help('privileges') });
-   out += makeRow({ datasym: 'initpw',        label: 'Initiales Passwort',mandatory: false, editable: true,  type: 'text',          value: formdata.initpw, helptext: help('initpw') });
-   out += makeRow({ datasym: 'tags',          label: 'Tags',              mandatory: false, editable: true,  type: 'select',        value: formdata.tags,          options: tagOpts, helptext: help('tags') });
+   out += makeRow({ datasym: 'salutation',    label: t('useredit_field_salutation', lang),            mandatory: true,  editable: true,  type: 'text',          value: formdata.salutation,    missing: miss.salutation, helptext: help('salutation') });
+   out += makeRow({ datasym: 'note',          label: t('useredit_field_note', lang),             mandatory: false, editable: true,  type: 'textarea',      value: formdata.note, helptext: help('note') });
+   out += makeRow({ datasym: 'is_guest',      label: t('useredit_field_is_guest', lang),          mandatory: false, editable: true,  type: 'checkbox',      value: formdata.is_guest, helptext: help('is_guest') });
+   out += makeRow({ datasym: 'privileges',    label: t('useredit_field_privileges', lang),       mandatory: false, editable: true,  type: 'select',        value: formdata.privileges,    options: privOpts, helptext: help('privileges') });
+   out += makeRow({ datasym: 'initpw',        label: t('useredit_field_initpw', lang),mandatory: false, editable: true,  type: 'text',          value: formdata.initpw, helptext: help('initpw') });
+   out += makeRow({ datasym: 'tags',          label: t('todo_field_tags', lang),              mandatory: false, editable: true,  type: 'select',        value: formdata.tags,          options: tagOpts, helptext: help('tags') });
 
    out += `<tr><td colspan="2"></td></tr>\n`
         + `<tr><td></td><td><div class="form_in">\n`
-        + `<input type="reset" class="btn" value="${esc(t('but_reset', lang, 'Zurücksetzen'))}">\n`
-        + `<input type="submit" class="btn btn-primary" value="${esc(t('but_submit', lang, 'Abschicken'))}">\n`
-        + `<button type="button" id="remove_user" class="btn btn-danger">${t('user_but_delete', lang, 'BenutzerIn löschen')}</button>\n`
-        + `<button type="button" id="remove_from_groups" class="btn">${t('user_but_remove_groups', lang, 'BenutzerIn aus Gruppen löschen')}</button>\n`
+        + `<input type="reset" class="btn" value="${esc(t('but_reset', lang))}">\n`
+        + `<input type="submit" class="btn btn-primary" value="${esc(t('but_submit', lang))}">\n`
+        + `<button type="button" id="remove_user" class="btn btn-danger">${t('user_but_delete', lang)}</button>\n`
+        + `<button type="button" id="remove_from_groups" class="btn">${t('user_but_remove_groups', lang)}</button>\n`
         + `</div></td></tr>\n</table>\n</div>\n</form>\n`;
 
    const displayname = esc(dbPerson?.displayname ?? `User ${id}`);
 
-   out += `<div id="ack_dialog1" style="display:none" title="VORSICHT!">\n`
-        + `<p>${t('confirm_delete_person', lang, 'Soll die Person wirklich gelöscht werden?')} <strong>"${displayname}"</strong></p>\n`
-        + `<p>${t('confirm_irreversible', lang, 'Diese Aktion ist unumkehrbar')}</p>\n`
+   out += `<div id="ack_dialog1" style="display:none" title="${esc(t('ui_caution', lang))}">\n`
+        + `<p>${t('confirm_delete_person', lang)} <strong>"${displayname}"</strong></p>\n`
+        + `<p>${t('confirm_irreversible', lang)}</p>\n`
         + `<form id="delete_user_form" action="_wiki.html" method="post" accept-charset="UTF-8">\n`
         + `<input name="id" type="hidden" value="${esc(String(id))}">\n`
         + `<input name="action" type="hidden" value="remove">\n`
         + `</form>\n</div>\n`;
 
-   out += `<div id="ack_dialog2" style="display:none" title="VORSICHT!">\n`
-        + `<p><strong>"${displayname}"</strong> ${t('useredit_confirm_remove_from_groups', lang, 'aus allen Gruppen entfernen?')}</p>\n`
+   out += `<div id="ack_dialog2" style="display:none" title="${esc(t('ui_caution', lang))}">\n`
+        + `<p><strong>"${displayname}"</strong> ${t('useredit_confirm_remove_from_groups', lang)}</p>\n`
         + `<form id="remove_groups_form" action="_wiki.html" method="post" accept-charset="UTF-8">\n`
         + `<input name="id" type="hidden" value="${esc(String(id))}">\n`
         + `<input name="action" type="hidden" value="remove_from_groups">\n`
@@ -217,15 +217,15 @@ $(function(){
    var dlg1 = $('#ack_dialog1').dialog({
       autoOpen: false, resizable: false, modal: true,
       buttons: {
-         '${t('person_confirm_delete_yes', lang, 'Wirklich löschen')}':    function(){ document.getElementById('delete_user_form').submit(); },
-         '${t('but_cancel',               lang, 'Abbrechen')}':            function(){ $(this).dialog('close'); }
+         '${t('person_confirm_delete_yes', lang)}':    function(){ document.getElementById('delete_user_form').submit(); },
+         '${t('but_cancel',               lang)}':            function(){ $(this).dialog('close'); }
       }
    });
    var dlg2 = $('#ack_dialog2').dialog({
       autoOpen: false, resizable: false, modal: true,
       buttons: {
-         '${t('user_confirm_remove_grps_yes', lang, 'Wirklich entfernen')}': function(){ document.getElementById('remove_groups_form').submit(); },
-         '${t('but_cancel',                  lang, 'Abbrechen')}':           function(){ $(this).dialog('close'); }
+         '${t('user_confirm_remove_grps_yes', lang)}': function(){ document.getElementById('remove_groups_form').submit(); },
+         '${t('but_cancel',                  lang)}':           function(){ $(this).dialog('close'); }
       }
    });
    $('#remove_user').on('click',         function(){ dlg1.dialog('open'); });
@@ -235,7 +235,7 @@ $(function(){
 
    if (dbPerson) {
       const PERSON_COLS = ['pid', 'name', 'firstname', 'middlename', 'title', 'displayname', 'email1'];
-      out += `<h5>${t('user_data_personal', lang, 'Persönliche Daten (nur zur Ansicht):')}</h5>\n`
+      out += `<h5>${t('user_data_personal', lang)}</h5>\n`
            + `<div style="margin-left:100px"><table class="table_fine">\n`;
       for (const k of PERSON_COLS) {
          out += `<tr><td>${esc(k)}</td><td>${esc(String(dbPerson[k] ?? ''))}</td></tr>\n`;

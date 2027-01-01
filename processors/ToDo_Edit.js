@@ -89,7 +89,7 @@ export default async function ToDo_Edit(ctx, argsStr) {
    const opts    = parseArgs(argsStr, ctx.params);
    const lang    = ctx.lang ?? 'de';
    const session = ctx.session;
-   if (!session?.userid) return `<div class="info">${t('todo_please_login', lang, 'Bitte anmelden.')}</div>`;
+   if (!session?.userid) return `<div class="info">${t('todo_please_login', lang)}</div>`;
 
    const p        = ctx.params ?? {};
    const uuid     = (p.uuid     ?? opts.uuid     ?? '').trim();
@@ -101,13 +101,13 @@ export default async function ToDo_Edit(ctx, argsStr) {
 
    // ── Rechteprüfung ─────────────────────────────────────────────────────────
    const noPerm = reason => `<div class="error">${reason === 'locked'
-      ? t('todo_locked', lang, 'Das zugehörige Protokoll bzw. Issue ist festgeschrieben, das ToDo kann nicht mehr geändert werden.')
-      : t('todo_no_permission', lang, 'Keine Berechtigung, dieses ToDo zu bearbeiten.')}</div>`;
+      ? t('todo_locked', lang)
+      : t('todo_no_permission', lang)}</div>`;
    if (uuid && action !== 'newToDo') {
       const acc = await todoAccess(uuid, session);
       if (acc.exists && !acc.write) return noPerm(acc.reason);
       if (!acc.exists && ['updateToDo', 'deleteToDo', 'deleteConfirmedToDo'].includes(action))
-         return `<div class="error">${t('todo_not_found', lang, 'ToDo nicht gefunden.')}</div>`;
+         return `<div class="error">${t('todo_not_found', lang)}</div>`;
    }
    if (action === 'createToDo' && !mayOwn(p.owner, session)) return noPerm();
    if (action === 'updateToDo' && p.owner !== undefined && !mayOwn(p.owner, session)) {
@@ -125,7 +125,7 @@ export default async function ToDo_Edit(ctx, argsStr) {
   <input name="action" type="hidden" value="deleteConfirmedToDo">
 </form>
 <script>
-if (confirm(${JSON.stringify(t('todo_confirm_delete', lang, 'Soll der Eintrag wirklich gelöscht werden?'))}))
+if (confirm(${JSON.stringify(t('todo_confirm_delete', lang))}))
    document.getElementById('deleteToDo').submit();
 else
    history.back();
@@ -136,7 +136,7 @@ else
    if (action === 'deleteConfirmedToDo') {
       await query('DELETE FROM is_todo WHERE uuid = $1', [uuid]).catch(() => {});
       if (backto) { ctx.redirect = backto; return ''; }
-      return `<div class="success">${t('todo_deleted', lang, 'Der Eintrag wurde gelöscht.')}</div>`;
+      return `<div class="success">${t('todo_deleted', lang)}</div>`;
    }
 
    // ── Load symbol select lists (parallel) ───────────────────────────────────
@@ -222,7 +222,7 @@ else
       await query(`INSERT INTO is_todo (${cols.join(',')}) VALUES (${nums.join(',')})`, vals)
          .catch(e => {
             if (e.code === '23505') return; // uuid already exists (retry) — idempotent
-            throw new Error(`DB-Fehler beim Anlegen: ${e.message}`);
+            throw new Error(`${t('todo_db_error_create', lang)}: ${e.message}`);
          });
       if (backto) { ctx.redirect = backto; return ''; }
       // fall through to show edit form for the newly created entry
@@ -242,7 +242,7 @@ else
       );
       const setClause = setCols.map((k,i) => `${k}=$${i+1}`).join(',');
       await query(`UPDATE is_todo SET ${setClause} WHERE uuid=$${setCols.length+1}`, [...vals, uuid])
-         .catch(e => { throw new Error(`DB-Fehler beim Speichern: ${e.message}`); });
+         .catch(e => { throw new Error(`${t('todo_db_error_save', lang)}: ${e.message}`); });
       if (backto) { ctx.redirect = backto; return ''; }
    }
 
@@ -268,7 +268,7 @@ else
          WHERE  t.uuid = $1 LIMIT 1`, [workUuid]);
       if (ctxRow) {
          const ct    = ctxRow.container_type;
-         const label = ct === 'issues' ? 'Issue' : ct === 'comlogs' ? 'Comlog' : 'Protokoll';
+         const label = ct === 'issues' ? 'Issue' : ct === 'comlogs' ? 'Comlog' : t('todo_ctx_minutes', lang);
          const url   = ct === 'issues'
             ? `/coop/works/de/wikipage/portal.issues/view.html?id=${encodeURIComponent(ctxRow.container_id)}`
             : ct === 'comlogs'
@@ -307,7 +307,7 @@ else
    let html = contextBanner;
    if (backto) {
       html += `<div class="downnavigation" style="margin-bottom:0.5em">
-  <a href="${ba}">${t('todo_back', lang, '← Zurück')}</a>
+  <a href="${ba}">${t('todo_back', lang)}</a>
 </div>\n`;
    }
 
@@ -316,32 +316,32 @@ else
 <input name="backto" type="hidden" value="${ba}">
 <input name="action" type="hidden" value="${nextAction}">
 <table class="form-table" cellspacing="0" cellpadding="4">
-<tr><td colspan="2"><small>${t('todo_field_mustfill', lang, '* = Pflichtfeld')}</small></td></tr>
-<tr><td>${t('todo_field_owner', lang, 'Gruppe (Owner)')}</td>
+<tr><td colspan="2"><small>${t('todo_field_mustfill', lang)}</small></td></tr>
+<tr><td>${t('todo_field_owner', lang)}</td>
     <td><select name="owner">${sel(ownerRows, fd.owner, '---')}</select></td></tr>
-<tr><td>${t('todo_field_text', lang, 'Zu tun *')}</td>
+<tr><td>${t('todo_field_text', lang)}</td>
     <td><textarea name="text" rows="5" cols="60">${esc(fd.text)}</textarea></td></tr>
-<tr><td>${t('todo_field_date', lang, 'Datum')}</td>
+<tr><td>${t('todo_field_date', lang)}</td>
     <td><input type="text" class="datepicker" name="date"     value="${fmtDate(fd.date)}"     size="12"></td></tr>
-<tr><td>${t('todo_field_duedate', lang, 'Zieldatum')}</td>
+<tr><td>${t('todo_field_duedate', lang)}</td>
     <td><input type="text" class="datepicker" name="duedate"  value="${fmtDate(fd.duedate)}"  size="12"></td></tr>
-<tr><td>${t('todo_field_donedate', lang, 'Fertig-Datum')}</td>
+<tr><td>${t('todo_field_donedate', lang)}</td>
     <td><input type="text" class="datepicker" name="donedate" value="${fmtDate(fd.donedate)}" size="12"></td></tr>
-<tr><td>${t('todo_field_status', lang, 'Status *')}</td>
+<tr><td>${t('todo_field_status', lang)}</td>
     <td><select name="state">${sel(stateRows, fd.state)}</select></td></tr>
-<tr><td>${t('todo_field_priority', lang, 'Priorität *')}</td>
+<tr><td>${t('todo_field_priority', lang)}</td>
     <td><select name="priority">${sel(prioRows, fd.priority)}</select></td></tr>
-<tr><td>${t('todo_field_responsible', lang, 'Verantwortlich')}</td>
-    <td><select name="responsible">${sel(respRows, fd.responsible, t('todo_resp_unknown', lang, 'noch nicht bestimmt'))}</select></td></tr>
-<tr><td>${t('todo_field_responsible2', lang, 'Verantwortlich 2')}</td>
-    <td><select name="responsible2">${sel(respRows, fd.responsible2, t('todo_resp_unknown', lang, 'noch nicht bestimmt'))}</select></td></tr>
-<tr><td>${t('todo_field_observer', lang, 'BeobachterInnen')}</td>
+<tr><td>${t('todo_field_responsible', lang)}</td>
+    <td><select name="responsible">${sel(respRows, fd.responsible, t('todo_resp_unknown', lang))}</select></td></tr>
+<tr><td>${t('todo_field_responsible2', lang)}</td>
+    <td><select name="responsible2">${sel(respRows, fd.responsible2, t('todo_resp_unknown', lang))}</select></td></tr>
+<tr><td>${t('todo_field_observer', lang)}</td>
     <td><select name="observer">${sel(groupRows, fd.observer, '---')}</select></td></tr>
-<tr><td>${t('todo_field_result', lang, 'Ergebnis')}</td>
+<tr><td>${t('todo_field_result', lang)}</td>
     <td><textarea name="result"   rows="3" cols="60">${esc(fd.result)}</textarea></td></tr>
-<tr><td>${t('todo_field_donetext', lang, 'Erledigt-Text')}</td>
+<tr><td>${t('todo_field_donetext', lang)}</td>
     <td><textarea name="donetext" rows="3" cols="60">${esc(fd.donetext)}</textarea></td></tr>
-<tr><td>${t('todo_field_tags', lang, 'Tags')}</td>
+<tr><td>${t('todo_field_tags', lang)}</td>
     <td>${(function() {
       const selected = new Set((fd.tags ?? []).map(String));
       let s = `<select name="tags" class="chosen-select-multi" multiple style="width:100%">\n`;
@@ -352,12 +352,12 @@ else
       return s + `</select>`;
     })()}</td></tr>
 <tr><td></td><td>
-  <button type="submit" class="btn btn-primary">${isNew ? t('todo_but_create', lang, 'Eintrag anlegen') : t('todo_but_update', lang, 'Änderungen speichern')}</button>`;
+  <button type="submit" class="btn btn-primary">${isNew ? t('todo_but_create', lang) : t('todo_but_update', lang)}</button>`;
 
    if (!isNew) {
       html += `
   <button type="button" class="btn btn-danger"
-    onclick="if(confirm('${t('todo_confirm_delete2', lang, 'Eintrag wirklich löschen?').replace(/'/g, "&#39;")}'))document.getElementById('todo_del_form').submit()">${t('todo_but_delete', lang, 'Eintrag löschen')}</button>`;
+    onclick="if(confirm('${t('todo_confirm_delete2', lang).replace(/'/g, "&#39;")}'))document.getElementById('todo_del_form').submit()">${t('todo_but_delete', lang)}</button>`;
    }
 
    html += `\n</td></tr>\n</table>\n</form>\n`;

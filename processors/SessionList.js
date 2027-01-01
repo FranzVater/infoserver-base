@@ -5,6 +5,7 @@
  */
 import { query }  from '../lib/db.js';
 import { esc }    from '../lib/formHelper.js';
+import { t, tf }               from '../lib/texts.js';
 
 const SESSION_TTL = 86400; // must match session.js
 
@@ -16,17 +17,18 @@ function fmtTime(unixSec) {
         + `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-function timeAgo(unixSec) {
+function timeAgo(unixSec, lang) {
    const diff = Math.floor(Date.now() / 1000) - unixSec;
-   if (diff <    60) return 'gerade eben';
-   if (diff <  3600) return `vor ${Math.floor(diff / 60)} Min.`;
-   if (diff < 86400) return `vor ${Math.floor(diff / 3600)} Std.`;
-   return `vor ${Math.floor(diff / 86400)} Tag(en)`;
+   if (diff <    60) return t('session_ago_now', lang);
+   if (diff <  3600) return tf('session_ago_min', lang, { n: Math.floor(diff / 60) });
+   if (diff < 86400) return tf('session_ago_hours', lang, { n: Math.floor(diff / 3600) });
+   return tf('session_ago_days', lang, { n: Math.floor(diff / 86400) });
 }
 
 export default async function SessionList(ctx, argsStr) {
    const now    = Math.floor(Date.now() / 1000);
    const curSid = ctx.sid ?? '';
+   const lang   = ctx.lang ?? 'de';
 
    const rows = await query(`
       SELECT sid, userid, fullname, nickname, lang, expires_at
@@ -36,16 +38,16 @@ export default async function SessionList(ctx, argsStr) {
    `, [now]);
 
    if (!rows?.length) {
-      return `<p><em>Keine aktiven Sitzungen.</em></p>`;
+      return `<p><em>${t('session_none', lang)}</em></p>`;
    }
 
    let out = `<table class="list_table" style="width:100%;">
 <thead>
   <tr>
-    <th>Name</th>
-    <th>Sprache</th>
-    <th style="text-align:right;">Letzte Aktivität</th>
-    <th style="text-align:right;">Läuft ab</th>
+    <th>${t('ui_col_name', lang)}</th>
+    <th>${t('ui_col_language', lang)}</th>
+    <th style="text-align:right;">${t('session_col_last_active', lang)}</th>
+    <th style="text-align:right;">${t('session_col_expires', lang)}</th>
     <th style="text-align:right;">Session-ID</th>
   </tr>
 </thead>
@@ -59,9 +61,9 @@ export default async function SessionList(ctx, argsStr) {
       const sidShort   = esc(r.sid?.slice(0, 8) ?? '?');
 
       out += `<tr${rowStyle}>
-  <td>${name}${isCurrent ? ' <em style="font-weight:normal;color:#666;">(diese Sitzung)</em>' : ''}</td>
+  <td>${name}${isCurrent ? ` <em style="font-weight:normal;color:#666;">(${t('session_current', lang)})</em>` : ''}</td>
   <td>${esc(r.lang ?? '—')}</td>
-  <td style="text-align:right;" title="${fmtTime(lastActive)}">${timeAgo(lastActive)}</td>
+  <td style="text-align:right;" title="${fmtTime(lastActive)}">${timeAgo(lastActive, lang)}</td>
   <td style="text-align:right;">${fmtTime(r.expires_at)}</td>
   <td style="text-align:right;font-family:monospace;color:#888;">${sidShort}…</td>
 </tr>`;
@@ -69,7 +71,7 @@ export default async function SessionList(ctx, argsStr) {
 
    out += `</tbody>
 <tfoot>
-  <tr><td colspan="5" style="padding-top:0.4em;color:#666;">${rows.length} aktive Sitzung${rows.length !== 1 ? 'en' : ''}</td></tr>
+  <tr><td colspan="5" style="padding-top:0.4em;color:#666;">${tf(rows.length === 1 ? 'session_count_one' : 'session_count', lang, { n: rows.length })}</td></tr>
 </tfoot>
 </table>`;
 

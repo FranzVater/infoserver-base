@@ -6,11 +6,13 @@
 import { query, queryOne } from '../lib/db.js';
 import { checkAccess }    from '../lib/session.js';
 import { parseArgs }      from '../lib/parseArgs.js';
+import { t }               from '../lib/texts.js';
 
 const j = s => JSON.stringify(String(s ?? '')) ;
 
 export default async function ThreadsConfig(ctx, argsStr) {
    const opts    = parseArgs(argsStr, ctx.params);
+   const lang    = ctx.lang ?? 'de';
    const session = ctx.session;
 
    // Thread-ID from URL param (either 'id' or 'thread')
@@ -42,9 +44,9 @@ export default async function ThreadsConfig(ctx, argsStr) {
 
    // Perm-groups: user- and peer-groups the session user belongs to
    const permGroups = [
-      { symbol: '1', name: 'Public (ohne Login)' },
-      { symbol: '2', name: 'Alle Benutzer' },
-      { symbol: '3', name: 'Alle Benutzer und Gäste' },
+      { symbol: '1', name: t('doctype_sys_public', lang) },
+      { symbol: '2', name: t('doctype_sys_users', lang) },
+      { symbol: '3', name: t('doctype_sys_users_guests', lang) },
    ];
    const intGroups  = (session?.groups ?? []).filter(g => /^\d+$/.test(String(g)));
    if (intGroups.length) {

@@ -22,7 +22,7 @@ export default async function GroupMembersForm(ctx, argsStr) {
    }
 
    if (!ugid) {
-      return `<div class="info">${t('grpmem_no_group', lang, 'Mitglieder können nur für bestehende Gruppen verwaltet werden.')}</div>\n`;
+      return `<div class="info">${t('grpmem_no_group', lang)}</div>\n`;
    }
 
    const action = opts.action || urlP.action || '';
@@ -65,11 +65,11 @@ export default async function GroupMembersForm(ctx, argsStr) {
    );
    const memberSet = new Map(memberRows.map(r => [r.userid, r.roles]));
 
-   let out = `<h4>${t('grpmem_title', lang, 'Persönliche Mitglieder:')}</h4>\n`
+   let out = `<h4>${t('grpmem_title', lang)}</h4>\n`
            + `<form action="edit.html?ugid=${ugid}&action=updatemembers" method="post" accept-charset="UTF-8">\n`
            + `<div style="margin-left:10px">\n`
            + `<table class="table_fine">\n`
-           + `<tr><th>${t('grpmem_col_id', lang, 'ID')}</th><th>${t('grpmem_col_first', lang, 'Vorname')}</th><th>${t('grpmem_col_last', lang, 'Name')}</th><th>${t('grpmem_col_member', lang, 'Mitglied')}</th><th>${t('grpmem_col_fett', lang, 'Fett')}</th></tr>\n`;
+           + `<tr><th>${t('grpmem_col_id', lang)}</th><th>${t('grpmem_col_first', lang)}</th><th>${t('grpmem_col_last', lang)}</th><th>${t('grpmem_col_member', lang)}</th><th>${t('grpmem_col_fett', lang)}</th></tr>\n`;
 
    for (const u of allUsers) {
       const pid    = u.pid;
@@ -85,8 +85,8 @@ export default async function GroupMembersForm(ctx, argsStr) {
    }
 
    out += `<tr><td colspan="5"><div class="form_in">\n`
-        + `<input type="submit" value="${esc(t('but_submit', lang, 'Abschicken'))}">\n`
-        + `<input type="reset"  value="${esc(t('but_reset', lang, 'Zurücksetzen'))}">\n`
+        + `<input type="submit" value="${esc(t('but_submit', lang))}">\n`
+        + `<input type="reset"  value="${esc(t('but_reset', lang))}">\n`
         + `</div></td></tr>\n`
         + `</table>\n</div>\n</form>\n`;
 

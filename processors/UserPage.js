@@ -15,14 +15,14 @@ import { t }               from '../lib/texts.js';
 
 export default async function UserPage(ctx, argsStr) {
    const urlP = ctx.params ?? {};
-   const opts = { user: '', href: '', textexists: 'Zur Benutzerseite', textnew: 'Benutzerseite anlegen', class: 'page-link-btn' };
+   const lang = ctx.lang ?? 'de';
+   const opts = { user: '', href: '', textexists: t('userpage_link_exists', lang), textnew: t('userpage_link_new', lang), class: 'page-link-btn' };
    Object.assign(opts, parseArgs(argsStr, urlP));
 
    let userid = opts.user || urlP.user || urlP.userid || urlP.uid || urlP.id || ctx.session?.userid || '';
    userid = parseInt(userid || '0', 10);
    if (!userid || userid <= 0) return '';
 
-   const lang    = ctx.lang ?? 'de';
    const docname = `user.${userid}`;
    const docpath = `works/${lang}/${docname}`;
    const docdir  = path.join(config.workbase, lang, docname);
@@ -41,7 +41,7 @@ export default async function UserPage(ctx, argsStr) {
       mkdirSync(docdir, { recursive: true });
       mkdirSync(path.join(docdir, 'files'), { recursive: true });
    } catch {
-      return `<span class="error">${t('userpage_error_create', lang, 'Fehler beim Anlegen der Benutzerseite')}</span>`;
+      return `<span class="error">${t('userpage_error_create', lang)}</span>`;
    }
 
    const tmplWiki = path.join(config.workbase, lang, 'template.userpage', '_wiki.html');
@@ -49,7 +49,7 @@ export default async function UserPage(ctx, argsStr) {
       if (existsSync(tmplWiki)) {
          copyFileSync(tmplWiki, wikif);
       } else {
-         writeFileSync(wikif, '<h3>Benutzerseite</h3>\n', 'utf8');
+         writeFileSync(wikif, `<h3>${t('userpage_heading', lang)}</h3>\n`, 'utf8');
       }
    } catch { /* ignore */ }
 

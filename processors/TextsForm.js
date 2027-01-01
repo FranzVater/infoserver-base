@@ -78,7 +78,7 @@ else history.back();</script>`;
       const newText   = f.text     ?? '';
 
       if (!newSymbol || !newLang) {
-         out += `<div class="error">Symbol und Sprache sind Pflichtfelder.</div>`;
+         out += `<div class="error">${t('texts_required', lang)}</div>`;
       } else {
          try {
             if (isEdit) {
@@ -119,8 +119,8 @@ else history.back();</script>`;
 
    out += `<table border="0" cellspacing="0" cellpadding="0" style="width:100%;">\n`;
    out += frow('Symbol',  isEdit ? `<span style="color:#666;">${esc(rec.symbol)}</span>`   : inp('symbol',   rec.symbol),   true);
-   out += frow('Sprache', isEdit ? `<span style="color:#666;">${esc(rec.language)}</span>` : inp('language', rec.language), true);
-   out += frow('Text',    textarea('text', rec.text, 5));
+   out += frow(t('ui_col_language', lang), isEdit ? `<span style="color:#666;">${esc(rec.language)}</span>` : inp('language', rec.language), true);
+   out += frow(t('grpblock_todo_col_text', lang), textarea('text', rec.text, 5));
 
    out += `<tr><td colspan="2" style="padding:0.75em 0.5em;">
   <button type="submit" class="action_button">${t('ui_save', lang)}</button>

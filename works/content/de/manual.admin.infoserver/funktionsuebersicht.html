@@ -55,10 +55,9 @@
   <tr><td><a href="#suche">Volltextsuche</a></td><td>Suchformular und Ergebnisse; jeder sieht nur Treffer, die er lesen darf (Index: tools/crawler.js).</td><td>2</td></tr>
   <tr><td><a href="#cloud">Nextcloud</a></td><td>Verwaltung der Nextcloud-Shares und ihres Abgleichs.</td><td>1</td></tr>
   <tr><td><a href="#bibliothek">Bibliothek</a></td><td>Medienliste mit Suche, Titel anzeigen, anlegen und bearbeiten, Übernahme der Titeldaten per ISBN von der Deutschen Nationalbibliothek (Tabelle biblio_biblio, in der Instanz).</td><td>2</td></tr>
-  <tr><td><a href="#sonstiges">Sonstiges</a></td><td>Checkliste „Windows zu Linux“ mit Bestätigung per E-Mail.</td><td>3</td></tr>
 </table>
 
-<p>Insgesamt 192 Prozessoren (174 aus infoserver-base,
+<p>Insgesamt 189 Prozessoren (171 aus infoserver-base,
 8 aus infoserver-mod-buchhaltung,
 5 aus infoserver-mod-events) und 113 HTTP-Routen.</p>
 
@@ -117,7 +116,7 @@
   <tr><td><span class="code">NavTile</span></td><td>Renders a single navigation tile with optional colour theme and link.<br><small><span class="code">&#35;[NavTile -href /coop/works/de/wikipage/site/index.html -text Startseite -color green]#</span></small></td><td>[-href &lt;url&gt;  Link target.]  -text &lt;string&gt;  Tile label (\\n for line breaks).  [-color &lt;string&gt;  Colour variant name.]</td><td>–</td><td>–</td></tr>
   <tr><td><span class="code">NavTile2</span></td><td>Renders a navigation tile with optional image and access-check on the target link.<br><small><span class="code">&#35;[NavTile2 -href /coop/works/de/wikipage/portal.admin.index/_wiki.html -text Admin -img /public/img/admin.png]#</span></small></td><td>[-href &lt;url&gt;  Link target.]  -text &lt;string&gt;  Tile label.  [-img &lt;url&gt;  Tile image.]  [-class &lt;string&gt;  CSS class.]  [-width &lt;int&gt;  Image width in px.]  [-hideIfInaccessible &lt;bool&gt;  Render nothing instead of a disabled tile when the target is inaccessible (default false).]</td><td>Anmeldung</td><td>–</td></tr>
   <tr><td><span class="code">NavigationItems</span></td><td>Renders a series of numbered navigation tiles from href_N/text_N/color_N argument groups.<br><small><span class="code">&#35;[NavigationItems -href_1 /coop/works/de/wikipage/site/index.html -text_1 Start]#</span></small></td><td>-href_1 &lt;url&gt;  First tile link.  -text_1 &lt;string&gt;  First tile label.  [-color_1 &lt;string&gt;  First tile colour.]  [... up to href_19/text_19.]</td><td>–</td><td>–</td></tr>
-  <tr><td><span class="code">NavigationLeft</span></td><td>Renders the site's left-navigation tile linking back to the start page.<br><small><span class="code">&#35;[NavigationLeft]#</span></small></td><td>–</td><td>–</td><td>–</td></tr>
+  <tr><td><span class="code">NavigationLeft</span></td><td></td><td>–</td><td>–</td><td>–</td></tr>
   <tr><td><span class="code">WikiIndex</span></td><td>Renders a table of docs from is_docs matching a path pattern and/or publisher groups and doctypes.<br><small><span class="code">&#35;[WikiIndex -pattern works/de/portal.%]#  &#35;[WikiIndex -publisher $(groups) -doctype info -show "title"]#</span></small></td><td>-pattern &lt;string&gt;  SQL LIKE pattern for is_docs.path (default works/&lt;lang&gt;/% when -publisher or -doctype is given).  [-publisher &lt;string&gt;  Comma-separated group IDs (is_docs.publisher).]  [-doctype &lt;string&gt;  Comma-separated doctypes.]  [-show desc|path  Display mode.]  [-columns &lt;string&gt;  Comma-separated access columns to show.]  [-guipage &lt;string&gt;  Processing segment.]</td><td>Anmeldung</td><td>is_docs</td></tr>
   <tr><td><span class="code">WikiFolderIndex</span></td><td>Lists HTML files in a doc's subdirectory as navigation links, filtered by optional pattern args.<br><small><span class="code">&#35;[WikiFolderIndex -pattern ^[^_] -guipage wikipage]#</span></small></td><td>[-subdir &lt;string&gt;  Subdirectory within the doc folder.]  [-pattern &lt;regex&gt;  Filename include pattern.]  [-notpattern &lt;regex&gt;  Filename exclude pattern.]  [-guipage &lt;string&gt;  Processing segment (default: wikipage).]</td><td>–</td><td>–</td></tr>
   <tr><td><span class="code">UploadFileLink</span></td><td>Upload form for files into a subfolder of the current doc (POST /node/files/upload). Shown only with upload permission on the page.<br><small><span class="code">&#35;[UploadFileLink -prompt "Eine neue Datei hochladen:" -buttontext "Abschicken" -subdir "files"]#</span></small></td><td>-prompt "text" (label before the file field), -buttontext "text" (default Hochladen), -subdir name (default files), -single (one file only)</td><td>–</td><td>–</td></tr>
@@ -183,8 +182,8 @@
 
 <table class="table_fine">
   <tr><th>Prozessor</th><th>Zweck</th><th>Argumente</th><th>Rechte</th><th>Tabellen</th></tr>
-  <tr><td><span class="code">Login</span></td><td>Renders the standalone login form page with username/password fields and a forgot-password link.<br><small><span class="code">&#35;[Login]#</span></small></td><td>–</td><td>–</td><td>–</td></tr>
-  <tr><td><span class="code">LoginForm</span></td><td>Renders a compact inline login form shown to unauthenticated users in the sidebar or content area.<br><small><span class="code">&#35;[LoginForm]#</span></small></td><td>–</td><td>Anmeldung</td><td>–</td></tr>
+  <tr><td><span class="code">Login</span></td><td></td><td>–</td><td>–</td><td>–</td></tr>
+  <tr><td><span class="code">LoginForm</span></td><td></td><td>–</td><td>Anmeldung</td><td>–</td></tr>
   <tr><td><span class="code">Logout</span></td><td>Terminates the current session and redirects to the public start page.<br><small><span class="code">&#35;[Logout]#</span></small></td><td>–</td><td>–</td><td>–</td></tr>
   <tr><td><span class="code">PasswordForgotten</span></td><td>Handles the "forgot password" flow: generates a new random password, sends it by e-mail, and saves the hash.<br><small><span class="code">&#35;[PasswordForgotten]#</span></small></td><td>–</td><td>–</td><td>is_persons, is_users</td></tr>
   <tr><td><span class="code">UserWidget</span></td><td>Renders the header user-widget: a login link for guests or a dropdown menu with profile/logout for logged-in users.<br><small><span class="code">&#35;[UserWidget]#</span></small></td><td>–</td><td>Anmeldung</td><td>–</td></tr>
@@ -237,7 +236,7 @@
   <tr><td><span class="code">MitgliederListe</span><br><small>mod-members</small></td><td>Renders a paginated member list using a named query, with configurable status filter and columns.<br><small><span class="code">&#35;[MitgliederListe -query Mitglieder -status Aktiv,Beantragt]#</span></small></td><td>-query &lt;string&gt;  Named query to run (default Mitglieder).  -status &lt;string&gt;  Member status filter, comma-separated (default Aktiv,Beantragt,Gekuendigt).  [-sort &lt;string&gt;  Sort column.]  [-linesperpage &lt;int&gt;  Rows per page.]  [-editlink 0  Disable edit links.]  Needs privilege group_admin.</td><td>prüft group_admin<br>Anmeldung</td><td>–</td></tr>
   <tr><td><span class="code">MaxMemberNumber</span><br><small>mod-members</small></td><td>Returns the highest existing membership number from the members table as plain text.<br><small><span class="code">&#35;[MaxMemberNumber]#</span></small></td><td>–  Needs privilege group_admin.</td><td>prüft group_admin<br>Anmeldung</td><td>members</td></tr>
   <tr><td><span class="code">PersonSelect</span></td><td>Renders a searchable person-selection widget with session-stored selection and configurable columns.<br><small><span class="code">&#35;[PersonSelect -backto _wiki.html]#</span></small></td><td>[-backto &lt;url&gt;  Return URL after selection.]  [-col1..col5 &lt;string&gt;  Column field names.]</td><td>prüft admin_person_filters<br>Anmeldung<br>Änderungen nur per POST</td><td>is_peergroups, is_person_select_presets, is_persons, is_pgmembers, is_tag_categories, is_tags, is_ugmembers, is_usergroups, is_users</td></tr>
-  <tr><td><span class="code">PersonSelectHelp</span></td><td>Renders the static filter-logic help block for PersonSelect's query builder, meant for the page sidebar.<br><small><span class="code">&#35;[PersonSelectHelp&gt;ps_help]#</span></small></td><td>–</td><td>–</td><td>–</td></tr>
+  <tr><td><span class="code">PersonSelectHelp</span></td><td></td><td>–</td><td>–</td><td>–</td></tr>
   <tr><td><span class="code">PersonSelect_Mailing</span></td><td>Renders person-selection result blocks for mailing composition, grouped by name initial.<br><small><span class="code">&#35;[PersonSelect_Mailing]#</span></small></td><td>–</td><td>–</td><td>is_persons</td></tr>
   <tr><td><span class="code">PersonSelect_Mailto</span></td><td>Renders the person-selection result as a checklist (individual persons can be deselected) with a "mailto:" link (BCC) per block that always reflects the currently checked persons.<br><small><span class="code">&#35;[PersonSelect_Mailto]#</span></small></td><td>-session_key &lt;key&gt;  -blocksize &lt;n&gt;  -subject "&lt;text&gt;"</td><td>–</td><td>is_persons</td></tr>
 </table>
@@ -407,17 +406,6 @@
   <tr><th>Prozessor</th><th>Zweck</th><th>Argumente</th><th>Rechte</th><th>Tabellen</th></tr>
   <tr><td><span class="code">MediaListFunctions</span><br><small>mod-biblio</small></td><td>Bibliothek: Suchfeld über der Medienliste (SQL2Table) und Löschen eines Titels aus biblio_biblio (action=remove per POST, mit Schreibrecht auf der Seite).<br><small><span class="code">&#35;[MediaListFunctions]#</span></small></td><td>-searchparam q (wie bei SQL2Table)</td><td>Anmeldung<br>Änderungen nur per POST</td><td>biblio_biblio, is_journal</td></tr>
   <tr><td><span class="code">MediaTitleForm</span><br><small>mod-biblio</small></td><td>Bibliothek: einen Titel aus biblio_biblio anzeigen, anlegen, bearbeiten; Suche nach ISBN in der eigenen Liste und bei der Deutschen Nationalbibliothek. Schreiben mit Schreibrecht (publisher/contribute) auf der Seite.<br><small><span class="code">&#35;[MediaTitleForm -list "../biblio_biblio.list/_wiki.html"]#</span></small></td><td>-list url (Medienliste; Standard: Seite &lt;präfix&gt;.list neben &lt;präfix&gt;.title)</td><td>Anmeldung</td><td>biblio_biblio, is_journal</td></tr>
-</table>
-
-<h3 id="sonstiges">Sonstiges</h3>
-
-<p>Checkliste „Windows zu Linux“ mit Bestätigung per E-Mail.</p>
-
-<table class="table_fine">
-  <tr><th>Prozessor</th><th>Zweck</th><th>Argumente</th><th>Rechte</th><th>Tabellen</th></tr>
-  <tr><td><span class="code">LinuxChecklist</span></td><td>Public "Windows to Linux" decision checklist. Renders the form, stores submissions in is_linux_checklist, sends an e-mail confirmation link, and confirms the entry when the link is clicked. Rate-limited per IP.<br><small><span class="code">&#35;[LinuxChecklist]#</span></small></td><td>–</td><td>–</td><td>is_linux_checklist</td></tr>
-  <tr><td><span class="code">LinuxChecklistForm</span></td><td>View/edit/delete a single is_linux_checklist submission (reuses the field list and rendering from LinuxChecklist.js so both forms stay in sync).<br><small><span class="code">&#35;[LinuxChecklistForm]#</span></small></td><td>–</td><td>–</td><td>is_linux_checklist</td></tr>
-  <tr><td><span class="code">LinuxChecklistList</span></td><td>Lists submitted Windows-to-Linux checklist entries (is_linux_checklist) with email/status filter.<br><small><span class="code">&#35;[LinuxChecklistList]#</span></small></td><td>–</td><td>–</td><td>is_linux_checklist</td></tr>
 </table>
 
 <h3 id="routen">HTTP-Routen</h3>

@@ -4,6 +4,7 @@
  * @example  #[UserWidget]#
  */
 import { esc } from '../lib/formHelper.js';
+import { t }               from '../lib/texts.js';
 
 export default async function UserWidget(ctx) {
    const lang    = ctx.lang ?? 'de';
@@ -26,12 +27,12 @@ export default async function UserWidget(ctx) {
       return `<div class="user-widget">`
            + `<a class="user-widget-login" href="/coop/public/${lang}/pages/site/login.html?back=${back}">`
            + personIcon
-           + ` <span>Anmelden</span>`
+           + ` <span>${t('login_submit', lang)}</span>`
            + `</a>`
            + `</div>`;
    }
 
-   const name = esc(session.fullname || session.nickname || 'Profil');
+   const name = esc(session.fullname || session.nickname || t('userwidget_profile', lang));
    return `<div class="user-widget" id="uw-root">`
         + `<button class="user-widget-btn" type="button" aria-haspopup="true" aria-expanded="false">`
         + personIcon
@@ -39,8 +40,8 @@ export default async function UserWidget(ctx) {
         + chevron
         + `</button>`
         + `<ul class="user-widget-menu" role="menu">`
-        + `<li role="menuitem"><a href="/coop/public/${lang}/pages/site/mydata.html">Mein Profil</a></li>`
-        + `<li role="menuitem"><a href="/coop/public/${lang}/pages/site/logout.html">Abmelden</a></li>`
+        + `<li role="menuitem"><a href="/coop/public/${lang}/pages/site/mydata.html">${t('userwidget_my_profile', lang)}</a></li>`
+        + `<li role="menuitem"><a href="/coop/public/${lang}/pages/site/logout.html">${t('userwidget_logout', lang)}</a></li>`
         + `</ul>`
         + `</div>`
         + `<script>`

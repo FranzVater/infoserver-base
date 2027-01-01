@@ -16,7 +16,7 @@ const escA = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').rep
 
 // ── Helper: all groups for select dropdowns ───────────────────────────────────
 // users: optional array of {id, label} for the current session user
-async function allGroupOptions(selected = '', users = [], includeSysGroups = true) {
+async function allGroupOptions(lang, selected = '', users = [], includeSysGroups = true) {
    const rows = await query(
       `SELECT id::text AS id, nickname AS label,
               CASE WHEN id < 3000000 THEN 'Benutzergruppen' ELSE 'Peergruppen' END AS grp
@@ -45,24 +45,24 @@ async function allGroupOptions(selected = '', users = [], includeSysGroups = tru
    let sysOut = '';
    if (includeSysGroups) {
       const SYS = [
-         { id: '1', label: 'Public (ohne Login)' },
-         { id: '2', label: 'Alle Benutzer' },
-         { id: '3', label: 'Alle Benutzer und Gäste' },
+         { id: '1', label: t('doctype_sys_public', lang) },
+         { id: '2', label: t('doctype_sys_users', lang) },
+         { id: '3', label: t('doctype_sys_users_guests', lang) },
       ];
       for (const s of SYS) {
          const isSel = !isNone && selStr === s.id;
          if (isSel) found = true;
-         sysOut += `<option value="${s.id}"${isSel ? ' selected' : ''}>${s.label}</option>\n`;
+         sysOut += `<option value="${s.id}"${isSel ? ' selected' : ''}>${esc(s.label)}</option>\n`;
       }
    }
 
-   let out = `<option value="0"${isNone ? ' selected' : ''}>– keine –</option>\n`;
+   let out = `<option value="0"${isNone ? ' selected' : ''}>${t('doctype_opt_none', lang)}</option>\n`;
    // Fallback: value exists in DB but not in allnames → show it so it isn't silently lost
    if (!found) out += `<option value="${escA(selStr)}" selected>[ID: ${esc(selStr)}]</option>\n`;
-   if (sysOut) out += `<optgroup label="Systemgruppen">\n${sysOut}</optgroup>\n`;
-   if (userOut) out += `<optgroup label="Benutzer">\n${userOut}</optgroup>\n`;
-   if (uOut) out += `<optgroup label="Benutzergruppen">\n${uOut}</optgroup>\n`;
-   if (pOut) out += `<optgroup label="Peergruppen">\n${pOut}</optgroup>\n`;
+   if (sysOut) out += `<optgroup label="${escA(t('doctype_grp_system', lang))}">\n${sysOut}</optgroup>\n`;
+   if (userOut) out += `<optgroup label="${escA(t('docadmin_grp_users', lang))}">\n${userOut}</optgroup>\n`;
+   if (uOut) out += `<optgroup label="${escA(t('doctype_grp_user', lang))}">\n${uOut}</optgroup>\n`;
+   if (pOut) out += `<optgroup label="${escA(t('doctype_grp_peer', lang))}">\n${pOut}</optgroup>\n`;
    return out;
 }
 
@@ -136,7 +136,7 @@ export default async function DocAdminForm(ctx, argsStr) {
          const sel = val === selVal ? (matched = true, ' selected') : '';
          return `<option value="${escA(val)}"${sel}>${esc(r.cmt_skin)} – ${esc(r.cmt_pagetemplate)}</option>`;
       }).join('\n');
-      return `<option value=""${matched ? '' : ' selected'}>– Standard (lt. Dokumententyp) –</option>\n` + opts;
+      return `<option value=""${matched ? '' : ' selected'}>${t('docadmin_opt_default', lang)}</option>\n` + opts;
    }
 
    function skinOptionsForDoctype(dtRow, selSkin, selPt) {
@@ -149,7 +149,7 @@ export default async function DocAdminForm(ctx, argsStr) {
          const sel = val === selVal ? (matched = true, ' selected') : '';
          return `<option value="${escA(val)}"${sel}>${esc(r.cmt_skin)} – ${esc(r.cmt_pagetemplate)}</option>`;
       }).join('\n');
-      return `<option value=""${matched ? '' : ' selected'}>– Standard (lt. Dokumententyp) –</option>\n` + opts;
+      return `<option value=""${matched ? '' : ' selected'}>${t('docadmin_opt_default', lang)}</option>\n` + opts;
    }
 
    // ── Tags ──────────────────────────────────────────────────────────────────
@@ -176,9 +176,9 @@ export default async function DocAdminForm(ctx, argsStr) {
 
    // ── deleteConfirmedPage ───────────────────────────────────────────────────
    if (action === 'deleteConfirmedPage') {
-      if (!uuid) return '<div class="error">Keine UUID angegeben.</div>';
+      if (!uuid) return `<div class="error">${t('docadmin_no_uuid', lang)}</div>`;
       const doc = await queryOne(`SELECT path, title FROM is_docs WHERE uuid = $1`, [uuid]).catch(()=>null);
-      if (!doc) return '<div class="error">Dokument nicht gefunden.</div>';
+      if (!doc) return `<div class="error">${t('docadmin_not_found', lang)}</div>`;
 
       await query(`DELETE FROM is_docs WHERE uuid = $1`, [uuid]).catch(()=>{});
 
@@ -197,28 +197,28 @@ export default async function DocAdminForm(ctx, argsStr) {
 
    // ── deletePage: show confirm dialog ──────────────────────────────────────
    if (action === 'deletePage') {
-      if (!uuid) return '<div class="error">Keine UUID angegeben.</div>';
+      if (!uuid) return `<div class="error">${t('docadmin_no_uuid', lang)}</div>`;
       const doc = await queryOne(`SELECT title FROM is_docs WHERE uuid = $1`, [uuid]).catch(()=>null);
       const title = doc?.title ?? uuid;
       return `<div class="error" style="padding:20px">
-<p><strong>${t('docadmin_confirm_delete', lang, 'Soll das Dokument wirklich gelöscht werden?')} <em>${esc(title)}</em></strong></p>
-<p>${t('confirm_irreversible', lang, 'Diese Aktion ist unumkehrbar')}!</p>
+<p><strong>${t('docadmin_confirm_delete', lang)} <em>${esc(title)}</em></strong></p>
+<p>${t('confirm_irreversible', lang)}!</p>
 <form method="post" action="pageform.html" accept-charset="UTF-8">
   <input type="hidden" name="uuid"   value="${escA(uuid)}">
   <input type="hidden" name="backto" value="${escA(backto)}">
   <input type="hidden" name="action" value="deleteConfirmedPage">
-  <button type="submit" class="btn btn-danger">${t('docadmin_but_yes_delete', lang, 'Ja, löschen')}</button>
+  <button type="submit" class="btn btn-danger">${t('docadmin_but_yes_delete', lang)}</button>
   &nbsp;
-  <a href="javascript:history.back()"><button type="button" class="btn">${t('but_cancel', lang, 'Abbrechen')}</button></a>
+  <a href="javascript:history.back()"><button type="button" class="btn">${t('but_cancel', lang)}</button></a>
 </form></div>`;
    }
 
    // ── updatePage: save changes ──────────────────────────────────────────────
    if (action === 'updatePage') {
-      if (!uuid) return '<div class="error">Keine UUID angegeben.</div>';
+      if (!uuid) return `<div class="error">${t('docadmin_no_uuid', lang)}</div>`;
       const doc = await queryOne(
          `SELECT path, doctype FROM is_docs WHERE uuid = $1`, [uuid]).catch(()=>null);
-      if (!doc) return '<div class="error">Dokument nicht gefunden.</div>';
+      if (!doc) return `<div class="error">${t('docadmin_not_found', lang)}</div>`;
 
       const skinpt    = params.f_skinpt ?? '';
       const [fSkin, fPt] = skinpt.includes('#') ? skinpt.split('#') : [params.f_skin ?? '', params.f_pagetemplate ?? ''];
@@ -258,7 +258,7 @@ export default async function DocAdminForm(ctx, argsStr) {
             tags.length ? tags : null,
             newPath,
             uuid,
-         ]).catch(e => { throw new Error('DB-Fehler: ' + e.message); });
+         ]).catch(e => { throw new Error(`${t('msg_db_error', lang)}: ${e.message}`); });
 
       // Rename folder on path change
       if (newPath !== doc.path) {
@@ -276,11 +276,11 @@ export default async function DocAdminForm(ctx, argsStr) {
    if (action === 'createPage') {
       const doctype = params.f_doctype ?? '';
       const dtRow   = doctypeMap[doctype];
-      if (!doctype || !dtRow) return '<div class="error">Unbekannter Dokumententyp.</div>';
+      if (!doctype || !dtRow) return `<div class="error">${t('docadmin_bad_doctype', lang)}</div>`;
 
       const title  = (params.f_title ?? '').trim();
       const page   = (params.f_page  ?? '').trim();
-      if (!title) return '<div class="error">Titel ist ein Pflichtfeld.</div>';
+      if (!title) return `<div class="error">${t('docadmin_title_required', lang)}</div>`;
 
       // Gibt es für diesen Dokumententyp Vorlagen, ist die Auswahl einer davon
       // Pflicht — kein stiller Rückfall auf die Platzhalterseite mehr, das führte
@@ -289,7 +289,7 @@ export default async function DocAdminForm(ctx, argsStr) {
       const availableTemplates = templatesByDoctype[doctype] ?? [];
       const templateUuidCheck  = (params.f_template ?? '').trim();
       if (availableTemplates.length && !availableTemplates.some(t => t.uuid === templateUuidCheck)) {
-         return '<div class="error">Bitte eine Vorlage auswählen.</div>';
+         return `<div class="error">${t('docadmin_select_template', lang)}</div>`;
       }
 
       const skinpt = params.f_skinpt ?? '';
@@ -337,7 +337,7 @@ export default async function DocAdminForm(ctx, argsStr) {
          }
       }
       if (!copiedFromTemplate) {
-         await writeFile(path.join(folderPath, '_wiki.html'), '<p>Neue Seite</p>', 'utf8').catch(()=>{});
+         await writeFile(path.join(folderPath, '_wiki.html'), `<p>${t('docadmin_new_page', lang)}</p>`, 'utf8').catch(()=>{});
       }
 
       const tags = Array.isArray(params.f_tags) ? params.f_tags : (params.f_tags ? [params.f_tags] : []);
@@ -364,7 +364,7 @@ export default async function DocAdminForm(ctx, argsStr) {
           params.f_searchable === '1',
           params.f_istemplate === '1',
           tags.length ? tags : null,
-         ]).catch(e => { throw new Error('DB-Fehler: ' + e.message); });
+         ]).catch(e => { throw new Error(`${t('msg_db_error', lang)}: ${e.message}`); });
 
       const dest = backto || `/coop/works/${lang}/wikipage/${docPath}/_wiki.html`;
       ctx.redirect = dest;
@@ -381,7 +381,7 @@ export default async function DocAdminForm(ctx, argsStr) {
                  publisher::text, owner::text, upload::text, observer::text,
                  pagetemplate, skin, searchable, istemplate, tags
           FROM is_docs WHERE uuid = $1`, [uuid]).catch(()=>null);
-      if (!doc) return '<div class="error">Dokument nicht gefunden (UUID: ' + esc(uuid) + ').</div>';
+      if (!doc) return `<div class="error">${t('docadmin_not_found', lang)} (UUID: ${esc(uuid)})</div>`;
       isEdit = true;
    }
 
@@ -402,12 +402,12 @@ export default async function DocAdminForm(ctx, argsStr) {
    // ── Prepare dropdown HTML (all queries in parallel) ───────────────────────
    // For newPage: use URL params (without f_ prefix) as pre-selection fallback
    const [audOpts, conOpts, pubOpts, ownOpts, uplOpts, obsOpts] = await Promise.all([
-      allGroupOptions(doc?.audience   ?? params.f_audience   ?? params.audience   ?? '0', sessionUsers),
-      allGroupOptions(doc?.contribute ?? params.f_contribute ?? params.contribute ?? '0', sessionUsers),
-      allGroupOptions(doc?.publisher  ?? params.f_publisher  ?? params.publisher  ?? '0', sessionUsers, false),
-      allGroupOptions(doc?.owner      ?? params.f_owner      ?? params.owner      ?? '0', sessionUsers, false),
-      allGroupOptions(doc?.upload     ?? params.f_upload     ?? params.upload     ?? '0', sessionUsers, false),
-      allGroupOptions(doc?.observer   ?? params.f_observer   ?? params.observer   ?? '0', sessionUsers),
+      allGroupOptions(lang, doc?.audience   ?? params.f_audience   ?? params.audience   ?? '0', sessionUsers),
+      allGroupOptions(lang, doc?.contribute ?? params.f_contribute ?? params.contribute ?? '0', sessionUsers),
+      allGroupOptions(lang, doc?.publisher  ?? params.f_publisher  ?? params.publisher  ?? '0', sessionUsers, false),
+      allGroupOptions(lang, doc?.owner      ?? params.f_owner      ?? params.owner      ?? '0', sessionUsers, false),
+      allGroupOptions(lang, doc?.upload     ?? params.f_upload     ?? params.upload     ?? '0', sessionUsers, false),
+      allGroupOptions(lang, doc?.observer   ?? params.f_observer   ?? params.observer   ?? '0', sessionUsers),
    ]);
 
    // Doctype options (only editable on new)
@@ -426,13 +426,13 @@ export default async function DocAdminForm(ctx, argsStr) {
    // erneut). -template <docdir> (Legacy-Parameter aus alten DocLink-Aufrufen)
    // wählt per Docdir-Name vor; sonst greift bei genau einer Vorlage deren uuid.
    function templateOptions(list, preselectUuid) {
-      if (!list.length) return `<option value="">– keine Vorlage für diesen Dokumententyp vorhanden –</option>`;
+      if (!list.length) return `<option value="">${t('docadmin_no_templates', lang)}</option>`;
       let matched = false;
       const opts = list.map(tpl => {
          const sel = tpl.uuid === preselectUuid ? (matched = true, ' selected') : '';
          return `<option value="${escA(tpl.uuid)}"${sel}>${esc(tpl.title)}</option>`;
       }).join('\n');
-      const placeholder = `<option value="" disabled${matched ? '' : ' selected'}>– bitte Vorlage wählen –</option>\n`;
+      const placeholder = `<option value="" disabled${matched ? '' : ' selected'}>${t('docadmin_pick_template', lang)}</option>\n`;
       return placeholder + opts;
    }
    const currentTemplates = templatesByDoctype[doctype] ?? [];
@@ -445,7 +445,7 @@ export default async function DocAdminForm(ctx, argsStr) {
    let out = '';
 
    if (isEdit) {
-      out += `<p style="margin:0 0 12px"><strong>Seite:</strong> ${esc(doc.path)}</p>\n`;
+      out += `<p style="margin:0 0 12px"><strong>${t('docadmin_page', lang)}:</strong> ${esc(doc.path)}</p>\n`;
    }
 
    out += `<form method="post" action="pageform.html" accept-charset="UTF-8">\n`;
@@ -456,56 +456,56 @@ export default async function DocAdminForm(ctx, argsStr) {
    if (doc?.pagetemplate) out += `<input type="hidden" id="f_pagetemplate" name="f_pagetemplate" value="${escA(doc.pagetemplate)}">\n`;
 
    out += `<table border="0" cellspacing="0" cellpadding="0">\n`;
-   out += `<tr><td colspan="2" style="padding:4px 8px;color:#666;font-size:.9em">* = ${t('form_mustfill', lang, 'Pflichtfeld')}</td></tr>\n`;
+   out += `<tr><td colspan="2" style="padding:4px 8px;color:#666;font-size:.9em">* = ${t('form_mustfill', lang)}</td></tr>\n`;
 
    if (isEdit) {
-      out += `<tr><td style="padding:4px 8px">Dokumententyp</td>`
+      out += `<tr><td style="padding:4px 8px">${t('docadmin_doctype', lang)}</td>`
            + `<td style="padding:4px 8px"><input type="hidden" name="f_doctype" value="${escA(doctype)}">`
            + `<span>${esc(dtRow?.doctypecmt ?? doctype)}</span></td></tr>\n`;
-      out += textField('f_path', 'Pfad', pathDisplay, false);
+      out += textField('f_path', t('photostock_label_path', lang), pathDisplay, false);
    } else {
-      out += `<tr><td style="padding:4px 8px">Dokumententyp *</td>`
+      out += `<tr><td style="padding:4px 8px">${t('docadmin_doctype', lang)} *</td>`
            + `<td style="padding:4px 8px"><select name="f_doctype" id="f_doctype" style="min-width:220px">\n${dtOptions}</select></td></tr>\n`;
-      out += textField('f_page', 'Seitenname', '', true);
+      out += textField('f_page', t('docadmin_f_page', lang), '', true);
    }
 
-   out += textField    ('f_title',     'Titel *',         doc?.title    ?? '', true);
-   out += textareaField('f_keywords',  'Stichwörter',     doc?.keywords ?? '');
+   out += textField    ('f_title',     `${t('ui_col_title', lang)} *`, doc?.title    ?? '', true);
+   out += textareaField('f_keywords',  t('docadmin_f_keywords', lang), doc?.keywords ?? '');
 
    out += selectField('f_publisher',  'Publisher *',  pubOpts, true);
-   out += selectField('f_audience',   'Zielgruppe *', audOpts, true);
-   out += selectField('f_contribute', 'Mitwirkung',   conOpts, false);
-   out += selectField('f_owner',      'Eigentümer',   ownOpts, false);
+   out += selectField('f_audience',   `${t('docadmin_f_audience', lang)} *`, audOpts, true);
+   out += selectField('f_contribute', t('docadmin_f_contribute', lang), conOpts, false);
+   out += selectField('f_owner',      t('grpfolders_col_owner', lang), ownOpts, false);
    out += selectField('f_upload',     'Upload',       uplOpts, false);
-   out += selectField('f_observer',   'Beobachter',   obsOpts, false);
+   out += selectField('f_observer',   t('docadmin_f_observer', lang), obsOpts, false);
 
-   out += `<tr><td style="padding:4px 8px">Skin / Seitenvorlage *</td>`
+   out += `<tr><td style="padding:4px 8px">${t('docadmin_skinpt', lang)} *</td>`
         + `<td style="padding:4px 8px"><select name="f_skinpt" id="f_skinpt" style="min-width:220px">\n`
         + skinptOpts
         + `</select></td></tr>\n`;
 
    if (!isEdit) {
-      out += `<tr><td style="padding:4px 8px">Vorlage${currentTemplates.length ? ' *' : ''}</td>`
+      out += `<tr><td style="padding:4px 8px">${t('docadmin_template', lang)}${currentTemplates.length ? ' *' : ''}</td>`
            + `<td style="padding:4px 8px"><select name="f_template" id="f_template" style="min-width:220px"${currentTemplates.length ? ' required' : ''}>\n`
            + templateOptsHtml
            + `</select></td></tr>\n`;
    }
 
-   out += checkField('f_searchable', 'Durchsuchbar',   doc?.searchable ?? true);
-   out += checkField('f_istemplate', 'Ist Vorlage',    doc?.istemplate ?? false);
+   out += checkField('f_searchable', t('docadmin_f_searchable', lang), doc?.searchable ?? true);
+   out += checkField('f_istemplate', t('docadmin_f_istemplate', lang), doc?.istemplate ?? false);
 
-   out += `<tr><td style="padding:4px 8px;vertical-align:top">Tags</td>`
+   out += `<tr><td style="padding:4px 8px;vertical-align:top">${t('todo_field_tags', lang)}</td>`
         + `<td style="padding:4px 8px">${tagsSelect(docTags)}</td></tr>\n`;
 
    out += `<tr><td></td><td style="padding:8px">`
-        + `<input type="submit" value="${escA(t('but_submit', lang, 'Abschicken'))}" style="margin-right:8px"> `
-        + `<input type="reset"  value="${escA(t('but_reset', lang, 'Zurücksetzen'))}">`;
+        + `<input type="submit" value="${escA(t('but_submit', lang))}" style="margin-right:8px"> `
+        + `<input type="reset"  value="${escA(t('but_reset', lang))}">`;
 
    if (isEdit) {
       out += ` &nbsp;<button type="button" class="btn btn-sm btn-danger" `
-           + `onclick="if(confirm(${escA(JSON.stringify(t('docadmin_confirm_delete2', lang, 'Seite wirklich löschen?')))})) { `
+           + `onclick="if(confirm(${escA(JSON.stringify(t('docadmin_confirm_delete2', lang)))})) { `
            + `document.getElementById('f_action').value='deleteConfirmedPage'; this.form.submit(); }">`
-           + `${t('but_delete', lang, 'Löschen')}</button>`;
+           + `${t('but_delete', lang)}</button>`;
    }
 
    out += `</td></tr>\n</table>\n</form>\n`;
@@ -538,10 +538,10 @@ export default async function DocAdminForm(ctx, argsStr) {
     var list = byDoctype[dt.value] || [];
     var html;
     if (!list.length) {
-      html = '<option value="">– keine Vorlage für diesen Dokumententyp vorhanden –</option>';
+      html = '<option value="">' + ${JSON.stringify(t('docadmin_no_templates', lang))} + '</option>';
       tf.required = false;
     } else {
-      html = '<option value="" disabled selected>– bitte Vorlage wählen –</option>';
+      html = '<option value="" disabled selected>' + ${JSON.stringify(t('docadmin_pick_template', lang))} + '</option>';
       for (var i = 0; i < list.length; i++) {
         html += '<option value="' + list[i].uuid + '">' + list[i].title.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') + '</option>';
       }

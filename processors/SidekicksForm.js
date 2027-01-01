@@ -81,7 +81,7 @@ else history.back();</script>`;
    if (action === 'save') {
       const newLang = String(urlP.language ?? '').trim();
       if (!newLang) {
-         return `<div class="error">Sprache darf nicht leer sein.</div>`;
+         return `<div class="error">${t('sidekick_lang_empty', lang)}</div>`;
       }
 
       const db = {
@@ -123,7 +123,7 @@ else history.back();</script>`;
 
    // ── render form ────────────────────────────────────────────────────────────
    const groupOptions = await loadGroupOptions();
-   const title = isEdit ? `Sidekick bearbeiten (ID: ${esc(String(row.id))})` : 'Neuer Sidekick';
+   const title = isEdit ? `${t('sidekick_edit', lang)} (ID: ${esc(String(row.id))})` : t('sidekick_new', lang);
    let out = `<h3>${title}</h3>\n`;
 
    out += `<form action="./edit.html" method="post">\n`;
@@ -135,15 +135,15 @@ else history.back();</script>`;
    out += `<table border="0" cellspacing="0" cellpadding="0" style="width:100%;">\n`;
    if (isEdit)
       out += frow('ID', `<span style="color:#666;">${esc(String(row.id))}</span>`);
-   out += frow('Sprache *',     inp('language',        row.language ?? 'de', 'text', 'required'));
-   out += frow('Aktiv *',       checkbox('active',     row.active !== false));
+   out += frow(`${t('ui_col_language', lang)} *`, inp('language',        row.language ?? 'de', 'text', 'required'));
+   out += frow(`${t('ui_col_active', lang)} *`, checkbox('active',     row.active !== false));
    out += frow('h1',            inp('h1',              row.h1));
    out += frow('h2',            inp('h2',              row.h2));
-   out += frow('Text',          textarea('text',       row.text));
-   out += frow('Insert-Prozessor', inp('insertprocessor', row.insertprocessor));
-   out += frow('Bilddatei',     inp('picturefile',     row.picturefile));
-   out += frow('Hintergrundbild', inp('bgpicturefile', row.bgpicturefile));
-   out += frow('CSS-Klasse',    inp('class',           row.class));
+   out += frow(t('grpblock_todo_col_text', lang), textarea('text',       row.text));
+   out += frow(t('sidekick_insertprocessor', lang), inp('insertprocessor', row.insertprocessor));
+   out += frow(t('sidekick_picturefile', lang), inp('picturefile',     row.picturefile));
+   out += frow(t('sidekick_bgpicturefile', lang), inp('bgpicturefile', row.bgpicturefile));
+   out += frow(t('sidekick_cssclass', lang), inp('class',           row.class));
    out += frow('Selector',      inp('selector',        row.selector));
    out += frow('Position',      inp('position',        row.position ?? '', 'number'));
    out += frow('Publisher',      select('publisher', row.publisher, [['', '---'], ...groupOptionsPrefix(lang), ...groupOptions]));

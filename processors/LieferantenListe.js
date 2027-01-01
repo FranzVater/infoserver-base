@@ -6,8 +6,10 @@
 import { parseArgs } from '../lib/parseArgs.js';
 import { query }     from '../lib/db.js';
 import { esc }       from '../lib/formHelper.js';
+import { t }               from '../lib/texts.js';
 
 export default async function LieferantenListe(ctx, argsStr) {
+   const lang = ctx.lang ?? 'de';
    const opts = { oukind: 'lieferant', editpage: 'edit.html' };
    Object.assign(opts, parseArgs(argsStr, ctx.params ?? {}));
    if (opts.editpage === '-') opts.editpage = '';
@@ -17,7 +19,7 @@ export default async function LieferantenListe(ctx, argsStr) {
       [opts.oukind]
    );
 
-   let out = '<table class="table_fine">\n<tr><th></th><th>Name</th><th>Anmerkungen</th></tr>\n';
+   let out = `<table class="table_fine">\n<tr><th></th><th>${t('ui_col_name', lang)}</th><th>${t('lieferant_col_remarks', lang)}</th></tr>\n`;
    for (const r of rows) {
       const label    = r.nickname || r.name;
       const recHref  = opts.editpage ? `${opts.editpage}?uuid=${encodeURIComponent(r.uuid ?? r.ouid)}` : '';

@@ -9,6 +9,7 @@ import { config }          from '../lib/config.js';
 import { readToc }         from '../lib/bookToc.js';
 import { readFile }        from 'node:fs/promises';
 import path                from 'node:path';
+import { t, tf }               from '../lib/texts.js';
 
 function applyVariables(html, variables, urlParams) {
    return html.replace(/#\[Variable((?:[^\]]|\](?!#))*)\]#/g, (match, argsStr) => {
@@ -225,11 +226,11 @@ export default async function BookRenderer(ctx, argsStr) {
    const lang = ctx.lang ?? 'de';
 
    const slug = opts.book ?? urlP.book ?? '';
-   if (!slug) return '<div class="error">BookRenderer: kein Buch angegeben (-book slug)</div>';
+   if (!slug) return `<div class="error">BookRenderer: ${t('bookr_no_book', lang)}</div>`;
 
    // Structure lives in <book docdir>/_toc.txt
    const book = await readToc(lang, slug);
-   if (!book) return `<div class="error">Buch "${esc(slug)}" nicht gefunden (keine _toc.txt).</div>`;
+   if (!book) return `<div class="error">${esc(tf('bookr_not_found', lang, { slug }))}</div>`;
    const items = book.items.map((it, idx) => ({
       id: idx, doc_path: it.docdir, file: it.file || '_wiki.html', headline: it.headline, level: it.level, disabled: it.disabled,
    }));
@@ -239,9 +240,9 @@ export default async function BookRenderer(ctx, argsStr) {
       const addChapterLink = (ctx.permissions & 6)
          ? `<div style="margin-top:0.75em;"><a class="btn btn-primary" href="/coop/works/${lang}/wikipage/portal.admin.books/items.html?book=${encodeURIComponent(book.slug)}" target="is-book-edit">`
            + `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`
-           + ` Kapitel hinzufügen</a></div>`
+           + ` ${t('bookr_add_chapter', lang)}</a></div>`
          : '';
-      return `<div class="info">Das Buch "${esc(book.title ?? slug)}" enthält noch keine Kapitel.${addChapterLink}</div>`;
+      return `<div class="info">${esc(tf('bookr_empty', lang, { title: book.title ?? slug }))}${addChapterLink}</div>`;
    }
 
    // Read cover file from the calling document's directory
@@ -297,7 +298,7 @@ export default async function BookRenderer(ctx, argsStr) {
       ...(coverHtml ? [coverAnchor] : []),
       ...chapters.filter(ch => ch.headline && !ch.missing).map(ch => makeAnchor(book.id, ch.id)),
    ];
-   let nav = '<nav class="book-sidenav"><h2>Inhalt</h2><ol>\n';
+   let nav = `<nav class="book-sidenav"><h2>${t('bookr_contents', lang)}</h2><ol>\n`;
    if (coverHtml) {
       nav += `<li><a href="#${coverAnchor}" class="bk-ch-link">${esc(book.title ?? book.slug)}</a></li>\n`;
    }
@@ -305,7 +306,7 @@ export default async function BookRenderer(ctx, argsStr) {
       if (!ch.headline) continue;
       const anchor = makeAnchor(book.id, ch.id);
       if (ch.missing) {
-         nav += `<li><span class="bk-part-link" title="Inhalt nicht gefunden: ${esc(ch.docPath)}/${esc(ch.file)}">${esc(ch.headline)} &#9888;</span></li>\n`;
+         nav += `<li><span class="bk-part-link" title="${esc(t('bookr_chapter_missing', lang))}: ${esc(ch.docPath)}/${esc(ch.file)}">${esc(ch.headline)} &#9888;</span></li>\n`;
       } else if (ch.headingOnly) {
          nav += `<li><span class="bk-part-link">${esc(ch.headline)}</span></li>\n`;
       } else {
@@ -332,14 +333,14 @@ export default async function BookRenderer(ctx, argsStr) {
 
    // Floating edit button for users with write access (href updated by scroll JS)
    const editBtn = (ctx.permissions & 6)
-      ? `<a id="book-float-edit" href="${bookAdminUrl}" target="is-book-edit" title="Bearbeiten">`
+      ? `<a id="book-float-edit" href="${bookAdminUrl}" target="is-book-edit" title="${esc(t('table_edit', lang))}">`
         + `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`
-        + ` Bearbeiten</a>`
+        + ` ${t('table_edit', lang)}</a>`
       : '';
 
    // PDF download via wkhtmltopdf (server-side, better pagination/headers than browser print)
    const pdfBtn = ctx.docdir
-      ? `<a href="/node/pdf/export?lang=${encodeURIComponent(lang)}&docdir=${encodeURIComponent(ctx.docdir)}&docfile=${encodeURIComponent(ctx.docfile ?? '_wiki.html')}" title="Als PDF herunterladen">`
+      ? `<a href="/node/pdf/export?lang=${encodeURIComponent(lang)}&docdir=${encodeURIComponent(ctx.docdir)}&docfile=${encodeURIComponent(ctx.docfile ?? '_wiki.html')}" title="${esc(t('bookr_pdf', lang))}">`
         + `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 15h6"/><path d="M9 11h6"/></svg>`
         + ` PDF</a>`
       : '';
@@ -347,7 +348,7 @@ export default async function BookRenderer(ctx, argsStr) {
    // Book's own files (book page, structure) in the ACE editor
    const fileBtns = (ctx.permissions & 6) && ctx.docdir
       ? ['_wiki.html', '_toc.txt'].map(f =>
-           `<a href="/coop/works/${lang}/wikipage/${ctx.docdir}/${f}?editor=ace&pagetemplate=pt_wiki_1&skin=skin.site" target="edit0" title="${f} bearbeiten">${f}</a>`).join('')
+           `<a href="/coop/works/${lang}/wikipage/${ctx.docdir}/${f}?editor=ace&pagetemplate=pt_wiki_1&skin=skin.site" target="edit0" title="${esc(tf('bookr_edit_file', lang, { file: f }))}">${f}</a>`).join('')
       : '';
 
    const editLink = (editBtn || pdfBtn)

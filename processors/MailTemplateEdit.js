@@ -9,7 +9,7 @@ import { parseArgs } from '../lib/parseArgs.js';
 import { esc, ICON_PENCIL, icon } from '../lib/formHelper.js';
 import { config }    from '../lib/config.js';
 import { ensureLocalForPath } from '../lib/localDoc.js';
-import { t }         from '../lib/texts.js';
+import { t, tf } from '../lib/texts.js';
 
 const TEXT_EXTS = new Set(['txt','html','htm']);
 
@@ -38,7 +38,6 @@ const TEMPLATE_DIR = 'site.mailtemplates';
 // Editor — rein informativ, keine Validierung.
 const KNOWN_PLACEHOLDERS = {
    'template_passwordforgotten.txt':     ['salutation', 'login', 'pw'],
-   'template_linuxchecklist_confirm.txt': ['confirmurl'],
 };
 
 export default async function MailTemplateEdit(ctx, argsStr) {
@@ -48,12 +47,12 @@ export default async function MailTemplateEdit(ctx, argsStr) {
 
    let relFile = String(ctx.params?.file ?? opts.file ?? '');
    if (relFile && !/^[\w.\-]+$/.test(relFile))
-      return `<div class="error">Ungültiger Dateiname.</div>`;
+      return `<div class="error">${t('pdftpl_bad_name', lang)}</div>`;
 
    const templateRoot = path.join(config.workbase, lang, TEMPLATE_DIR);
    const filePath = relFile ? path.resolve(path.join(templateRoot, relFile)) : '';
    if (filePath && !filePath.startsWith(path.resolve(templateRoot) + path.sep))
-      return `<div class="error">Ungültiger Dateipfad.</div>`;
+      return `<div class="error">${t('tpledit_bad_path', lang)}</div>`;
 
    const urlBase = (ctx.url ?? '').split('?')[0];
    const pageUrl = `${urlBase}${backto ? `?backto=${encodeURIComponent(backto)}` : ''}`;
@@ -115,13 +114,13 @@ export default async function MailTemplateEdit(ctx, argsStr) {
    // POST: Datei speichern
    if (ctx.params?.editorInput !== undefined) {
       if (!filePath || !isText(filePath))
-         return `<div class="error">Nicht bearbeitbar.</div>`;
+         return `<div class="error">${t('tpledit_not_editable', lang)}</div>`;
       try {
          await ensureLocalForPath(filePath);
          await writeFile(filePath, String(ctx.params.editorInput ?? ''), 'utf8');
          await chmod(filePath, 0o664);
       } catch (e) {
-         return `<div class="error">Fehler beim Speichern: ${esc(String(e.message))}</div>`;
+         return `<div class="error">${t('tpledit_save_error', lang)}: ${esc(String(e.message))}</div>`;
       }
       ctx.redirect = `${selfUrl}&saved=1`;
       return '';
@@ -166,10 +165,10 @@ export default async function MailTemplateEdit(ctx, argsStr) {
       filesHtml += `  <td class="docfiles_size">${esc(sz)}</td>\n`;
       filesHtml += `  <td class="docfiles_date">${esc(mt)}</td>\n`;
       filesHtml += `  <td class="docfiles_actions">`
-                 + `<button type="button" class="btn btn-sm" title="Umbenennen"`
+                 + `<button type="button" class="btn btn-sm" title="${esc(t('but_rename', lang))}"`
                  + ` onclick="mteRename(${JSON.stringify(fname)},${JSON.stringify(pageUrl)})">${ICON_PENCIL}</button> `
-                 + `<button type="button" class="btn btn-sm btn-danger" title="Löschen"`
-                 + ` onclick="if(confirm(${JSON.stringify(fname + ' löschen?')}))postAction('${esc(delUrl)}')">`
+                 + `<button type="button" class="btn btn-sm btn-danger" title="${esc(t('ui_delete', lang))}"`
+                 + ` onclick="if(confirm(${JSON.stringify(tf('pdftpl_confirm_delete', lang, { name: fname }))}))postAction('${esc(delUrl)}')">`
                  + `${icon('trash-2')}</button></td>\n`;
       filesHtml += `</tr>\n`;
    }
@@ -177,28 +176,28 @@ export default async function MailTemplateEdit(ctx, argsStr) {
    filesHtml += `<div class="docfiles_uploadtoggle">`
              + `<button type="button" class="btn btn-sm"`
              + ` onclick="var f=document.getElementById('mte_newform');f.style.display=f.style.display==='none'?'block':'none';">`
-             + `+ Neue Vorlage</button></div>\n`
+             + `+ ${t('mailtpl_new', lang)}</button></div>\n`
              + `<div id="mte_newform" class="docfiles_uploadform" style="display:none">\n`
              + `  <form method="post" action="${esc(pageUrl)}">\n`
-             + `    <input type="text" name="mte_create" placeholder="dateiname.txt">\n`
-             + `    <input type="submit" value="Anlegen">\n`
+             + `    <input type="text" name="mte_create" placeholder="${esc(t('mailtpl_placeholder', lang))}">\n`
+             + `    <input type="submit" value="${esc(t('but_create', lang))}">\n`
              + `  </form>\n`
              + `</div>\n`;
 
    // --- Editor-Bereich ---
    const backLink = backto
-      ? ` &nbsp;<a href="${esc(backto)}" class="btn btn-sm">← ${t('ui_back', lang, 'Zurück')}</a>` : '';
-   const savedMsg = ctx.params?.saved === '1'   ? ` <span class="ps-ok-msg">Gespeichert.</span>`
-                   : ctx.params?.renamed === '1' ? ` <span class="ps-ok-msg">Umbenannt.</span>`
-                   : ctx.params?.deleted === '1' ? ` <span class="ps-ok-msg">Gelöscht.</span>`
+      ? ` &nbsp;<a href="${esc(backto)}" class="btn btn-sm">← ${t('ui_back', lang)}</a>` : '';
+   const savedMsg = ctx.params?.saved === '1'   ? ` <span class="ps-ok-msg">${t('tpledit_saved', lang)}</span>`
+                   : ctx.params?.renamed === '1' ? ` <span class="ps-ok-msg">${t('tpledit_renamed', lang)}</span>`
+                   : ctx.params?.deleted === '1' ? ` <span class="ps-ok-msg">${t('tpledit_deleted', lang)}</span>`
                    : '';
 
    const placeholders = KNOWN_PLACEHOLDERS[relFile] ?? [];
    const placeholderHint = relFile
-      ? `<p class="mte-hint">Erste Zeile <code>Subject:…</code> legt den Betreff fest, danach eine Leerzeile, dann der Text.`
+      ? `<p class="mte-hint">${t('mailtpl_hint', lang)}`
         + (placeholders.length
-            ? ` Platzhalter in dieser Vorlage: ${placeholders.map(p => `<code>$formdata(${esc(p)})</code>`).join(', ')}.`
-            : ` Platzhalter: <code>$formdata(feldname)</code>.`)
+            ? ` ${tf('mailtpl_placeholders', lang, { list: placeholders.map(p => `<code>$formdata(${esc(p)})</code>`).join(', ') })}`
+            : ` ${t('mailtpl_placeholders_generic', lang)}`)
         + `</p>\n`
       : '';
 
@@ -207,17 +206,17 @@ export default async function MailTemplateEdit(ctx, argsStr) {
       editorHtml = placeholderHint
                  + `<form action="${esc(selfUrl)}" method="post" accept-charset="UTF-8">\n`
                  + `  <label for="editor">${esc(relFile)}</label>\n`
-                 + `  <input id="submitbutton" type="submit" value="Speichern" disabled>\n`
+                 + `  <input id="submitbutton" type="submit" value="${esc(t('ui_save', lang))}" disabled>\n`
                  + `  ${backLink}${savedMsg}\n`
                  + `  <textarea id="editorInput" name="editorInput" style="display:none">${esc(fileContent)}</textarea>\n`
                  + `  <div id="editor"></div>\n`
                  + `</form>\n`;
    } else {
       const msg = !relFile
-         ? `Bitte links eine Vorlage auswählen.`
+         ? t('mailtpl_select', lang)
          : fileContent === null
-            ? `Datei nicht gefunden: <code>${esc(relFile)}</code>`
-            : `Keine Textdatei — kein Editor verfügbar.`;
+            ? `${t('pdftpl_not_found', lang)}: <code>${esc(relFile)}</code>`
+            : t('mailtpl_not_text', lang);
       editorHtml = `<div style="padding:1em;color:#888;">${msg}${backLink}${savedMsg}</div>\n`;
    }
 
@@ -254,7 +253,7 @@ function mteRename(fname, pageUrl){
 </script>
 <div class="container">
   <div class="docfiles">
-    <h4 class="docfiles_title">E-Mail-Vorlagen</h4>
+    <h4 class="docfiles_title">${t('mailtpl_title', lang)}</h4>
 ${filesHtml}  </div>
   <div class="editor-form-area">
 ${editorHtml}  </div>

@@ -63,10 +63,10 @@ else history.back();</script>`;
       const newP5      = String(urlP.p5 ?? '').trim() || null;
 
       if (!newDoctype) {
-         return `<div class="error">Doctype darf nicht leer sein.</div>`;
+         return `<div class="error">${t('doctype_empty', lang)}</div>`;
       }
       if (!newP1) {
-         return `<div class="error">p1 darf nicht leer sein.</div>`;
+         return `<div class="error">${t('docpath_p1_empty', lang)}</div>`;
       }
 
       try {
@@ -87,7 +87,7 @@ else history.back();</script>`;
    }
 
    // ── render form ────────────────────────────────────────────────────────────
-   const title = isEdit ? `Docpath bearbeiten: ${esc(row.doctype)}` : 'Neuer Docpath';
+   const title = isEdit ? `${t('docpath_edit', lang)}: ${esc(row.doctype)}` : t('docpath_new', lang);
    let out = `<h3>${title}</h3>\n`;
 
    out += `<form action="./edit.html" method="post">\n`;

@@ -7,7 +7,7 @@ import { t } from '../lib/texts.js';
 
 export default async function Formvalidator(ctx) {
    const lang = ctx?.lang ?? 'de';
-   const msg  = JSON.stringify(t('formval_mandatory', lang, 'Bitte alle Pflichtfelder ausfüllen.'));
+   const msg  = JSON.stringify(t('formval_mandatory', lang));
    return `<script>
 (function(){
    document.addEventListener('submit', function(e) {

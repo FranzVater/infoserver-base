@@ -6,6 +6,7 @@
 import { query }    from '../lib/db.js';
 import { parseArgs } from '../lib/parseArgs.js';
 import { ICON_PENCIL } from '../lib/formHelper.js';
+import { t, tf }               from '../lib/texts.js';
 
 const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const nl2br = s => esc(s).replace(/\n/g, '<br>');
@@ -47,12 +48,12 @@ const STYLES = `<style>
 </style>
 `;
 
-function resultLabel(r) {
-   return r === 'ok' ? 'ok' : r === 'fail' ? 'fail' : 'ausstehend';
+function resultLabel(r, lang) {
+   return r === 'ok' ? 'ok' : r === 'fail' ? 'fail' : t('mt_pending', lang);
 }
 
-function resultSelect(current) {
-   const opts = [['pending','ausstehend'],['ok','ok'],['fail','fail']];
+function resultSelect(current, lang) {
+   const opts = [['pending', t('mt_pending', lang)], ['ok','ok'], ['fail','fail']];
    let h = `<select name="result">`;
    for (const [val, label] of opts)
       h += `<option value="${val}"${val === current ? ' selected' : ''}>${label}</option>`;
@@ -63,7 +64,7 @@ function formRow(label, widget) {
    return `<tr><td>${label}</td><td>${widget}</td></tr>\n`;
 }
 
-function renderCard(pageurl, row) {
+function renderCard(pageurl, row, lang) {
    const { id, name, grp, steps, expected, result, notes, performed_by, performed_at } = row;
    const res = ['ok','fail','pending'].includes(result) ? result : 'pending';
    let h = `<div class="mt-test result-${res}">\n`;
@@ -72,27 +73,27 @@ function renderCard(pageurl, row) {
    if (grp) h += `<span class="mt-header-group">${esc(grp)}</span>`;
    h += `</span>\n`;
    h += `    <span class="mt-header-actions">`;
-   h += `<a href="${esc(pageurl)}?action=edit&amp;id=${id}">${ICON_PENCIL} Bearbeiten</a>`;
-   h += `<a href="${esc(pageurl)}?action=delete&amp;id=${id}">&#10006; L&ouml;schen</a>`;
+   h += `<a href="${esc(pageurl)}?action=edit&amp;id=${id}">${ICON_PENCIL} ${t('table_edit', lang)}</a>`;
+   h += `<a href="${esc(pageurl)}?action=delete&amp;id=${id}">&#10006; ${t('ui_delete', lang)}</a>`;
    h += `</span>\n  </div>\n`;
    h += `  <div class="mt-body">\n`;
-   if (steps)    h += `    <span class="mt-label">Durchf&uuml;hrung</span><span>${nl2br(steps)}</span>\n`;
-   if (expected) h += `    <span class="mt-label">Erwartet</span><span>${nl2br(expected)}</span>\n`;
-   h += `    <span class="mt-label">Ergebnis</span><span class="mt-result-text">${resultLabel(res)}</span>\n`;
-   if (notes) h += `    <span class="mt-label">Bemerkungen</span><span>${nl2br(notes)}</span>\n`;
+   if (steps)    h += `    <span class="mt-label">${t('mt_steps', lang)}</span><span>${nl2br(steps)}</span>\n`;
+   if (expected) h += `    <span class="mt-label">${t('mt_expected', lang)}</span><span>${nl2br(expected)}</span>\n`;
+   h += `    <span class="mt-label">${t('mt_result', lang)}</span><span class="mt-result-text">${resultLabel(res, lang)}</span>\n`;
+   if (notes) h += `    <span class="mt-label">${t('mt_notes', lang)}</span><span>${nl2br(notes)}</span>\n`;
    const metaParts = [];
    if (performed_by) metaParts.push(esc(performed_by));
    if (performed_at) metaParts.push(String(performed_at).slice(0, 10));
    if (metaParts.length)
-      h += `    <span class="mt-label">Durchgef&uuml;hrt</span><span class="mt-meta">${metaParts.join(', ')}</span>\n`;
+      h += `    <span class="mt-label">${t('mt_performed', lang)}</span><span class="mt-meta">${metaParts.join(', ')}</span>\n`;
    h += `  </div>\n</div>\n`;
    return h;
 }
 
-function renderForm(pageurl, row = {}) {
+function renderForm(pageurl, row = {}, lang = 'de') {
    const isNew  = !row.id;
    const action = isNew ? 'create' : 'update';
-   const title  = isNew ? 'Neuer Test' : 'Test bearbeiten';
+   const title  = isNew ? t('mt_new', lang) : t('mt_edit', lang);
    const r      = { id:'', name:'', grp:'', steps:'', expected:'', result:'pending', notes:'', performed_by:'', ...row };
 
    let h = STYLES;
@@ -101,23 +102,24 @@ function renderForm(pageurl, row = {}) {
    if (!isNew) h += `<input type="hidden" name="id" value="${esc(r.id)}">\n`;
    h += `<input type="hidden" name="action" value="${action}">\n`;
    h += `<table>\n`;
-   h += formRow('Name *',           `<input type="text" name="name" value="${esc(r.name)}" required>`);
-   h += formRow('Gruppe',           `<input type="text" name="grp"  value="${esc(r.grp)}">`);
-   h += formRow('Durchf&uuml;hrung',`<textarea name="steps">${esc(r.steps)}</textarea>`);
-   h += formRow('Erwartet',         `<textarea name="expected">${esc(r.expected)}</textarea>`);
-   h += formRow('Ergebnis',         resultSelect(r.result));
-   h += formRow('Bemerkungen',      `<textarea name="notes">${esc(r.notes)}</textarea>`);
-   h += formRow('Durchgef&uuml;hrt von', `<input type="text" name="performed_by" value="${esc(r.performed_by)}">`);
+   h += formRow(`${t('ui_col_name', lang)} *`,           `<input type="text" name="name" value="${esc(r.name)}" required>`);
+   h += formRow(t('ui_col_group', lang),           `<input type="text" name="grp"  value="${esc(r.grp)}">`);
+   h += formRow(t('mt_steps', lang),`<textarea name="steps">${esc(r.steps)}</textarea>`);
+   h += formRow(t('mt_expected', lang),         `<textarea name="expected">${esc(r.expected)}</textarea>`);
+   h += formRow(t('mt_result', lang), resultSelect(r.result, lang));
+   h += formRow(t('mt_notes', lang),      `<textarea name="notes">${esc(r.notes)}</textarea>`);
+   h += formRow(t('mt_performed_by', lang), `<input type="text" name="performed_by" value="${esc(r.performed_by)}">`);
    h += `</table>\n`;
    h += `<div class="mt-btns">`;
-   h += `<button type="submit" class="btn btn-primary">Speichern</button>`;
-   h += `<a href="${esc(pageurl)}"><button type="button" class="btn">Abbrechen</button></a>`;
+   h += `<button type="submit" class="btn btn-primary">${t('ui_save', lang)}</button>`;
+   h += `<a href="${esc(pageurl)}"><button type="button" class="btn">${t('ui_cancel', lang)}</button></a>`;
    h += `</div>\n</form>\n</div>\n`;
    return h;
 }
 
 export default async function ManualTests(ctx, argsStr) {
    const p      = ctx.params ?? {};
+   const lang   = ctx.lang ?? 'de';
    const opts   = parseArgs(argsStr ?? '', p);
    const action = p.action ?? 'list';
    const id     = p.id     ?? '';
@@ -137,7 +139,7 @@ export default async function ManualTests(ctx, argsStr) {
                [name ?? '', g ?? '', steps ?? '', expected ?? '', result ?? 'pending', notes ?? '', performed_by ?? '']
             );
          } catch (e) {
-            return `<div class="error">Speichern fehlgeschlagen: ${esc(String(e.message))}</div>`;
+            return `<div class="error">${t('configadm_saved_failed', lang)}: ${esc(String(e.message))}</div>`;
          }
       }
       return `<script>location.href=${JSON.stringify(pageurl)};</script>`;
@@ -155,7 +157,7 @@ export default async function ManualTests(ctx, argsStr) {
             [name ?? '', g ?? '', steps ?? '', expected ?? '', result ?? 'pending', notes ?? '', performed_by ?? '', id]
          );
       } catch (e) {
-         return `<div class="error">Aktualisieren fehlgeschlagen: ${esc(String(e.message))}</div>`;
+         return `<div class="error">${t('configadm_update_failed', lang)}: ${esc(String(e.message))}</div>`;
       }
       return `<script>location.href=${JSON.stringify(pageurl)};</script>`;
    }
@@ -164,7 +166,7 @@ export default async function ManualTests(ctx, argsStr) {
       try {
          await query(`DELETE FROM is_manual_tests WHERE id=$1`, [id]);
       } catch (e) {
-         return `<div class="error">L&ouml;schen fehlgeschlagen: ${esc(String(e.message))}</div>`;
+         return `<div class="error">${t('configadm_delete_failed', lang)}: ${esc(String(e.message))}</div>`;
       }
       return `<script>location.href=${JSON.stringify(pageurl)};</script>`;
    }
@@ -172,7 +174,7 @@ export default async function ManualTests(ctx, argsStr) {
    // ── Read-only views ──────────────────────────────────────────────────────
 
    if (action === 'new') {
-      return renderForm(pageurl);
+      return renderForm(pageurl, {}, lang);
    }
 
    if (action === 'edit' && id) {
@@ -182,10 +184,10 @@ export default async function ManualTests(ctx, argsStr) {
             `SELECT id,name,grp,steps,expected,result,notes,performed_by,performed_at
              FROM is_manual_tests WHERE id=$1`, [id]);
       } catch (e) {
-         return `<div class="error">DB-Fehler: ${esc(String(e.message))}</div>`;
+         return `<div class="error">${t('msg_db_error', lang)}: ${esc(String(e.message))}</div>`;
       }
-      if (!rows?.length) return `<div class="warning">Test nicht gefunden.</div>`;
-      return renderForm(pageurl, rows[0]);
+      if (!rows?.length) return `<div class="warning">${t('mt_not_found', lang)}</div>`;
+      return renderForm(pageurl, rows[0], lang);
    }
 
    if (action === 'delete' && id) {
@@ -194,13 +196,13 @@ export default async function ManualTests(ctx, argsStr) {
       const name = rows?.[0]?.name ?? '';
       let h = STYLES;
       h += `<div class="mt-del-box">\n`;
-      h += `<p>Test <strong>${esc(name)}</strong> wirklich l&ouml;schen?</p>\n`;
+      h += `<p>${tf('mt_confirm_delete', lang, { name: `<strong>${esc(name)}</strong>` })}</p>\n`;
       h += `<form method="post" action="${esc(pageurl)}">\n`;
       h += `<input type="hidden" name="action" value="deleteConfirmed">\n`;
       h += `<input type="hidden" name="id" value="${esc(String(id))}">\n`;
       h += `<div class="mt-btns">`;
-      h += `<button type="submit" class="btn btn-danger">L&ouml;schen</button>`;
-      h += `<a href="${esc(pageurl)}"><button type="button" class="btn" style="background:#eee;border:1px solid #bbb;border-radius:2px;padding:4px 16px;cursor:pointer;">Abbrechen</button></a>`;
+      h += `<button type="submit" class="btn btn-danger">${t('ui_delete', lang)}</button>`;
+      h += `<a href="${esc(pageurl)}"><button type="button" class="btn" style="background:#eee;border:1px solid #bbb;border-radius:2px;padding:4px 16px;cursor:pointer;">${t('ui_cancel', lang)}</button></a>`;
       h += `</div>\n</form>\n</div>\n`;
       return h;
    }
@@ -213,7 +215,7 @@ export default async function ManualTests(ctx, argsStr) {
          `SELECT id,name,grp,steps,expected,result,notes,performed_by,performed_at
           FROM is_manual_tests ORDER BY grp,name`);
    } catch (e) {
-      return `<div class="error">DB-Fehler: ${esc(String(e.message))}</div>`;
+      return `<div class="error">${t('msg_db_error', lang)}: ${esc(String(e.message))}</div>`;
    }
    rows = rows ?? [];
 
@@ -223,18 +225,18 @@ export default async function ManualTests(ctx, argsStr) {
    const cntPend = rows.length - cntOk - cntFail;
 
    let h = STYLES;
-   h += `<div class="mt-toolbar"><a href="${esc(pageurl)}?action=new"><button class="btn btn-primary">&#43; Neuer Test</button></a></div>\n`;
+   h += `<div class="mt-toolbar"><a href="${esc(pageurl)}?action=new"><button class="btn btn-primary">&#43; ${t('mt_new', lang)}</button></a></div>\n`;
    h += `<div class="mt-summary">`;
-   h += `<span class="mt-badge mt-badge-total">Gesamt: ${rows.length}</span>`;
+   h += `<span class="mt-badge mt-badge-total">${t('mt_total', lang)}: ${rows.length}</span>`;
    h += `<span class="mt-badge mt-badge-ok">&#10003; ${cntOk}</span>`;
    h += `<span class="mt-badge mt-badge-fail">&#10007; ${cntFail}</span>`;
-   h += `<span class="mt-badge mt-badge-pending">&#9711; ${cntPend} ausstehend</span>`;
+   h += `<span class="mt-badge mt-badge-pending">&#9711; ${cntPend} ${t('mt_pending', lang)}</span>`;
    h += `</div>\n`;
 
    if (!filtered.length) {
-      h += `<p>Noch keine Tests erfasst.</p>`;
+      h += `<p>${t('mt_none', lang)}</p>`;
       return h;
    }
-   for (const row of filtered) h += renderCard(pageurl, row);
+   for (const row of filtered) h += renderCard(pageurl, row, lang);
    return h;
 }

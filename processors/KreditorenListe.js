@@ -6,8 +6,10 @@
 import { parseArgs } from '../lib/parseArgs.js';
 import { query }     from '../lib/db.js';
 import { esc }       from '../lib/formHelper.js';
+import { t }               from '../lib/texts.js';
 
 export default async function KreditorenListe(ctx, argsStr) {
+   const lang = ctx.lang ?? 'de';
    const opts = { editpage: '' };
    Object.assign(opts, parseArgs(argsStr, ctx.params ?? {}));
 
@@ -19,7 +21,7 @@ export default async function KreditorenListe(ctx, argsStr) {
    );
 
    let out = '<table class="table_fine">\n'
-           + '<tr><th></th><th>Name</th><th>Kreditorkonto</th></tr>\n';
+           + `<tr><th></th><th>${t('ui_col_name', lang)}</th><th>${t('kreditor_col_account', lang)}</th></tr>\n`;
    for (const r of rows) {
       const label    = r.nickname || r.name;
       const editHref = opts.editpage

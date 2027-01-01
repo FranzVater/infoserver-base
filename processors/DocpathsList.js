@@ -13,7 +13,7 @@ export default async function DocpathsList(ctx, argsStr) {
       `SELECT doctype, p1, p2, p3, p4, p5 FROM is_docpaths ORDER BY doctype`);
 
    let out = `<div style="margin-bottom:0.75em;">
-  <a href="./edit.html?action=new"><button class="action_button">+ Neuer Eintrag</button></a>
+  <a href="./edit.html?action=new"><button class="action_button">${t('ui_new_entry', lang)}</button></a>
   <span style="margin-left:1em;color:#666;">${rows.length} ${t('ui_entries', lang)}</span>
 </div>\n`;
 

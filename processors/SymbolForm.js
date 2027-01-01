@@ -18,13 +18,13 @@ function textarea(name, val, rows = 3) {
    return `<textarea name="${name}" rows="${rows}" style="width:100%;">${esc(val ?? '')}</textarea>`;
 }
 // Realm-Auswahl aus den vorhandenen Realms; "neu…" blendet ein Textfeld für einen neuen ein
-function realmSelect(val, realms) {
+function realmSelect(val, realms, lang) {
    const list = realms.slice();
    if (val && !list.includes(val)) list.push(val);
    const opts = list.map(r => `<option value="${escA(r)}"${r === val ? ' selected' : ''}>${esc(r)}</option>`).join('');
    return `<select name="realm" id="sf_realm" style="width:100%;" onchange="var n=document.getElementById('sf_realm_new');n.style.display=this.value==='__new__'?'':'none';if(this.value==='__new__')n.focus();">`
-        + `<option value=""${val ? '' : ' selected'}>– bitte wählen –</option>${opts}<option value="__new__">neu…</option></select>`
-        + `<input type="text" name="realm_new" id="sf_realm_new" placeholder="neuer Realm" style="width:100%;display:none;margin-top:0.25em;">`;
+        + `<option value=""${val ? '' : ' selected'}>${t('ui_select_empty', lang)}</option>${opts}<option value="__new__">${t('symbol_realm_new_opt', lang)}</option></select>`
+        + `<input type="text" name="realm_new" id="sf_realm_new" placeholder="${escA(t('symbol_realm_new', lang))}" style="width:100%;display:none;margin-top:0.25em;">`;
 }
 function frow(label, input) {
    return `<tr><td style="width:10em;padding:0.25em 0.5em;vertical-align:top;">${esc(label)}</td>`
@@ -124,14 +124,14 @@ else history.back();</script>`;
    out += `<table border="0" cellspacing="0" cellpadding="0" style="width:100%;">\n`;
    const realms = (await query(`SELECT DISTINCT realm FROM is_symbols WHERE realm IS NOT NULL AND realm <> '' ORDER BY realm`))
       .map(r => r.realm);
-   out += frow('Realm *',      realmSelect(sym.realm, realms));
+   out += frow('Realm *',      realmSelect(sym.realm, realms, lang));
    out += frow('Symbol *',     inp('symbol',    sym.symbol));
    out += frow('numvalue',     inp('numvalue',  sym.numvalue,  'number'));
    out += frow('textvalue *',  inp('textvalue', sym.textvalue));
-   out += frow('Anzeigetext',  inp('text',      sym.text));
+   out += frow(t('symbol_col_text', lang), inp('text',      sym.text));
    out += frow('Position',     inp('position',  sym.position ?? 1, 'number'));
-   out += frow('Kommentar',    textarea('cmt',  sym.cmt, 2));
-   out += frow('Hilfetext',    textarea('help', sym.help, 2));
+   out += frow(t('ui_col_comment', lang), textarea('cmt',  sym.cmt, 2));
+   out += frow(t('symbol_col_help', lang), textarea('help', sym.help, 2));
 
    out += `<tr><td colspan="2" style="padding:0.75em 0.5em;">
   <button type="submit" class="action_button">${t('ui_save', lang)}</button>

@@ -6,7 +6,7 @@
 import { query }            from '../lib/db.js';
 import { parseArgs }         from '../lib/parseArgs.js';
 import { sessionMemoryGet }  from '../lib/session.js';
-import { t }                from '../lib/texts.js';
+import { t, tf } from '../lib/texts.js';
 
 const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
@@ -48,7 +48,7 @@ export default async function PersonSelect_Mailing(ctx, argsStr) {
    const pids = String(storedPids ?? '').split(',').map(s => s.trim()).filter(s => /^\d+$/.test(s) && parseInt(s) > 0);
 
    if (!pids.length) {
-      out += `<p class="psm-hint">${t('psm_no_selection', lang, 'Keine Personen ausgewählt. Bitte zuerst im Personen-Filter eine Auswahl treffen und »Auswählen« klicken.')}</p>\n`;
+      out += `<p class="psm-hint">${t('psm_no_selection', lang)}</p>\n`;
       return out + '</div>\n';
    }
 
@@ -74,7 +74,7 @@ export default async function PersonSelect_Mailing(ctx, argsStr) {
          }
       }
    } catch (e) {
-      out += `<p class="psm-hint">${t('psm_error_load', lang, 'Fehler beim Laden der E-Mail-Adressen.')}</p>\n`;
+      out += `<p class="psm-hint">${t('psm_error_load', lang)}</p>\n`;
       return out + '</div>\n';
    }
 
@@ -83,12 +83,12 @@ export default async function PersonSelect_Mailing(ctx, argsStr) {
    const noEmail  = totalSel - total;
 
    if (total === 0) {
-      out += `<p class="psm-hint">${t('psm_no_emails_from', lang, 'Von')} ${totalSel} ${t('psm_no_emails_full', lang, 'ausgewählten Person(en) hat keine eine E-Mail-Adresse eingetragen.')}</p>\n`;
+      out += `<p class="psm-hint">${t('psm_no_emails_from', lang)} ${totalSel} ${t('psm_no_emails_full', lang)}</p>\n`;
       return out + '</div>\n';
    }
 
-   out += `<p class="psm-summary"><strong>${total}</strong> E-Mail-Adresse(n) aus <strong>${totalSel}</strong> ausgewählten Person(en)`;
-   if (noEmail > 0) out += ` &mdash; ${noEmail} ohne E-Mail-Adresse`;
+   out += `<p class="psm-summary">${tf('psm_summary', lang, { total: `<strong>${total}</strong>`, selected: `<strong>${totalSel}</strong>` })}`;
+   if (noEmail > 0) out += ` &mdash; ${tf('psm_summary_noemail', lang, { n: noEmail })}`;
    out += '.</p>\n';
 
    const numBlocks = Math.ceil(total / blocksize);
@@ -102,16 +102,16 @@ export default async function PersonSelect_Mailing(ctx, argsStr) {
 
       out += '<div class="psm-block">\n';
       out += '  <div class="psm-block-head">\n';
-      out += `    <span class="psm-block-label">${t('psm_block_label', lang, 'Block')} ${blockNum}`;
-      if (numBlocks > 1) out += ` <span class="psm-block-range">(${fromNum}–${toNum} von ${total})</span>`;
+      out += `    <span class="psm-block-label">${t('psm_block_label', lang)} ${blockNum}`;
+      if (numBlocks > 1) out += ` <span class="psm-block-range">(${tf('psm_block_range', lang, { from: fromNum, to: toNum, total })})</span>`;
       out += '</span>\n';
-      out += `    <button type="button" class="btn btn-sm psm-copy-btn" onclick="_psmCopy('${bid}',this)">${t('psm_but_copy', lang, 'Kopieren')}</button>\n`;
+      out += `    <button type="button" class="btn btn-sm psm-copy-btn" onclick="_psmCopy('${bid}',this)">${t('psm_but_copy', lang)}</button>\n`;
       out += '  </div>\n';
       out += `  <textarea id="${bid}" class="psm-block-text" readonly rows="3" onclick="this.select()">${esc(blockTxt)}</textarea>\n`;
       out += '</div>\n';
    }
 
-   const copiedText = t('psm_but_copied', lang, '✓ Kopiert');
+   const copiedText = t('psm_but_copied', lang);
    out += `<script>
 function _psmCopy(id,btn){
   var ta=document.getElementById(id);

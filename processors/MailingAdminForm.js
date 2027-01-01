@@ -25,7 +25,7 @@ async function loadQueryTypes() {
 }
 
 function senderSelect(qtypes, selected, lang) {
-   const allLabel = t('mailing_sender_all', lang, 'alle');
+   const allLabel = t('mailing_sender_all', lang);
    const opts = [
       `<option value="*"${selected === '*' ? ' selected' : ''}>* (${esc(allLabel)})</option>`,
       ...qtypes.map(q =>
@@ -43,35 +43,35 @@ function receiverSelect(qtypes, selected, lang) {
 
 function renderForm(ctx, data, lang, qtypes) {
    const title = data.name
-      ? `${t('mailing_title_edit', lang, 'Liste ändern:')} ${esc(data.name)}`
-      : t('mailing_title_new', lang, 'Neue Mailingliste');
+      ? `${t('mailing_title_edit', lang)} ${esc(data.name)}`
+      : t('mailing_title_new', lang);
 
    const { area: sArea, id: sId } = parseArea(data.sender);
    const { area: rArea, id: rId } = parseArea(data.receiver);
-   const hint = t('mailing_id_hint', lang, 'ID: z.B. Gruppen-ID oder Bereich (ws1, ws2, …)');
+   const hint = t('mailing_id_hint', lang);
 
    return `<h3>${title}</h3>
 <form method="post" action="${escA(ctx.url.split('?')[0])}" accept-charset="UTF-8">
 <input type="hidden" name="action"      value="save">
 <input type="hidden" name="ml_origname" value="${escA(data.name ?? '')}">
 <table class="formtable">
-<tr><td>${t('mailing_field_name', lang, 'Name')}</td>
+<tr><td>${t('mailing_field_name', lang)}</td>
     <td><input type="text" name="ml_name" value="${escA(data.name ?? '')}" size="30" required></td></tr>
-<tr><td>${t('mailing_field_descr', lang, 'Beschreibung')}</td>
+<tr><td>${t('mailing_field_descr', lang)}</td>
     <td><input type="text" name="ml_cmt" value="${escA(data.cmt ?? '')}" size="50"></td></tr>
-<tr><td>${t('mailing_field_sender', lang, 'Absender-Gruppe')}</td>
+<tr><td>${t('mailing_field_sender', lang)}</td>
     <td>${senderSelect(qtypes, sArea, lang)}
         <input type="text" name="ml_sender_id" value="${escA(sId)}" size="20" placeholder="ID">
         <span class="hint">${hint}</span></td></tr>
-<tr><td>${t('mailing_field_receiver', lang, 'Empfänger-Gruppe')}</td>
+<tr><td>${t('mailing_field_receiver', lang)}</td>
     <td>${receiverSelect(qtypes, rArea, lang)}
         <input type="text" name="ml_receiver_id" value="${escA(rId)}" size="20" placeholder="ID">
         <span class="hint">${hint}</span></td></tr>
-<tr><td>${t('mailing_field_active', lang, 'Aktiv')}</td>
+<tr><td>${t('mailing_field_active', lang)}</td>
     <td><input type="checkbox" name="ml_active" value="1"${data.active ? ' checked' : ''}></td></tr>
 <tr><td></td>
-    <td><input type="submit" value="${escA(t('mailing_but_save', lang, 'Speichern'))}">
-        <a href="${escA(ctx.url.split('?')[0])}" class="btn">${t('mailing_but_cancel', lang, 'Abbrechen')}</a></td></tr>
+    <td><input type="submit" value="${escA(t('mailing_but_save', lang))}">
+        <a href="${escA(ctx.url.split('?')[0])}" class="btn">${t('mailing_but_cancel', lang)}</a></td></tr>
 </table>
 </form>`;
 }
@@ -84,7 +84,7 @@ export default async function MailingAdminForm(ctx) {
 
    if (action === 'delete' && name) {
       await query('DELETE FROM is_mailer WHERE name = $1', [name]);
-      if (sid) await sessionMemorySet(sid, 'Message', `"${name}" ${t('mailing_deleted', lang, 'Liste gelöscht.')}`);
+      if (sid) await sessionMemorySet(sid, 'Message', `"${name}" ${t('mailing_deleted', lang)}`);
       ctx.redirect = ctx.url;
       return '';
    }
@@ -101,7 +101,7 @@ export default async function MailingAdminForm(ctx) {
 
       if (!newName) {
          const qtypes = await loadQueryTypes();
-         return `<div class="error">${t('mailing_name_required', lang, 'Name ist erforderlich.')}</div>`
+         return `<div class="error">${t('mailing_name_required', lang)}</div>`
               + renderForm(ctx, {}, lang, qtypes);
       }
 
@@ -118,7 +118,7 @@ export default async function MailingAdminForm(ctx) {
           VALUES ($1, $2, $3, $4, $5)
           ON CONFLICT (name) DO UPDATE SET cmt=$2, sender=$3, receiver=$4, active=$5`,
          [newName, cmt, sender, receiver, active]);
-      if (sid) await sessionMemorySet(sid, 'Message', `"${newName}" ${t('mailing_saved', lang, 'Liste gespeichert.')}`);
+      if (sid) await sessionMemorySet(sid, 'Message', `"${newName}" ${t('mailing_saved', lang)}`);
       ctx.redirect = ctx.url.split('?')[0];
       return '';
    }

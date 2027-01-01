@@ -6,14 +6,16 @@
 import { parseArgs }   from '../lib/parseArgs.js';
 import { namedQuery }  from '../lib/namedQuery.js';
 import { esc }         from '../lib/formHelper.js';
+import { t }               from '../lib/texts.js';
 
 const SORT_WHITELIST = new Set(['name', 'vorname', 'telefon', 'handy', 'email1', 'role']);
 
 export default async function GroupMembersList(ctx, argsStr) {
    const urlP = ctx.params ?? {};
+   const lang = ctx.lang ?? 'de';
    const opts = {
-      col1: 'name',   colname1: 'Name',
-      col2: 'vorname', colname2: 'Vorname',
+      col1: 'name',   colname1: t('ui_col_name', lang),
+      col2: 'vorname', colname2: t('group_col_firstname', lang),
       col3: '', colname3: '',
       col4: '', colname4: '',
       col5: '', colname5: '',
@@ -32,7 +34,7 @@ export default async function GroupMembersList(ctx, argsStr) {
    }
 
    const groups = opts.groups || urlP.groups || '';
-   if (!groups) return '<div class="error">Keine Gruppe ausgewählt!</div>';
+   if (!groups) return `<div class="error">${t('grpmembers_no_group', lang)}</div>`;
 
    const sort = SORT_WHITELIST.has(opts.sort) ? opts.sort : 'name';
    const rows = await namedQuery(opts.query, { groups, sort });

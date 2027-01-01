@@ -15,19 +15,13 @@ const PERSON_FIELDS  = ['name','firstname','title','street','zipcode','city','co
                          'email1','email2','www','sex'];
 const DATE_FIELDS    = new Set(['birthdate']);
 const toDbVal = (f, v) => DATE_FIELDS.has(f) ? (String(v ?? '').trim() || null) : v;
-const LABELS = {
-   nickname:'Spitzname', salutation:'Anrede', name:'Name', firstname:'Vorname',
-   title:'Titel',
-   postbox:'Postfach', birthdate:'Geburtsdatum', phone1:'Telefon 1', phone2:'Telefon 2',
-   mobile1:'Mobil 1', mobile2:'Mobil 2', fax1:'Fax', email1:'eMail 1', email2:'eMail 2',
-   www:'Homepage', street:'Straße', zipcode:'PLZ', city:'Ort', country:'Land', sex:'Geschlecht',
-};
+// Beschriftung je Feld: is_texts selfed_f_<feld>
 const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
 export default async function UserSelfEditForm(ctx, argsStr) {
    const uid    = ctx.session?.userid;
    const lang   = ctx.lang ?? 'de';
-   if (!uid) return `<div class="error">${t('msg_please_login', lang, 'Nicht angemeldet.')}</div>`;
+   if (!uid) return `<div class="error">${t('msg_please_login', lang)}</div>`;
    const sid    = ctx.session?.sid;
    const action = ctx.params?.action ?? 'show';
 
@@ -45,7 +39,7 @@ export default async function UserSelfEditForm(ctx, argsStr) {
          const pVals = pCols.map(f => toDbVal(f, ctx.params[f]));
          await query(`UPDATE is_persons SET ${pSets.join(',')} WHERE pid=$${pCols.length + 1}`, [...pVals, uid]);
       }
-      await sessionMemorySet(sid, 'Message', t('selfed_saved', lang, 'Daten gespeichert.'));
+      await sessionMemorySet(sid, 'Message', t('selfed_saved', lang));
       ctx.redirect = `/coop/public/${ctx.lang}/pages/site/mydata.html`;
       return '';
    }
@@ -66,13 +60,13 @@ export default async function UserSelfEditForm(ctx, argsStr) {
       } else {
          input = `<input type="text" name="${f}" value="${esc(data[f])}" size="40">`;
       }
-      rows += `<tr><td>${LABELS[f] ?? f}</td><td>${input}</td></tr>\n`;
+      rows += `<tr><td>${t(`selfed_f_${f}`, lang)}</td><td>${input}</td></tr>\n`;
    }
 
    return `<form method="post" action="${esc(ctx.url)}" accept-charset="UTF-8">
 <input type="hidden" name="action" value="save">
 <table class="formtable">${rows}
-<tr><td></td><td><input type="submit" value="${esc(t('but_save', lang, 'Speichern'))}"></td></tr>
+<tr><td></td><td><input type="submit" value="${esc(t('but_save', lang))}"></td></tr>
 </table>
 </form>`;
 }

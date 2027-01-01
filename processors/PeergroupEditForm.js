@@ -7,7 +7,7 @@ import { parseArgs }                         from '../lib/parseArgs.js';
 import { query, queryOne }                  from '../lib/db.js';
 import { esc, makeRow, toArray, resolveRedirect, makeHelpGetter } from '../lib/formHelper.js';
 import { randomUUID }                       from 'node:crypto';
-import { t }                               from '../lib/texts.js';
+import { t, tf } from '../lib/texts.js';
 
 // Columns in is_peergroups (pgid is serial, never in INSERT)
 const COLS = ['pgid', 'uuid', 'name', 'descr', 'nickname', 'privileges', 'tags'];
@@ -66,7 +66,7 @@ export default async function PeergroupEditForm(ctx, argsStr) {
          dbdata._members = memberRows.map(r => String(r.ugid));
       } else if (!['createPeerGroup'].includes(action)) {
          action = 'newPeerGroup';
-         return `<div class="error">${t('pgedit_not_found', lang, 'Eine Gruppe mit der ID ist nicht bekannt!')} (ID: "${esc(opts.uuid)}")</div>\n`;
+         return `<div class="error">${t('pgedit_not_found', lang)} (ID: "${esc(opts.uuid)}")</div>\n`;
       }
    }
 
@@ -79,16 +79,16 @@ export default async function PeergroupEditForm(ctx, argsStr) {
             await query('DELETE FROM is_pgmembers WHERE pgid = $1', [dbdata.pgid]);
             await query('DELETE FROM is_peergroups WHERE uuid = $1', [opts.uuid]);
          } catch (e) {
-            return `<div class="error"><h3>${t('pgedit_db_error', lang, 'Datenbankfehler:')} ${esc(e.message)}</h3></div>\n`;
+            return `<div class="error"><h3>${t('pgedit_db_error', lang)} ${esc(e.message)}</h3></div>\n`;
          }
          ctx.redirect = resolveRedirect(ctx, opts.backto);
          return '';
       }
-      return `<div class="error">${t('pgedit_not_exists', lang, 'Eine Gruppe mit dieser ID existiert nicht')}</div>\n`;
+      return `<div class="error">${t('pgedit_not_exists', lang)}</div>\n`;
    }
 
    if (exists && (action === 'createPeerGroup' || action === 'newPeerGroup')) {
-      return `<div class="error">${t('pgedit_id_exists', lang, 'Eine Gruppe mit dieser ID existiert schon')}</div>\n`;
+      return `<div class="error">${t('pgedit_id_exists', lang)}</div>\n`;
    }
 
    // Build formdata
@@ -134,10 +134,10 @@ export default async function PeergroupEditForm(ctx, argsStr) {
    if (action === 'createPeerGroup' && filled && !somethingmissing) {
       const existing = await queryOne('SELECT pgid FROM is_peergroups WHERE name = $1', [formdata.name]);
       if (existing) {
-         return `<div class="error"><h3>${t('pgedit_name_exists', lang, 'Den Namen gibt es schon')}</h3></div>\n`;
+         return `<div class="error"><h3>${t('pgedit_name_exists', lang)}</h3></div>\n`;
       }
       if (!nameOk(formdata.name)) {
-         return `<div class="error"><h4>${t('pgedit_name_prefix', lang, 'Der Name muss mit beginnen.')} "${esc(firstPrefix)}."</h4></div>\n`;
+         return `<div class="error"><h4>${t('pgedit_name_prefix', lang)} "${esc(firstPrefix)}."</h4></div>\n`;
       }
       const insertCols = COLS.filter(c => c !== 'pgid');
       const vals = insertCols.map(c => {
@@ -154,7 +154,7 @@ export default async function PeergroupEditForm(ctx, argsStr) {
          );
          pgid = r.pgid;
       } catch (e) {
-         return `<div class="error"><h3>${t('pgedit_db_error', lang, 'Datenbankfehler:')} ${esc(e.message)}</h3></div>\n`;
+         return `<div class="error"><h3>${t('pgedit_db_error', lang)} ${esc(e.message)}</h3></div>\n`;
       }
       // Insert members
       for (const ugid of formdata.gmembers) {
@@ -167,7 +167,7 @@ export default async function PeergroupEditForm(ctx, argsStr) {
    // updatePeerGroup
    if (action === 'updatePeerGroup' && filled && !somethingmissing) {
       if (!nameOk(formdata.name)) {
-         return `<div class="error"><h4>${t('pgedit_name_prefix', lang, 'Der Name muss mit beginnen.')} "${esc(firstPrefix)}."</h4></div>\n`;
+         return `<div class="error"><h4>${t('pgedit_name_prefix', lang)} "${esc(firstPrefix)}."</h4></div>\n`;
       }
       const changes = [];
       const vals = [];
@@ -191,7 +191,7 @@ export default async function PeergroupEditForm(ctx, argsStr) {
          try {
             await query(`UPDATE is_peergroups SET ${changes.join(',')} WHERE uuid=$${idx}`, vals);
          } catch (e) {
-            return `<div class="error">${t('pgedit_db_error', lang, 'Datenbankfehler:')} ${esc(e.message)}</div>\n`;
+            return `<div class="error">${t('pgedit_db_error', lang)} ${esc(e.message)}</div>\n`;
          }
       }
       // Update members
@@ -235,18 +235,18 @@ export default async function PeergroupEditForm(ctx, argsStr) {
 
    let mustPrefix = '';
    if (prefixList.length === 1) {
-      mustPrefix = `<li>Der Gruppenname muss mit "${esc(firstPrefix)}." beginnen!</li>`;
+      mustPrefix = `<li>${esc(tf('pgedit_hint_prefix', lang, { prefix: `"${firstPrefix}."` }))}</li>`;
    } else if (prefixList.length > 1) {
-      mustPrefix = `<li>Der Gruppenname muss mit ${prefixList.map(p => `"${esc(p)}."`).join(' oder ')} beginnen!</li>`;
+      mustPrefix = `<li>${esc(tf('pgedit_hint_prefix', lang, { prefix: prefixList.map(p => `"${p}."`).join(` ${t('pgedit_or', lang)} `) }))}</li>`;
    }
 
-   let out = `<h4>${t('pgedit_title', lang, 'Gruppendaten: (ID=')}${esc(opts.pgid)})</h4>\n`;
+   let out = `<h4>${t('pgedit_title', lang)}${esc(opts.pgid)})</h4>\n`;
    if (filled && somethingmissing) {
-      out += `<div class="form_label_undef">${t('form_pleasecomplete', lang, 'Bitte vervollständige oder korrigiere die Angaben.')}</div>\n`;
+      out += `<div class="form_label_undef">${t('form_pleasecomplete', lang)}</div>\n`;
    }
    out += `<div class="info"><ul>`
-        + `<li>Der Spitzname ist der Name wie Menschen ihn verwenden, z.B. "AG Dokumentation"</li>`
-        + `<li>Der Gruppenname ist ein Symbol, z.B. "${esc(firstPrefix)}.ag_docu"</li>`
+        + `<li>${esc(t('pgedit_hint_nickname', lang))}</li>`
+        + `<li>${esc(tf('pgedit_hint_name', lang, { prefix: firstPrefix }))}</li>`
         + mustPrefix
         + `</ul></div>\n`;
 
@@ -256,28 +256,28 @@ export default async function PeergroupEditForm(ctx, argsStr) {
         + `<input name="pgid" type="hidden" value="${esc(opts.pgid)}">\n`
         + `<input name="filled" type="hidden" value="1">\n`
         + `<table border="0" cellspacing="0" cellpadding="0">\n`
-        + `<tr><td colspan="2">* = ${t('form_mustfill', lang, 'Pflichtfelder')}</td></tr>\n`;
+        + `<tr><td colspan="2">* = ${t('form_mustfill', lang)}</td></tr>\n`;
 
    const help = makeHelpGetter('peergroup', lang);
 
-   out += makeRow({ datasym: 'name',     label: 'Gruppenname',            mandatory: true,  editable: true, type: 'text',   value: formdata.name,     missing: miss.name, helptext: help('name') });
-   out += makeRow({ datasym: 'descr',    label: 'Beschreibung',           mandatory: true,  editable: true, type: 'text',   value: formdata.descr,    missing: miss.descr, helptext: help('descr') });
-   out += makeRow({ datasym: 'nickname', label: 'Spitzname',              mandatory: true,  editable: true, type: 'text',   value: formdata.nickname, missing: miss.nickname, helptext: help('nickname') });
-   out += makeRow({ datasym: 'gmembers', label: 'Gruppen als Mitglieder', mandatory: false, editable: true, type: 'select', value: formdata.gmembers, options: groupsOptions, helptext: help('gmembers') });
-   out += makeRow({ datasym: 'tags',     label: 'Tags',                   mandatory: false, editable: true, type: 'select', value: formdata.tags,     options: tagsOptions, helptext: help('tags') });
+   out += makeRow({ datasym: 'name',     label: t('group_field_name', lang),            mandatory: true,  editable: true, type: 'text',   value: formdata.name,     missing: miss.name, helptext: help('name') });
+   out += makeRow({ datasym: 'descr',    label: t('ui_col_descr', lang),           mandatory: true,  editable: true, type: 'text',   value: formdata.descr,    missing: miss.descr, helptext: help('descr') });
+   out += makeRow({ datasym: 'nickname', label: t('whitelist_col_nickname', lang),              mandatory: true,  editable: true, type: 'text',   value: formdata.nickname, missing: miss.nickname, helptext: help('nickname') });
+   out += makeRow({ datasym: 'gmembers', label: t('pgedit_field_gmembers', lang), mandatory: false, editable: true, type: 'select', value: formdata.gmembers, options: groupsOptions, helptext: help('gmembers') });
+   out += makeRow({ datasym: 'tags',     label: t('todo_field_tags', lang),                   mandatory: false, editable: true, type: 'select', value: formdata.tags,     options: tagsOptions, helptext: help('tags') });
 
    out += `<tr><td colspan="2"></td></tr>\n`
         + `<tr><td></td><td><div class="form_in">\n`
-        + `<input type="submit" value="${esc(t('but_submit', lang, 'Abschicken'))}">\n`
-        + `<input type="reset" value="${esc(t('but_reset', lang, 'Zurücksetzen'))}">\n`;
+        + `<input type="submit" value="${esc(t('but_submit', lang))}">\n`
+        + `<input type="reset" value="${esc(t('but_reset', lang))}">\n`;
    if (opts.uuid) {
-      out += `<button type="button" id="remove_group" class="btn btn-danger">${t('pgedit_but_delete', lang, 'Gruppe löschen')}</button>\n`;
+      out += `<button type="button" id="remove_group" class="btn btn-danger">${t('pgedit_but_delete', lang)}</button>\n`;
    }
    out += `</div></td></tr>\n</table>\n</div>\n</form>\n`;
 
-   out += `<div id="dialog" style="display:none" title="VORSICHT!">\n`
-        + `<p>${t('pgedit_confirm_delete', lang, 'Soll die Gruppe wirklich gelöscht werden?')} <strong>"${esc(formdata.nickname)}"</strong></p>\n`
-        + `<p>${t('confirm_irreversible', lang, 'Diese Aktion ist unumkehrbar')}</p>\n`
+   out += `<div id="dialog" style="display:none" title="${esc(t('ui_caution', lang))}">\n`
+        + `<p>${t('pgedit_confirm_delete', lang)} <strong>"${esc(formdata.nickname)}"</strong></p>\n`
+        + `<p>${t('confirm_irreversible', lang)}</p>\n`
         + `<form id="delete_peergroup_form" action="edit.html" method="post" accept-charset="UTF-8">\n`
         + `<input name="pgid" type="hidden" value="${esc(opts.pgid)}">\n`
         + `<input name="uuid" type="hidden" value="${esc(opts.uuid)}">\n`
@@ -289,8 +289,8 @@ $(function(){
    var dlg = $('#dialog').dialog({
       autoOpen: false, resizable: false, modal: true,
       buttons: {
-         '${t('person_confirm_delete_yes', lang, 'Wirklich löschen')}': function(){ document.getElementById('delete_peergroup_form').submit(); },
-         '${t('but_cancel',               lang, 'Abbrechen')}':         function(){ $(this).dialog('close'); }
+         '${t('person_confirm_delete_yes', lang)}': function(){ document.getElementById('delete_peergroup_form').submit(); },
+         '${t('but_cancel',               lang)}':         function(){ $(this).dialog('close'); }
       }
    });
    $('#remove_group').on('click', function(){ dlg.dialog('open'); });

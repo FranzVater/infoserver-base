@@ -9,6 +9,7 @@ import { parseArgs } from '../lib/parseArgs.js';
 import { config } from '../lib/config.js';
 import { esc } from '../lib/formHelper.js';
 import { uploadProgressScript, uploadProgressHtml } from '../lib/uploadProgress.js';
+import { t }               from '../lib/texts.js';
 
 // Permission bits for upload/delete rights (publisher | upload | owner)
 const WRITE_MASK = 2 | 8 | 16;
@@ -53,13 +54,13 @@ export default async function WikiMultiFolderIndex(ctx, argsStr) {
       out += uploadProgressScript(lang);
       out += `<script>
 function wmfRename(lang,docdir,subdir,file,back){
-   var n=prompt('Umbenennen:',file);
+   var n=prompt(${JSON.stringify(t('but_rename', lang) + ':')},file);
    if(n&&n!==file)postAction('/node/files/rename?lang='+encodeURIComponent(lang)+'&docdir='+encodeURIComponent(docdir)+'&subdir='+encodeURIComponent(subdir)+'&file='+encodeURIComponent(file)+'&newname='+encodeURIComponent(n)+'&back='+encodeURIComponent(back));
 }
 function wmfConfirmMultiDelete(formId){
    var n = document.querySelectorAll('#'+formId+' input[name="file"]:checked').length;
-   if(n===0){alert('Bitte mindestens eine Datei auswählen.');return false;}
-   return confirm(n===1?'Die ausgewählte Datei wirklich endgültig löschen ?':n+' ausgewählte Dateien wirklich endgültig löschen ?');
+   if(n===0){alert(${JSON.stringify(t('wmf_select_one', lang))});return false;}
+   return confirm(n===1?${JSON.stringify(t('wmf_confirm_delete_one', lang))}:${JSON.stringify(t('wmf_confirm_delete_many', lang))}.replace('{n}',n));
 }
 function wmfUpload(form){
    if(!form.querySelector('input[type="file"]').files.length) return true;
@@ -73,7 +74,7 @@ function wmfUpload(form){
    for (let fcnt = 0; fcnt < sections.length; fcnt++) {
       const { folder, text, prompt } = sections[fcnt];
       const header   = esc(text   ?? '');
-      const uploadLabel = esc(prompt ?? 'Datei hochladen');
+      const uploadLabel = esc(prompt ?? t('wmf_upload', lang));
 
       // Section header
       out += `<div class="wikimultifolder_section">`;
@@ -112,7 +113,7 @@ function wmfUpload(form){
             out += `<td style="width:1%"><span class="edit_features" style="display:block"><input type="checkbox" name="file" value="${esc(fname)}"></span></td>`;
             out += `<td style="width:100%;"><a href="${href}">${esc(fname)}</a></td>`;
             out += `<td><span class="edit_features" style="display:block;width:1%">`;
-            out += `<button type="button" onclick="${esc(renameOnclick)}">Umbenennen</button>`;
+            out += `<button type="button" onclick="${esc(renameOnclick)}">${t('but_rename', lang)}</button>`;
             out += `</span></td>`;
             out += `</tr>\n`;
          } else {
@@ -126,7 +127,7 @@ function wmfUpload(form){
          out += `<input type="hidden" name="docdir" value="${esc(docdir)}">`;
          out += `<input type="hidden" name="subdir" value="${esc(folder)}">`;
          out += `<input type="hidden" name="back"   value="${backUrl}">`;
-         out += `<p class="edit_features" style="display:block"><button type="submit" onclick="return wmfConfirmMultiDelete('${esc(delFormId)}');">Ausgewählte löschen</button></p>`;
+         out += `<p class="edit_features" style="display:block"><button type="submit" onclick="return wmfConfirmMultiDelete('${esc(delFormId)}');">${t('wmf_delete_selected', lang)}</button></p>`;
          out += `</form>\n`;
       }
 
@@ -142,7 +143,7 @@ function wmfUpload(form){
          out += `<input type="hidden" name="subdir" value="${esc(folder)}">`;
          out += `<input type="hidden" name="back"   value="${backUrl}">`;
          out += `<p>${uploadLabel}: <input type="file" name="the_file" multiple></p>`;
-         out += `<p><button type="submit">Abschicken</button></p>`;
+         out += `<p><button type="submit">${t('but_submit', lang)}</button></p>`;
          out += uploadProgressHtml();
          out += `</form>`;
          out += `</div>\n`;

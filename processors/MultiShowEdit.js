@@ -17,7 +17,7 @@ export default async function MultiShowEdit(ctx) {
    const docdir = ctx.docdir;
    const perms  = ctx.permissions ?? 0;
    if (!(perms & CONTRIBUTE))
-      return `<div class="error">${esc(t('msg_no_permission', lang, 'Keine Berechtigung.'))}</div>`;
+      return `<div class="error">${esc(t('msg_no_permission', lang))}</div>`;
 
    const pageUrl = `/coop/works/${lang}/wikipage/${docdir}/${ctx.docfile ?? '_wiki.html'}`;
    const title   = ctx.docInfo?.title || docdir;
@@ -25,23 +25,22 @@ export default async function MultiShowEdit(ctx) {
    const canUpload = (perms & UPLOAD) !== 0;
 
    let out = `<link rel="stylesheet" href="/public/js/multishow/editor.css">\n<div class="mse">\n`
-      + `<div class="mse_head"><h1>${esc(t('ms_edit_title', lang, 'Show bearbeiten'))}: ${esc(title)}</h1>\n`
+      + `<div class="mse_head"><h1>${esc(t('ms_edit_title', lang))}: ${esc(title)}</h1>\n`
       + `<nav class="mse_tabs">`
-      + `<a href="${esc(pageUrl)}?edit=1"${tab === 'settings' ? ' class="active"' : ''}>${esc(t('ms_tab_settings', lang, 'Einstellungen und Serien'))}</a>`
-      + `<a href="${esc(pageUrl)}?edit=files"${tab === 'files' ? ' class="active"' : ''}>${esc(t('ms_tab_files', lang, 'Bilder verwalten'))}</a>`
-      + `<a href="${esc(pageUrl)}" target="_blank" class="mse_view">${esc(t('ms_view', lang, 'Show ansehen'))} ↗</a>`
-      + `<a href="/coop/works/${esc(lang)}/wikipage/multishow/_wiki.html" class="mse_view">${esc(t('ms_all', lang, 'Alle Shows'))}</a>`
+      + `<a href="${esc(pageUrl)}?edit=1"${tab === 'settings' ? ' class="active"' : ''}>${esc(t('ms_tab_settings', lang))}</a>`
+      + `<a href="${esc(pageUrl)}?edit=files"${tab === 'files' ? ' class="active"' : ''}>${esc(t('ms_tab_files', lang))}</a>`
+      + `<a href="${esc(pageUrl)}" target="_blank" class="mse_view">${esc(t('ms_view', lang))} ↗</a>`
+      + `<a href="/coop/works/${esc(lang)}/wikipage/multishow/_wiki.html" class="mse_view">${esc(t('ms_all', lang))}</a>`
       + `</nav></div>\n`;
 
    if (tab === 'files') {
-      out += `<p class="mse_hint">${esc(t('ms_files_hint', lang,
-         'Bilder liegen im Ordner „files“ der Show. Unterordner helfen beim Sortieren; in den Serien wählst du die Bilder dann aus.'))}</p>\n`;
+      out += `<p class="mse_hint">${esc(t('ms_files_hint', lang))}</p>\n`;
       if (!canUpload)
-         out += `<p class="mse_hint">${esc(t('ms_no_upload', lang, 'Zum Hochladen, Umbenennen und Löschen fehlt dir das Upload-Recht für diese Show.'))}</p>\n`;
+         out += `<p class="mse_hint">${esc(t('ms_no_upload', lang))}</p>\n`;
       out += await CloudDocTree({
          ...ctx,
          params: { path: String(ctx.params?.path ?? '') },
-         cloudView: { url: `${pageUrl}?edit=files`, subdir: IMAGE_DIR, rootLabel: t('ms_files_root', lang, 'Bilder') },
+         cloudView: { url: `${pageUrl}?edit=files`, subdir: IMAGE_DIR, rootLabel: t('ms_files_root', lang) },
       }, '');
       return out + `</div>\n`;
    }

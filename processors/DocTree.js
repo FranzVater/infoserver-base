@@ -5,6 +5,7 @@
  */
 import { parseArgs } from '../lib/parseArgs.js';
 import { query }     from '../lib/db.js';
+import { t }               from '../lib/texts.js';
 
 function htmlDecode(val) {
    return val.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
@@ -95,7 +96,7 @@ export default async function DocTree(ctx, argsStr) {
             const label   = opts.label === 'path' ? docdir : title;
             const pageHref = `/coop/works/${lang}/wikipage/${docdir}/_wiki.html`;
             out += `      <li><a href="${pageHref}">${label}</a>`
-                 +  ` (<a href="../portal.admin.pages/properties.html?action=editPage&backto=${backto}&uuid=${uuid}">Eigenschaften</a>)</li>\n`;
+                 +  ` (<a href="../portal.admin.pages/properties.html?action=editPage&backto=${backto}&uuid=${uuid}">${t('doctree_properties', ctx.lang ?? 'de')}</a>)</li>\n`;
          }
       } else {
          for (const { title, docdir } of pages) {

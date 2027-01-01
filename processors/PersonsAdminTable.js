@@ -8,30 +8,9 @@ import { query }     from '../lib/db.js';
 import { t }        from '../lib/texts.js';
 import { parseColumns, argWarnings, isGroupAdmin } from '../lib/adminTable.js';
 
-const DEFAULT_COLS = [
-   'pid', 'ID',
-   'name', 'Vorname',
-   'firstname', 'Name',
-   'middlename', 'Mittelname',
-   'title', 'Titel',
-   'displayname', 'Anzeigename',
-   'postbox', 'Postfach',
-   'birthdate', 'Geburtstag',
-   'phone1', 'Telefon1',
-   'mobile1', 'Handy1',
-   'fax1', 'Fax1',
-   'email1', 'eMail1',
-   'www', 'WWW',
-   'note', 'Notiz',
-   'street', 'Straße',
-   'zipcode', 'PLZ',
-   'city', 'Stadt',
-   'country', 'Land',
-   'phone2', 'Telefon2',
-   'mobile2', 'Handy2',
-   'email2', 'eMail2',
-   'sex', 'Geschlecht',
-];
+// Standardspalten ohne -columns (pid steht immer vorn); Beschriftung: is_texts personsadm_col_<spalte>
+const DEFAULT_COLS = ['name', 'firstname', 'middlename', 'title', 'displayname', 'postbox', 'birthdate', 'phone1', 'mobile1', 'fax1', 'email1', 'www', 'note', 'street', 'zipcode', 'city', 'country', 'phone2', 'mobile2', 'email2', 'sex'];
+const colsWithLabels = (cols, lang) => ({ cols, labels: cols.map(c => t(`personsadm_col_${c}`, lang)), bad: [] });
 
 function esc(v) {
    if (v == null) return '';
@@ -49,8 +28,8 @@ export default async function PersonsAdminTable(ctx, argsStr) {
    const opts = parseArgs(argsStr, urlParams);
    const lang = ctx.lang ?? 'de';
 
-   const spec = opts.columns ? `pid ID ${opts.columns}` : DEFAULT_COLS.join(' ');
-   const { cols, labels, bad } = parseColumns(spec, ALLOWED_COLS);
+   const rest = opts.columns ? parseColumns(opts.columns, ALLOWED_COLS) : colsWithLabels(DEFAULT_COLS, lang);
+   const cols = ['pid', ...rest.cols], labels = ['ID', ...rest.labels], bad = rest.bad;
 
    const allowedSort = new Set(cols);
 
@@ -81,7 +60,7 @@ export default async function PersonsAdminTable(ctx, argsStr) {
          out += `<td>${esc(row[col])}</td>`;
       }
       if (opts.editlink === '1' || opts.editlink === 1) {
-         out += `<td><a href="../portal.admin.persons.edit/_wiki.html?id=${esc(row.pid)}">${t('table_edit', lang, 'Bearbeiten')}</a></td>`;
+         out += `<td><a href="../portal.admin.persons.edit/_wiki.html?id=${esc(row.pid)}">${t('table_edit', lang)}</a></td>`;
       }
       out += '</tr>\n';
    }

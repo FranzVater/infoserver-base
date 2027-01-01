@@ -48,6 +48,10 @@ function encPath(p) {
 
 // Posts the container's common fields plus extra fields as a hidden form
 // (state-changing actions must not be GET links, see wiki_helpers.js postAction)
+// Texte des Browser-Skripts (is_texts clouddoctree_js_<key>), als CDT_TXT an den Browser
+const JS_TEXTS = ['save', 'saved', 'load_failed', 'error', 'unknown', 'network_error', 'loading'];
+const jsTexts = lang => `<script>var CDT_TXT = ${JSON.stringify(Object.fromEntries(JS_TEXTS.map(k => [k, t(`clouddoctree_js_${k}`, lang)]))).replace(/</g, '\\u003c')};</script>\n`;
+
 const SCRIPT = `<script>
 function cdtPost(el, action, extra){
    var box = el.closest('.clouddoctree'), li = el.closest('li'), f = document.createElement('form');
@@ -171,7 +175,7 @@ function cdtMenuShare(li, arg){
          .then(function(r){ return r.json(); })
          .then(function(d){
             var el = q('cdt_sh_list');
-            if (d.Result !== 'OK') { el.textContent = d.Message || 'Fehler'; return; }
+            if (d.Result !== 'OK') { el.textContent = d.Message || CDT_TXT.error; return; }
             if (!d.Records.length) { el.textContent = a.empty; return; }
             el.innerHTML = '';
             d.Records.forEach(function(r){
@@ -194,7 +198,7 @@ function cdtMenuShare(li, arg){
                   if (sec.style.display !== 'none') { sec.style.display = 'none'; return; }
                   fetch('/node/ajax/page-share/' + r.id + '/secret').then(function(x){ return x.json(); })
                      .then(function(x){
-                        if (x.Result !== 'OK') { alert(x.Message || 'Fehler'); return; }
+                        if (x.Result !== 'OK') { alert(x.Message || CDT_TXT.error); return; }
                         showSecret(sec, x.Records.url, x.Records.password); sec.style.display = 'block';
                      });
                }));
@@ -203,12 +207,12 @@ function cdtMenuShare(li, arg){
                   if (n === null) return;
                   fetch('/node/ajax/page-share/' + r.id, { method: 'PATCH', headers: { 'Content-Type': 'application/json' },
                      body: JSON.stringify({ label: n }) }).then(function(x){ return x.json(); })
-                     .then(function(x){ if (x.Result === 'OK') load(); else alert(x.Message || 'Fehler'); });
+                     .then(function(x){ if (x.Result === 'OK') load(); else alert(x.Message || CDT_TXT.error); });
                }));
                var rv = btn(a.revoke, function(){
                   if (!confirm(a.confirm)) return;
                   fetch('/node/ajax/page-share/' + r.id, { method: 'DELETE' }).then(function(x){ return x.json(); })
-                     .then(function(x){ if (x.Result === 'OK') load(); else alert(x.Message || 'Fehler'); });
+                     .then(function(x){ if (x.Result === 'OK') load(); else alert(x.Message || CDT_TXT.error); });
                });
                rv.style.color = '#c33'; row.appendChild(rv);
                item.appendChild(row); item.appendChild(sec); el.appendChild(item);
@@ -224,7 +228,7 @@ function cdtMenuShare(li, arg){
                                 writable: q('cdt_sh_rw').checked, password: pw || null }) })
          .then(function(r){ return r.json(); })
          .then(function(d){
-            if (d.Result !== 'OK') { err.textContent = d.Message || 'Fehler'; err.style.display = 'block'; return; }
+            if (d.Result !== 'OK') { err.textContent = d.Message || CDT_TXT.error; err.style.display = 'block'; return; }
             showSecret(q('cdt_sh_result'), d.Records.shareUrl, pw); q('cdt_sh_result').style.display = 'block';
             q('cdt_sh_label').value = ''; q('cdt_sh_days').value = ''; q('cdt_sh_rw').checked = false; q('cdt_sh_pw').value = '';
             load();
@@ -302,8 +306,8 @@ function cdtModalEnsure(){
           '<button id="cdt_modal_next" style="display:none" onclick="cdtImageNav(1)">&#x25BA;</button>' +
           '<span id="cdt_modal_title" style="margin-left:.4em"></span>' +
           '<span style="flex:1"></span>' +
-          '<button id="cdt_modal_save" style="display:none" onclick="cdtEditorSave()">Speichern</button>' +
-          '<span id="cdt_modal_saved" style="display:none;color:green;margin:0 .5em">&#10003; Gespeichert</span>' +
+          '<button id="cdt_modal_save" style="display:none" onclick="cdtEditorSave()">' + CDT_TXT.save + '</button>' +
+          '<span id="cdt_modal_saved" style="display:none;color:green;margin:0 .5em">&#10003; ' + CDT_TXT.saved + '</span>' +
           '<button onclick="cdtModalClose()">&#x2715;</button>' +
         '</div>' +
         '<div id="cdt_modal_body"></div>' +
@@ -393,7 +397,7 @@ function cdtOpenText(el, canWrite){
          ed.resize(true);
          _cdtEditor = ed;
       })
-      .catch(function(){ body.innerHTML = '<p style="padding:1em;color:red">Datei konnte nicht geladen werden.</p>'; });
+      .catch(function(){ body.innerHTML = '<p style="padding:1em;color:red">' + CDT_TXT.load_failed + '</p>'; });
 }
 
 function cdtEditorSave(){
@@ -409,9 +413,9 @@ function cdtEditorSave(){
      .then(function(d){
         btn.disabled = false;
         if (d.ok) { msg.style.display = ''; setTimeout(function(){ msg.style.display = 'none'; }, 2000); }
-        else alert('Fehler: ' + (d.error || 'unbekannt'));
+        else alert(CDT_TXT.error + ': ' + (d.error || CDT_TXT.unknown));
      })
-     .catch(function(){ btn.disabled = false; alert('Netzwerkfehler'); });
+     .catch(function(){ btn.disabled = false; alert(CDT_TXT.network_error); });
 }
 
 function cdtViewMd(el){
@@ -428,7 +432,7 @@ function cdtViewMd(el){
    document.getElementById('cdt_modal_save').style.display = 'none';
    document.getElementById('cdt_modal_saved').style.display = 'none';
    var body = document.getElementById('cdt_modal_body');
-   body.innerHTML = '<div style="padding:1em">Lade…</div>';
+   body.innerHTML = '<div style="padding:1em">' + CDT_TXT.loading + '</div>';
    _cdtModal.className = 'cdt_modal_md';
    _cdtModal.style.display = 'flex';
 
@@ -443,7 +447,7 @@ function cdtViewMd(el){
             ? '<div class="cdt_md_body" style="padding:1em;overflow:auto;height:70vh">' + html + '</div>'
             : '<pre style="padding:1em;overflow:auto;height:70vh;white-space:pre-wrap">' +
               data.content.replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</pre>';
-      }, function(){ body.innerHTML = '<p style="padding:1em;color:red">Datei konnte nicht geladen werden.</p>'; });
+      }, function(){ body.innerHTML = '<p style="padding:1em;color:red">' + CDT_TXT.load_failed + '</p>'; });
 }
 
 function cdtMenuViewMd(li){ cdtViewMd(li); }
@@ -455,8 +459,8 @@ function cdtOpenWopi(li, arg){
       + '&subdir=' + encodeURIComponent(a.subdir)
       + '&file='   + encodeURIComponent(a.file))
    .then(function(r){ return r.json(); })
-   .then(function(d){ if (d.Result === 'OK') window.open(d.Records.url, '_blank'); else alert(d.Message || 'Fehler'); })
-   .catch(function(e){ alert('Netzwerkfehler: ' + e); });
+   .then(function(d){ if (d.Result === 'OK') window.open(d.Records.url, '_blank'); else alert(d.Message || CDT_TXT.error); })
+   .catch(function(e){ alert(CDT_TXT.network_error + ': ' + e); });
 }
 
 document.addEventListener('keydown', function(e){
@@ -534,23 +538,23 @@ export default async function CloudDocTree(ctx, argsStr) {
    const hereurl = subPath.length ? pathurl(subPath.join('/')) : viewurl;
 
    // Texte für Menüeinträge
-   const txtDl     = t('clouddoctree_download',       lang, 'Herunterladen');
-   const txtRename = t('clouddoctree_rename',          lang, 'Umbenennen');
-   const txtDel    = t('clouddoctree_delete',          lang, 'Löschen');
-   const txtMove   = t('clouddoctree_move',            lang, 'Verschieben …');
+   const txtDl     = t('clouddoctree_download',       lang);
+   const txtRename = t('clouddoctree_rename',          lang);
+   const txtDel    = t('clouddoctree_delete',          lang);
+   const txtMove   = t('clouddoctree_move',            lang);
    const moveArg   = JSON.stringify({
-      title:  t('clouddoctree_move_title',  lang, 'verschieben nach:'),
-      ok:     t('clouddoctree_move_ok',     lang, 'Verschieben'),
-      cancel: t('clouddoctree_move_cancel', lang, 'Abbrechen'),
-      root:   t('clouddoctree_root',        lang, 'Cloud'),
-      none:   t('clouddoctree_move_none',   lang, 'Es gibt keinen anderen Zielordner.'),
-      error:  t('clouddoctree_move_error',  lang, 'Ordnerliste konnte nicht geladen werden.'),
+      title:  t('clouddoctree_move_title',  lang),
+      ok:     t('clouddoctree_move_ok',     lang),
+      cancel: t('clouddoctree_move_cancel', lang),
+      root:   t('clouddoctree_root',        lang),
+      none:   t('clouddoctree_move_none',   lang),
+      error:  t('clouddoctree_move_error',  lang),
    });
-   const txtCopyAs       = t('clouddoctree_copyAs',             lang, 'Speichern als …');
-   const txtCopyAsPrompt = t('clouddoctree_copyAs_prompt',      lang, 'Kopie speichern als:');
-   const txtRenamePrompt = t('clouddoctree_rename_prompt',      lang, 'Neuer Name:');
-   const txtDelMsg       = t('clouddoctree_delete_confirm',     lang, 'wirklich löschen?');
-   const txtDelFull      = t('clouddoctree_delete_confirm_full',lang, 'Der Ordner ist nicht leer. Ordner mit gesamtem Inhalt endgültig löschen?');
+   const txtCopyAs       = t('clouddoctree_copyAs',             lang);
+   const txtCopyAsPrompt = t('clouddoctree_copyAs_prompt',      lang);
+   const txtRenamePrompt = t('clouddoctree_rename_prompt',      lang);
+   const txtDelMsg       = t('clouddoctree_delete_confirm',     lang);
+   const txtDelFull      = t('clouddoctree_delete_confirm_full',lang);
 
    // Menü-Button für ein Element erzeugen
    function menuBtn(items) {
@@ -558,31 +562,31 @@ export default async function CloudDocTree(ctx, argsStr) {
    }
    const shareArg = JSON.stringify({
       docPath: `works/${lang}/${docdir}`,
-      title:    t('clouddoctree_share_title',    lang, 'Ordner teilen'),
-      days:     t('pf_sh_days',                  lang, 'Gültig (Tage, leer = unbegrenzt):'),
-      writable: t('clouddoctree_share_writable', lang, 'Darf ändern (hochladen, umbenennen, löschen)'),
-      password: t('pf_sh_password',              lang, 'Passwort (optional):'),
-      create:   t('pf_sh_create',                lang, 'Link erzeugen'),
-      copy:     t('pf_sh_copy',                  lang, 'Kopieren'),
-      close:    t('pf_dlg_but_cancel',           lang, 'Schließen'),
-      empty:    t('clouddoctree_share_empty',    lang, 'Keine aktiven Freigabelinks für diesen Ordner.'),
-      revoke:   t('pf_sh_revoke',                lang, 'Widerrufen'),
-      confirm:  t('pf_sh_confirm_revoke',        lang, 'Freigabelink widerrufen?'),
-      ro:       t('pf_sh_access_ro',             lang, 'Nur lesen'),
-      rw:       t('pf_sh_access_rw',             lang, 'Lesen+Schreiben'),
-      label:    t('pf_sh_label',                 lang, 'Bezeichnung (Zweck / Empfänger):'),
-      nolabel:  t('pf_sh_nolabel',               lang, 'ohne Bezeichnung'),
-      show:     t('pf_sh_show',                  lang, 'Link'),
-      link:     t('pf_sh_link',                  lang, 'Link:'),
-      pwlabel:  t('pf_sh_pwlabel',               lang, 'Passwort:'),
-      nourl:    t('pf_sh_nourl',                 lang, 'Der Link wurde vor dem Speichern der Links erzeugt und kann nicht mehr angezeigt werden.'),
+      title:    t('clouddoctree_share_title',    lang),
+      days:     t('pf_sh_days',                  lang),
+      writable: t('clouddoctree_share_writable', lang),
+      password: t('pf_sh_password',              lang),
+      create:   t('pf_sh_create',                lang),
+      copy:     t('pf_sh_copy',                  lang),
+      close:    t('pf_dlg_but_cancel',           lang),
+      empty:    t('clouddoctree_share_empty',    lang),
+      revoke:   t('pf_sh_revoke',                lang),
+      confirm:  t('pf_sh_confirm_revoke',        lang),
+      ro:       t('pf_sh_access_ro',             lang),
+      rw:       t('pf_sh_access_rw',             lang),
+      label:    t('pf_sh_label',                 lang),
+      nolabel:  t('pf_sh_nolabel',               lang),
+      show:     t('pf_sh_show',                  lang),
+      link:     t('pf_sh_link',                  lang),
+      pwlabel:  t('pf_sh_pwlabel',               lang),
+      nourl:    t('pf_sh_nourl',                 lang),
    });
    // ZIP download of a folder (relative to the doc), see /node/files/zip
-   const txtZip = t('clouddoctree_download_zip', lang, 'Als ZIP herunterladen');
+   const txtZip = t('clouddoctree_download_zip', lang);
    const zipUrl = sub => `/node/files/zip?lang=${encodeURIComponent(lang)}&docdir=${encodeURIComponent(docdir)}&subdir=${encodeURIComponent(sub)}`;
    function folderMenuItems(name, nonempty) {
       const items = [{ label: txtZip, dl: zipUrl([subdir, ...subPath, name].join('/')) }];
-      if (canShare) items.push({ label: t('clouddoctree_share', lang, 'Teilen …'), fn: 'cdtMenuShare', arg: shareArg });
+      if (canShare) items.push({ label: t('clouddoctree_share', lang), fn: 'cdtMenuShare', arg: shareArg });
       if (canWrite) {
          items.push({ label: txtRename, fn: 'cdtMenuRename', arg: txtRenamePrompt });
          items.push({ label: txtMove,   fn: 'cdtMenuMove',   arg: moveArg });
@@ -590,9 +594,9 @@ export default async function CloudDocTree(ctx, argsStr) {
       }
       return items;
    }
-   const txtPreview  = t('clouddoctree_preview',    lang, 'Vorschau');
-   const txtEdit     = t('clouddoctree_edit',        lang, 'Bearbeiten');
-   const txtWopi     = t('clouddoctree_open_wopi',   lang, 'In Collabora öffnen');
+   const txtPreview  = t('clouddoctree_preview',    lang);
+   const txtEdit     = t('clouddoctree_edit',        lang);
+   const txtWopi     = t('clouddoctree_open_wopi',   lang);
    function fileMenuItems(fileUrl, name, md, html) {
       const wopi = isWopi(name);
       const items = [];
@@ -609,7 +613,7 @@ export default async function CloudDocTree(ctx, argsStr) {
       return items;
    }
 
-   let out = (canWrite ? uploadProgressScript(lang) : '') + SCRIPT;
+   let out = (canWrite ? uploadProgressScript(lang) : '') + jsTexts(lang) + SCRIPT;
    out += `<script src="/public/js/ace-editor/ace.js" charset="utf-8"></script>\n`;
    // marked v15.0.12, local copy; the polyfill adds .at() for Chrome < 92 (e.g. Falkon)
    out += `<script src="/public/js/marked/at-polyfill.js"></script>\n`;
@@ -617,7 +621,7 @@ export default async function CloudDocTree(ctx, argsStr) {
    out += `<div class="clouddoctree" data-lang="${esc(lang)}" data-docdir="${esc(docdir)}"`
         + ` data-root="${esc(subdir)}" data-subdir="${esc([subdir, ...subPath].join('/'))}" data-back="${esc(hereurl)}">\n`;
 
-   out += `<ul><li class="folder"><a href="${esc(viewurl)}">${esc(shareView?.rootLabel ?? t('clouddoctree_root', lang, 'Cloud'))}</a>\n`;
+   out += `<ul><li class="folder"><a href="${esc(viewurl)}">${esc(shareView?.rootLabel ?? t('clouddoctree_root', lang))}</a>\n`;
    const crumbs = [];
    for (const seg of subPath) {
       crumbs.push(seg);
@@ -663,18 +667,18 @@ export default async function CloudDocTree(ctx, argsStr) {
            + `<input type="hidden" name="back" value="${esc(hereurl)}">`;
       out += `<li class="clouddoctree_newfolder"><form method="post" action="/node/files/mkdir">`
            + hiddenFields
-           + `<input type="text" name="name" required placeholder="${esc(t('clouddoctree_newfolder', lang, 'Neuer Ordner'))}"> `
-           + `<button type="submit">${esc(t('clouddoctree_create', lang, 'Anlegen'))}</button>`
+           + `<input type="text" name="name" required placeholder="${esc(t('clouddoctree_newfolder', lang))}"> `
+           + `<button type="submit">${esc(t('clouddoctree_create', lang))}</button>`
            + `</form></li>\n`;
       out += `<li class="clouddoctree_newfile"><form method="post" action="/node/files/touch">`
            + hiddenFields
-           + `<input type="text" name="name" required placeholder="${esc(t('clouddoctree_newfile', lang, 'Neue Datei'))}"> `
-           + `<button type="submit">${esc(t('clouddoctree_create', lang, 'Anlegen'))}</button>`
+           + `<input type="text" name="name" required placeholder="${esc(t('clouddoctree_newfile', lang))}"> `
+           + `<button type="submit">${esc(t('clouddoctree_create', lang))}</button>`
            + `</form></li>\n`;
       out += `<li class="clouddoctree_upload">`
-           + `<label><button type="button" onclick="this.nextElementSibling.click()">${esc(t('clouddoctree_upload_files', lang, 'Dateien hochladen'))}</button>`
+           + `<label><button type="button" onclick="this.nextElementSibling.click()">${esc(t('clouddoctree_upload_files', lang))}</button>`
            + `<input type="file" multiple style="display:none" onchange="cdtUpload(this)"></label> `
-           + `<label><button type="button" onclick="this.nextElementSibling.click()">${esc(t('clouddoctree_upload_folder', lang, 'Ordner hochladen'))}</button>`
+           + `<label><button type="button" onclick="this.nextElementSibling.click()">${esc(t('clouddoctree_upload_folder', lang))}</button>`
            + `<input type="file" webkitdirectory style="display:none" onchange="cdtUpload(this)"></label> `
            + uploadProgressHtml()
            + `</li>\n`;

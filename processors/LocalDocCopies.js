@@ -6,32 +6,31 @@
 import { esc } from '../lib/formHelper.js';
 import { listLocalCopies, readOrigin, compareWithBase, baseChangesSince, diffFile, resetToBase }
    from '../lib/localDoc.js';
+import { t, tf }               from '../lib/texts.js';
 
-const STATUS = { changed: 'geändert', local: 'nur lokal', base: 'nur in der Basis' };
+// Status einer Datei: is_texts ldc_status_<changed|local|base>
 const fmtDate = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }); };
 const validDoc = d => typeof d === 'string' && /^[A-Za-z0-9_][A-Za-z0-9_.-]*$/.test(d);
 
-function baseInfo(changes) {
-   if (changes === null) return '<span title="Herkunfts-Commit unbekannt">unbekannt</span>';
-   return changes.length ? `<strong>${changes.length} Änderung${changes.length > 1 ? 'en' : ''}</strong>` : 'nein';
+function baseInfo(changes, lang) {
+   if (changes === null) return `<span title="${esc(t('ldc_origin_unknown', lang))}">${t('ldc_unknown', lang)}</span>`;
+   return changes.length ? `<strong>${tf(changes.length > 1 ? 'ldc_changes' : 'ldc_change_one', lang, { n: changes.length })}</strong>` : t('ui_no', lang).toLowerCase();
 }
 
 async function overview(lang, page) {
    const copies = await listLocalCopies(lang);
-   let out = '<p>Seiten, die aus der gemeinsamen Basis (infoserver-base) stammen und beim ersten Speichern '
-      + 'in dieser Instanz lokal kopiert wurden. Änderungen an der Basis wirken auf sie nicht mehr, '
-      + 'bis sie auf die Basis zurückgesetzt werden.</p>\n';
-   if (!copies.length) return out + '<p><em>Keine lokalen Kopien vorhanden.</em></p>\n';
-   out += '<table class="table_fine">\n<tr><th>Seite</th><th>Kopiert am</th><th>Lokal abweichend</th>'
-        + '<th>Basis seitdem geändert</th><th></th></tr>\n';
+   let out = `<p>${t('ldc_intro', lang)}</p>\n`;
+   if (!copies.length) return out + `<p><em>${t('ldc_none', lang)}</em></p>\n`;
+   out += `<table class="table_fine">\n<tr><th>${t('docadmin_page', lang)}</th><th>${t('ldc_copied', lang)}</th><th>${t('ldc_local_diff', lang)}</th>`
+        + `<th>${t('ldc_base_changed', lang)}</th><th></th></tr>\n`;
    for (const { docdir, origin } of copies) {
       const diff    = await compareWithBase(lang, docdir, origin);
       const changes = await baseChangesSince(origin);
       out += `<tr><td><a href="../${esc(docdir)}/_wiki.html">${esc(docdir)}</a></td>`
            + `<td>${esc(fmtDate(origin.copied))}</td>`
-           + `<td>${diff.length ? `${diff.length} Datei${diff.length > 1 ? 'en' : ''}` : 'keine'}</td>`
-           + `<td>${baseInfo(changes)}</td>`
-           + `<td><a href="${esc(page)}?doc=${encodeURIComponent(docdir)}">Details</a></td></tr>\n`;
+           + `<td>${diff.length ? tf(diff.length > 1 ? 'ldc_files' : 'ldc_file_one', lang, { n: diff.length }) : t('ldc_none_lc', lang)}</td>`
+           + `<td>${baseInfo(changes, lang)}</td>`
+           + `<td><a href="${esc(page)}?doc=${encodeURIComponent(docdir)}">${t('ldc_details', lang)}</a></td></tr>\n`;
    }
    return out + '</table>\n';
 }
@@ -41,27 +40,27 @@ async function details(ctx, lang, page, docdir, origin) {
    const diff    = await compareWithBase(lang, docdir, origin);
    const changes = await baseChangesSince(origin);
    const self    = `${page}?doc=${encodeURIComponent(docdir)}`;
-   let out = `<p><a href="${esc(page)}">← alle lokalen Kopien</a></p>\n`
+   let out = `<p><a href="${esc(page)}">← ${t('ldc_all', lang)}</a></p>\n`
       + `<h3>${esc(docdir)}</h3>\n<table class="table_fine">\n`
-      + `<tr><th>Seite</th><td><a href="../${esc(docdir)}/_wiki.html">${esc(docdir)}</a></td></tr>\n`
-      + `<tr><th>Kopiert am</th><td>${esc(fmtDate(origin.copied))}</td></tr>\n`
-      + `<tr><th>Basis-Ordner</th><td><span class="filename">${esc(origin.source)}</span></td></tr>\n`
-      + `<tr><th>Stand der Basis bei der Kopie</th><td>${esc(origin.commit?.slice(0, 10) ?? 'unbekannt')}</td></tr>\n`
+      + `<tr><th>${t('docadmin_page', lang)}</th><td><a href="../${esc(docdir)}/_wiki.html">${esc(docdir)}</a></td></tr>\n`
+      + `<tr><th>${t('ldc_copied', lang)}</th><td>${esc(fmtDate(origin.copied))}</td></tr>\n`
+      + `<tr><th>${t('ldc_base_folder', lang)}</th><td><span class="filename">${esc(origin.source)}</span></td></tr>\n`
+      + `<tr><th>${t('ldc_base_commit', lang)}</th><td>${esc(origin.commit?.slice(0, 10) ?? t('ldc_unknown', lang))}</td></tr>\n`
       + '</table>\n';
 
-   out += '<h4>Änderungen an der Basis seit der Kopie</h4>\n';
-   if (changes === null) out += '<p><em>Nicht feststellbar (Herkunfts-Commit unbekannt).</em></p>\n';
-   else if (!changes.length) out += '<p>Keine.</p>\n';
+   out += `<h4>${t('ldc_base_changes_title', lang)}</h4>\n`;
+   if (changes === null) out += `<p><em>${t('ldc_undeterminable', lang)}</em></p>\n`;
+   else if (!changes.length) out += `<p>${t('ldc_none_dot', lang)}</p>\n`;
    else out += '<ul>\n' + changes.map(c => `<li>${esc(c.date)} <span class="code">${esc(c.hash)}</span> ${esc(c.subject)}</li>`).join('\n') + '\n</ul>\n';
 
-   out += '<h4>Unterschiede lokal ↔ Basis</h4>\n';
-   if (!diff.length) out += '<p>Keine – die lokale Kopie entspricht der Basis.</p>\n';
+   out += `<h4>${t('ldc_diff_title', lang)}</h4>\n`;
+   if (!diff.length) out += `<p>${t('ldc_no_diff', lang)}</p>\n`;
    else {
-      out += '<table class="table_fine">\n<tr><th>Datei</th><th>Status</th><th></th></tr>\n';
+      out += `<table class="table_fine">\n<tr><th>${t('bookitems_col_file', lang)}</th><th>${t('todo_col_status', lang)}</th><th></th></tr>\n`;
       for (const d of diff) {
          const link = d.status === 'changed'
-            ? `<a href="${esc(self)}&amp;file=${encodeURIComponent(d.file)}#diff">Unterschied</a>` : '';
-         out += `<tr><td><span class="filename">${esc(d.file)}</span></td><td>${STATUS[d.status]}</td><td>${link}</td></tr>\n`;
+            ? `<a href="${esc(self)}&amp;file=${encodeURIComponent(d.file)}#diff">${t('ldc_diff', lang)}</a>` : '';
+         out += `<tr><td><span class="filename">${esc(d.file)}</span></td><td>${t(`ldc_status_${d.status}`, lang)}</td><td>${link}</td></tr>\n`;
       }
       out += '</table>\n';
    }
@@ -72,14 +71,13 @@ async function details(ctx, lang, page, docdir, origin) {
    }
 
    if (ctx.permissions & 6) {
-      out += '<h4>Auf die Basis zurücksetzen</h4>\n'
-         + '<div class="warning">Die Seite zeigt danach wieder die gemeinsame Fassung aus infoserver-base. '
-         + `Die lokale Kopie wird nicht gelöscht, sondern als <span class="filename">${esc(docdir)}._deleted_…</span> beiseitegelegt.</div>\n`
+      out += `<h4>${t('ldc_reset_title', lang)}</h4>\n`
+         + `<div class="warning">${tf('ldc_reset_warning', lang, { backup: `<span class="filename">${esc(docdir)}._deleted_…</span>` })}</div>\n`
          + `<form method="post" action="${esc(self)}">\n`
          + '  <input type="hidden" name="ldc_action" value="reset">\n'
          + `  <input type="hidden" name="doc" value="${esc(docdir)}">\n`
-         + '  <label><input type="checkbox" name="confirm" value="1"> Lokale Änderungen verwerfen</label>\n'
-         + '  <button type="submit" class="action_button">Zurücksetzen</button>\n'
+         + `  <label><input type="checkbox" name="confirm" value="1"> ${t('ldc_discard', lang)}</label>\n`
+         + `  <button type="submit" class="action_button">${t('but_reset', lang)}</button>\n`
          + '</form>\n';
    }
    return out;
@@ -94,28 +92,27 @@ export default async function LocalDocCopies(ctx) {
    // POST: zurücksetzen (nur mit Bestätigung und Contribute-Recht auf die Verwaltungsseite)
    if (body.ldc_action === 'reset' && (ctx.permissions & 6)) {
       const docdir = String(body.doc ?? '');
-      if (!validDoc(docdir) || !(await readOrigin(lang, docdir))) return '<div class="error">Keine lokale Kopie.</div>';
+      if (!validDoc(docdir) || !(await readOrigin(lang, docdir))) return `<div class="error">${t('ldc_not_local', lang)}</div>`;
       if (body.confirm !== '1')
-         return `<div class="error">Bitte „Lokale Änderungen verwerfen“ ankreuzen.</div>\n`
+         return `<div class="error">${tf('ldc_please_tick', lang, { label: t('ldc_discard', lang) })}</div>\n`
               + await details(ctx, lang, page, docdir, await readOrigin(lang, docdir));
       try {
          const backup = await resetToBase(lang, docdir);
          ctx.redirect = `${page}?reset=${encodeURIComponent(docdir)}&backup=${encodeURIComponent(backup)}`;
          return '';
       } catch (e) {
-         return `<div class="error">Zurücksetzen fehlgeschlagen: ${esc(e.message)}</div>`;
+         return `<div class="error">${t('ldc_reset_failed', lang)}: ${esc(e.message)}</div>`;
       }
    }
 
    let out = '';
    if (validDoc(p.reset) && typeof p.backup === 'string')
-      out += `<div class="success"><strong>${esc(p.reset)}</strong> zeigt wieder die Fassung der Basis. `
-           + `Die lokale Kopie liegt als <span class="filename">${esc(p.backup)}</span> bereit.</div>\n`;
+      out += `<div class="success">${tf('ldc_reset_done', lang, { doc: `<strong>${esc(p.reset)}</strong>`, backup: `<span class="filename">${esc(p.backup)}</span>` })}</div>\n`;
 
    if (validDoc(p.doc)) {
       const origin = await readOrigin(lang, p.doc);
       if (origin) return out + await details(ctx, lang, page, p.doc, origin);
-      out += `<div class="warning">${esc(p.doc)} ist keine lokale Kopie (mehr).</div>\n`;
+      out += `<div class="warning">${esc(tf('ldc_not_local_doc', lang, { doc: p.doc }))}</div>\n`;
    }
    return out + await overview(lang, page);
 }

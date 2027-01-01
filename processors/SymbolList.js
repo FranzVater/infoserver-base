@@ -36,13 +36,13 @@ export default async function SymbolList(ctx, argsStr) {
 <div style="display:flex;flex-wrap:wrap;gap:0.5em;align-items:flex-end;border:1px solid #aaa;border-radius:4px;padding:0.6em 0.8em;background:#f8f8f8;">
 <label>Realm
   <select name="filter_realm" style="margin-left:0.3em;">
-    <option value="">– alle –</option>`;
+    <option value="">${t('ui_opt_all', lang)}</option>`;
    for (const r of realms)
       out += `<option value="${esc(r.realm)}"${filterRealm===r.realm?' selected':''}>${esc(r.realm)}</option>`;
    out += `</select></label>
 <label>Symbol <input type="text" name="filter_symbol" value="${esc(filterSym)}" style="margin-left:0.3em;width:10em;"></label>
-<button type="submit" class="btn">Filtern</button>
-<a href="./_wiki.html"><button type="button" class="btn">Zurücksetzen</button></a>
+<button type="submit" class="btn">${t('ui_filter', lang)}</button>
+<a href="./_wiki.html"><button type="button" class="btn">${t('but_reset', lang)}</button></a>
 </div></form>\n`;
 
    // ── New button ────────────────────────────────────────────────────────────
@@ -50,7 +50,7 @@ export default async function SymbolList(ctx, argsStr) {
       + (filterRealm ? `&realm=${encodeURIComponent(filterRealm)}` : '')
       + (filterSym   ? `&symbol=${encodeURIComponent(filterSym)}`  : '');
    out += `<div style="margin-bottom:0.75em;">
-  <a href="${esc(newHref)}"><button class="action_button">+ Neuer Eintrag</button></a>
+  <a href="${esc(newHref)}"><button class="action_button">${t('ui_new_entry', lang)}</button></a>
   <span style="margin-left:1em;color:#666;">${rows.length} ${t('ui_entries', lang)}</span>
 </div>\n`;
 
@@ -58,7 +58,7 @@ export default async function SymbolList(ctx, argsStr) {
    out += `<table class="table_fine" style="width:100%;">
 <tr>
   <th>Realm</th><th>Symbol</th><th style="text-align:right;">num</th>
-  <th>textvalue</th><th>Anzeigetext</th><th style="text-align:right;">pos</th><th>Kommentar</th><th></th>
+  <th>textvalue</th><th>${t('symbol_col_text', lang)}</th><th style="text-align:right;">pos</th><th>${t('ui_col_comment', lang)}</th><th></th>
 </tr>\n`;
 
    let lastGroup = null;

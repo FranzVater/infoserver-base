@@ -6,9 +6,11 @@
 import { parseArgs } from '../lib/parseArgs.js';
 import { query }     from '../lib/db.js';
 import { esc, postOnClick } from '../lib/formHelper.js';
+import { t }               from '../lib/texts.js';
 
 export default async function MyGroups(ctx, argsStr) {
    const urlP = ctx.params ?? {};
+   const lang = ctx.lang ?? 'de';
    const opts = { userid: '' };
    Object.assign(opts, parseArgs(argsStr, urlP));
 
@@ -69,16 +71,16 @@ export default async function MyGroups(ctx, argsStr) {
 
    const leaveLink = (action, idParam, idVal) =>
       `<a href="${esc(pageurl)}?action=${action}&amp;${idParam}=${idVal}"
-          onclick="${postOnClick('Wirklich austreten?')}"
-          style="font-size:0.85em;color:#c00;">Austreten</a>`;
+          onclick="${postOnClick(t('mygroups_confirm_leave', lang))}"
+          style="font-size:0.85em;color:#c00;">${t('mygroups_leave', lang)}</a>`;
 
    let out = `<table class="table_fine">\n`
-           + `<tr><th>Art</th><th>Name</th><th>ID</th><th>Über</th><th></th></tr>\n`;
+           + `<tr><th>${t('appt_col_kind', lang)}</th><th>${t('ui_col_name', lang)}</th><th>ID</th><th>${t('mygroups_col_via', lang)}</th><th></th></tr>\n`;
    for (const r of ugRows)
       out += `<tr><td>ug</td><td>${esc(r.nickname)}</td><td>${r.ugid}</td><td></td>`
            + `<td>${leaveLink('leaveug', 'ugid', r.ugid)}</td></tr>\n`;
    for (const r of pgDirectRows)
-      out += `<tr><td>pg</td><td>${esc(r.nickname)}</td><td>${r.pgid}</td><td>direkt</td>`
+      out += `<tr><td>pg</td><td>${esc(r.nickname)}</td><td>${r.pgid}</td><td>${t('mygroups_direct', lang)}</td>`
            + `<td>${leaveLink('leavepg', 'pgid', r.pgid)}</td></tr>\n`;
    for (const r of pgViaUgRows)
       out += `<tr><td>pg</td><td>${esc(r.nickname)}</td><td>${r.pgid}</td><td>${esc(r.via_name)}</td><td></td></tr>\n`;

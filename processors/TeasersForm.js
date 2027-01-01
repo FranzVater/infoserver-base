@@ -56,7 +56,7 @@ function renderImagePickerRow(label, datasym, value, docdir, lang, files, upload
 </span>`;
    }
 
-   const noImgs = files.length === 0 ? '<em style="color:#666;">Keine Bilder vorhanden</em>' : '';
+   const noImgs = files.length === 0 ? `<em style="color:#666;">${t('teaser_no_images', lang)}</em>` : '';
 
    return `<tr>
   <td class="form_label" style="width:12em;vertical-align:top;"><label>${esc(label)}</label></td>
@@ -69,7 +69,7 @@ function renderImagePickerRow(label, datasym, value, docdir, lang, files, upload
            onerror="this.style.display='none'">
       <button type="button" class="btn btn-sm"
               onclick="document.getElementById('${escA(pickerId)}').style.display=document.getElementById('${escA(pickerId)}').style.display==='none'?'block':'none';">
-        &#128247; Wählen
+        &#128247; ${t('teaser_pick', lang)}
       </button>
     </div>
     <div id="${escA(pickerId)}" style="display:none;border:1px solid #ccc;padding:8px;margin-top:4px;background:#f9f9f9;">
@@ -82,7 +82,7 @@ function renderImagePickerRow(label, datasym, value, docdir, lang, files, upload
         <input type="hidden" name="subdir" value="files">
         <input type="hidden" name="back"   value="${escA(uploadBack)}">
         <input type="file" name="the_file" accept="image/*" style="flex:1;">
-        <button type="submit" class="btn btn-sm">&#8593; Hochladen</button>
+        <button type="submit" class="btn btn-sm">&#8593; ${t('but_upload', lang)}</button>
       </form>
     </div>
   </td>
@@ -137,7 +137,7 @@ else history.back();</script>`;
    if (action === 'save') {
       const newLang = String(urlP.language ?? '').trim();
       if (!newLang) {
-         return `<div class="error">Sprache darf nicht leer sein.</div>`;
+         return `<div class="error">${t('sidekick_lang_empty', lang)}</div>`;
       }
 
       const db = {
@@ -187,7 +187,7 @@ else history.back();</script>`;
       ? `./edit.html?action=edit&id=${encodeURIComponent(String(row.id))}`
       : `./edit.html?action=new`;
 
-   const title = isEdit ? `Teaser bearbeiten (ID: ${esc(String(row.id))})` : 'Neuer Teaser';
+   const title = isEdit ? `${t('teaser_edit', lang)} (ID: ${esc(String(row.id))})` : t('teaser_new', lang);
    let out = `<h3>${title}</h3>\n`;
 
    out += `<form action="./edit.html" method="post">\n`;
@@ -200,14 +200,14 @@ else history.back();</script>`;
    if (isEdit)
       out += `<tr><td class="form_label" style="width:12em;vertical-align:top;"><label>ID</label></td>`
            + `<td class="form_in"><span style="color:#666;">${esc(String(row.id))}</span></td></tr>\n`;
-   out += makeRow({ datasym: 'language',     label: 'Sprache',         type: 'text',         value: row.language ?? 'de',  mandatory: true, helptext: help('language') });
-   out += makeRow({ datasym: 'active',       label: 'Aktiv',           type: 'checkbox',     value: row.active !== false,                   helptext: help('active') });
+   out += makeRow({ datasym: 'language',     label: t('ui_col_language', lang),         type: 'text',         value: row.language ?? 'de',  mandatory: true, helptext: help('language') });
+   out += makeRow({ datasym: 'active',       label: t('ui_col_active', lang),           type: 'checkbox',     value: row.active !== false,                   helptext: help('active') });
    out += makeRow({ datasym: 'h1',           label: 'h1',              type: 'text',         value: row.h1 ?? '',                           helptext: help('h1') });
    out += makeRow({ datasym: 'h2',           label: 'h2',              type: 'text',         value: row.h2 ?? '',                           helptext: help('h2') });
-   out += makeRow({ datasym: 'text',         label: 'Text',            type: 'textarea',     value: row.text ?? '',                         helptext: help('text') });
-   out += renderImagePickerRow('Bilddatei',     'picturefile',   row.picturefile   ?? '', docdir, lang, files, uploadBack);
-   out += renderImagePickerRow('Hintergrundbild','bgpicturefile', row.bgpicturefile ?? '', docdir, lang, files, uploadBack);
-   out += makeRow({ datasym: 'class',        label: 'CSS-Klasse',      type: 'text',         value: row.class ?? '',                        helptext: help('class') });
+   out += makeRow({ datasym: 'text',         label: t('grpblock_todo_col_text', lang),            type: 'textarea',     value: row.text ?? '',                         helptext: help('text') });
+   out += renderImagePickerRow(t('sidekick_picturefile', lang),     'picturefile',   row.picturefile   ?? '', docdir, lang, files, uploadBack);
+   out += renderImagePickerRow(t('sidekick_bgpicturefile', lang),'bgpicturefile', row.bgpicturefile ?? '', docdir, lang, files, uploadBack);
+   out += makeRow({ datasym: 'class',        label: t('sidekick_cssclass', lang),      type: 'text',         value: row.class ?? '',                        helptext: help('class') });
    out += makeRow({ datasym: 'selector',     label: 'Selector',        type: 'text',         value: row.selector ?? '',                     helptext: help('selector') });
    out += makeRow({ datasym: 'position',     label: 'Position',        type: 'number',       value: row.position ?? '',                     helptext: help('position') });
    out += makeRow({ datasym: 'publisher',    label: 'Publisher',       type: 'select_single',value: String(row.publisher ?? ''), options: [...groupOptionsPrefix(lang), ...groupOptions], helptext: help('publisher'), lang });

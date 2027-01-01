@@ -8,12 +8,10 @@ import { query }     from '../lib/db.js';
 import { t }         from '../lib/texts.js';
 import { parseColumns, argWarnings, isGroupAdmin } from '../lib/adminTable.js';
 
-const DEFAULT_COLS = [
-   'pid', 'PersonenID',
-   'nickname', 'Spitzname',
-   'login', 'LoginName',
-   'is_adminmsg.sent', 'Eingeladen',
-];
+// Spalte pid steht immer vorn; ohne -columns dazu nickname, login, is_adminmsg.sent
+const pidCol      = lang => ({ cols: ['pid'], labels: [t('usersadm_col_pid', lang)] });
+const defaultCols = lang => ({ cols: ['nickname', 'login', 'is_adminmsg.sent'],
+   labels: [t('whitelist_col_nickname', lang), t('useredit_field_login', lang), t('usersadm_col_invited', lang)], bad: [] });
 
 // never pw, initpw, temppw, privileges
 const ALLOWED_COLS = new Set([
@@ -32,8 +30,9 @@ export default async function UsersAdminTable(ctx, argsStr) {
    const lang = ctx.lang ?? 'de';
    const opts = parseArgs(argsStr, urlParams);
 
-   const spec = opts.columns ? `pid PersonenID ${opts.columns}` : DEFAULT_COLS.join(' ');
-   const { cols, labels, bad } = parseColumns(spec, ALLOWED_COLS);
+   const rest = opts.columns ? parseColumns(opts.columns, ALLOWED_COLS) : defaultCols(lang);
+   const pidC = pidCol(lang);
+   const cols = [...pidC.cols, ...rest.cols], labels = [...pidC.labels, ...rest.labels], bad = rest.bad;
 
    const allowedSort = new Set(cols);
 
@@ -86,7 +85,7 @@ export default async function UsersAdminTable(ctx, argsStr) {
          out += `<td style="padding:3px 8px">${esc(row[key])}</td>`;
       }
       if (hasEdit) {
-         out += `<td style="padding:3px 8px"><a href="../portal.admin.users.edit/_wiki.html?id=${esc(pid)}">${t('table_edit', lang, 'Bearbeiten')}</a></td>`;
+         out += `<td style="padding:3px 8px"><a href="../portal.admin.users.edit/_wiki.html?id=${esc(pid)}">${t('table_edit', lang)}</a></td>`;
       }
       out += '</tr>\n';
    }

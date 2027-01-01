@@ -69,7 +69,7 @@ else history.back();</script>`;
       };
 
       if (!newSym || !db.kind || !db.value) {
-         out += `<div class="error">Symbol, Kind und Wert sind Pflichtfelder.</div>`;
+         out += `<div class="error">${t('config_required', lang)}</div>`;
       } else {
          try {
             if (isEdit) {
@@ -110,8 +110,8 @@ else history.back();</script>`;
    out += `<table border="0" cellspacing="0" cellpadding="0" style="width:100%;">\n`;
    out += frow('Symbol', inp('symbol', rec.symbol), true);
    out += frow('Kind',   inp('kind',   rec.kind),   true);
-   out += frow('Wert',   inp('value',  rec.value),  true);
-   out += frow('Kommentar', inp('comment', rec.comment));
+   out += frow(t('ui_col_value', lang), inp('value', rec.value), true);
+   out += frow(t('ui_col_comment', lang), inp('comment', rec.comment));
 
    out += `<tr><td colspan="2" style="padding:0.75em 0.5em;">
   <button type="submit" class="action_button">${t('ui_save', lang)}</button>

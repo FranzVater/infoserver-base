@@ -11,6 +11,7 @@ import { readFileSync }     from 'node:fs';
 import { query }            from '../lib/db.js';
 import { parseArgs }        from '../lib/parseArgs.js';
 import { fetchGroups }      from '../lib/session.js';
+import { t }               from '../lib/texts.js';
 
 const TEMPLATE = readFileSync(new URL('../lib/todoDashboard.html', import.meta.url), 'utf8');
 const ids      = s => String(s ?? '').split(',').map(x => x.trim()).filter(x => /^\d+$/.test(x));
@@ -56,7 +57,7 @@ export default async function TodoDashboard(ctx, argsStr) {
       [gids, status.length ? status : [1, 2]]) : [];
 
    const data = {
-      titel:           opts.title || 'Aktuell zu tun nach Zielen',
+      titel:           opts.title || t('tododash_title', ctx.lang ?? 'de'),
       stand:           new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Berlin' }).replace(' ', 'T'),
       refresh_minuten: refresh,
       ziele,

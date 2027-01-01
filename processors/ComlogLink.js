@@ -6,7 +6,7 @@
 import { queryOne }    from '../lib/db.js';
 import { checkAccess } from '../lib/session.js';
 import { parseArgs }   from '../lib/parseArgs.js';
-import { t }           from '../lib/texts.js';
+import { t, tf } from '../lib/texts.js';
 
 const esc  = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const escA = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -61,7 +61,7 @@ const CSS_JS = `<style id="comlog-link-css">
         window.location.href = target + '?id=' + encodeURIComponent(cid);
       },
       error: function(xhr) {
-        var msg = $btn.data('err-label') || 'Fehler beim Anlegen des Comlogs';
+        var msg = $btn.data('err-label') || '';
         try { msg = JSON.parse(xhr.responseText).Message || msg; } catch(e) {}
         alert(msg);
         $btn.prop('disabled', false);
@@ -77,7 +77,7 @@ export default async function ComlogLink(ctx, argsStr) {
    const opts        = parseArgs(argsStr, ctx.params);
    const subjecttype = String(opts.subjecttype ?? '').toLowerCase().trim();
    const subjectid   = String(opts.subjectid   ?? '').trim();
-   const label       = opts.label  ?? 'Kommunikation';
+   const label       = opts.label  ?? t('comlog_label_default', lang);
    const group       = String(opts.group  ?? '').trim();
    const session     = ctx.session;
 
@@ -116,16 +116,16 @@ export default async function ComlogLink(ctx, argsStr) {
       const countHtml  = chunkCount > 0
          ? ` <span class="comlog-link-count">${chunkCount}</span>`
          : '';
-      return `${assetsHtml}<a class="comlog-link" href="${escA(href)}" title="${escLabel} öffnen">` +
+      return `${assetsHtml}<a class="comlog-link" href="${escA(href)}" title="${escA(tf('comlog_link_open', lang, { label }))}">` +
          `&#x1F4AC; <span class="comlog-link-txt">${escLabel}</span>${countHtml}</a>`;
    }
 
    if (canWrite) {
-      const errLabel = escA(t('comlog_error_create', lang, 'Fehler beim Anlegen des Comlogs'));
+      const errLabel = escA(t('comlog_error_create', lang));
       return `${assetsHtml}<button class="comlog-link comlog-link--new"` +
          ` data-stype="${escA(subjecttype)}" data-sid="${escA(subjectid)}"` +
          ` data-grp="${escA(validGroup)}" data-target="${escTarget}"` +
-         ` data-orig-label="${escLabel}" data-err-label="${errLabel}" title="${escLabel} anlegen">` +
+         ` data-orig-label="${escLabel}" data-err-label="${errLabel}" title="${escA(tf('comlog_link_create', lang, { label }))}">` +
          `&#x1F4AC; <span class="comlog-link-txt">${escLabel}</span></button>`;
    }
 

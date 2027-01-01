@@ -4,6 +4,7 @@
  * @example  #[ToDo_New -groups $(groups)]#
  */
 import { parseArgs } from '../lib/parseArgs.js';
+import { t }               from '../lib/texts.js';
 
 export default async function ToDo_New(ctx, argsStr) {
    const opts    = parseArgs(argsStr, ctx.params);
@@ -20,5 +21,5 @@ export default async function ToDo_New(ctx, argsStr) {
 
    const backto = encodeURIComponent(ctx.url ?? '');
    const href = `../portal.todos.edit/_wiki.html?groups=${encodeURIComponent(groupId)}&backto=${backto}`;
-   return `<div class="downnavigation" style="margin-top:1em;"><a href="${href}">Neuer offener Punkt</a></div>`;
+   return `<div class="downnavigation" style="margin-top:1em;"><a href="${href}">${t('grpblock_todo_new', ctx.lang ?? 'de')}</a></div>`;
 }

@@ -38,7 +38,9 @@ for f in sorted(os.listdir(f'{B}/processors')):
     src='base'
     if os.path.islink(p):
         t=os.path.realpath(p)
-        m=re.search(r'infoserver-(mod-[\w-]+)', t); src=m.group(1) if m else 'link'
+        m=re.search(r'infoserver-(mod-[\w-]+)', t)
+        if not m: continue          # Prozessoren einer Instanz (z.B. coop.zfs/processors) gehören nicht zur Übersicht
+        src=m.group(1)
     code=open(p,encoding='utf8').read()
     hdr=re.match(r'\s*/\*\*(.*?)\*/', code, re.S)
     h=hdr.group(1) if hdr else ''
@@ -110,8 +112,6 @@ AREAS=[
   'NcShareAdmin'),
  ('bibliothek','Bibliothek','Medienliste mit Suche, Titel anzeigen, anlegen und bearbeiten, Übernahme der Titeldaten per ISBN von der Deutschen Nationalbibliothek (Tabelle biblio_biblio, in der Instanz).',
   'MediaListFunctions MediaTitleForm'),
- ('sonstiges','Sonstiges','Checkliste „Windows zu Linux“ mit Bestätigung per E-Mail.',
-  'LinuxChecklist LinuxChecklistForm LinuxChecklistList'),
 ]
 used=set(n for a in AREAS for n in a[3].split())
 missing=sorted(set(P)-used); extra=sorted(used-set(P))

@@ -7,11 +7,15 @@ import { esc } from '../lib/formHelper.js';
 import { queryOne } from '../lib/db.js';
 import { taskGroups } from '../lib/taskGroups.js';
 import path from 'path';
+import { t }               from '../lib/texts.js';
 
 // "Einfügen" dropdown (see WikiEditorBegin): insert a standard processor call at the cursor.
 // Documents are picked from a searchable list (GET /node/docs/list), the task group from the
 // user's groups (TASK_GROUPS, preselected: audience group of the page), the rest via prompt().
 // "newpage" creates the page right away (PUT /node/ajax/pages, as PageFunctions; rights of SRC_DOC).
+// Texte des Browser-Skripts (is_texts wedit_<key>), als TXT an den Browser
+const JS_TEXTS = ['doclist_failed', 'insert', 'cancel', 'doc_search', 'no_group', 'group', 'newpage_title', 'title', 'docname', 'newpage_hint', 'create_insert', 'bad_docname', 'error', 'network_error', 'doclink_title', 'linktext', 'navtile_title', 'navtile_text', 'album_prompt', 'tasks_title'];
+
 const ACE_INSERT = `  var ins = document.getElementById("aceInsert");
   var docList = null;
   function loadDocs(cb) {
@@ -19,7 +23,7 @@ const ACE_INSERT = `  var ins = document.getElementById("aceInsert");
     fetch("/node/docs/list?lang=de", { credentials: "same-origin" })
       .then(function(r) { return r.json(); })
       .then(function(d) { docList = d.docs || []; cb(docList); })
-      .catch(function() { alert("Die Dokumentliste konnte nicht geladen werden."); });
+      .catch(function() { alert(TXT.doclist_failed); });
   }
   // dialog: searchable doc select + text field (prefilled with the doc title) -> cb(docName, text)
   function pickDoc(heading, label, cb) {
@@ -33,8 +37,8 @@ const ACE_INSERT = `  var ins = document.getElementById("aceInsert");
       var lab = document.createElement("div"); lab.textContent = label; lab.style.margin = ".8em 0 .2em";
       var txt = document.createElement("input"); txt.type = "text"; txt.style.cssText = "width:100%;box-sizing:border-box";
       var row = document.createElement("div"); row.style.cssText = "margin-top:1em;text-align:right";
-      var ok = document.createElement("button"); ok.type = "button"; ok.textContent = "Einfügen";
-      var no = document.createElement("button"); no.type = "button"; no.textContent = "Abbrechen"; no.style.marginLeft = ".5em";
+      var ok = document.createElement("button"); ok.type = "button"; ok.textContent = TXT.insert;
+      var no = document.createElement("button"); no.type = "button"; no.textContent = TXT.cancel; no.style.marginLeft = ".5em";
       row.appendChild(ok); row.appendChild(no);
       [h, sel, lab, txt, row].forEach(function(e) { dlg.appendChild(e); });
       document.body.appendChild(dlg);
@@ -48,23 +52,23 @@ const ACE_INSERT = `  var ins = document.getElementById("aceInsert");
         close(); cb(name, text);
       };
       dlg.showModal();
-      if (window.jQuery && jQuery.fn.chosen) jQuery(sel).chosen({ width: "100%", search_contains: true, placeholder_text_single: "Dokument suchen …" });
+      if (window.jQuery && jQuery.fn.chosen) jQuery(sel).chosen({ width: "100%", search_contains: true, placeholder_text_single: TXT.doc_search });
     });
   }
   // dialog: group select (TASK_GROUPS, preselected TASK_GROUP) -> cb(gid)
   function pickGroup(heading, cb) {
-    if (!TASK_GROUPS.length) { alert("Keine Gruppe verfügbar."); return; }
+    if (!TASK_GROUPS.length) { alert(TXT.no_group); return; }
     var dlg = document.createElement("dialog");
     dlg.style.cssText = "min-width:420px;max-width:90vw;padding:1em 1.2em";
     var h = document.createElement("h3"); h.textContent = heading; h.style.margin = "0 0 .6em";
-    var lab = document.createElement("div"); lab.textContent = "Gruppe"; lab.style.margin = "0 0 .2em";
+    var lab = document.createElement("div"); lab.textContent = TXT.group; lab.style.margin = "0 0 .2em";
     var sel = document.createElement("select"); sel.style.width = "100%";
     TASK_GROUPS.forEach(function(g) { sel.appendChild(new Option(g.label, g.gid)); });
     sel.value = TASK_GROUP;
     if (!sel.value) sel.selectedIndex = 0;
     var row = document.createElement("div"); row.style.cssText = "margin-top:1em;text-align:right";
-    var ok = document.createElement("button"); ok.type = "button"; ok.textContent = "Einfügen";
-    var no = document.createElement("button"); no.type = "button"; no.textContent = "Abbrechen"; no.style.marginLeft = ".5em";
+    var ok = document.createElement("button"); ok.type = "button"; ok.textContent = TXT.insert;
+    var no = document.createElement("button"); no.type = "button"; no.textContent = TXT.cancel; no.style.marginLeft = ".5em";
     row.appendChild(ok); row.appendChild(no);
     [h, lab, sel, row].forEach(function(e) { dlg.appendChild(e); });
     document.body.appendChild(dlg);
@@ -78,16 +82,16 @@ const ACE_INSERT = `  var ins = document.getElementById("aceInsert");
   function newPage(cb) {
     var dlg = document.createElement("dialog");
     dlg.style.cssText = "min-width:420px;max-width:90vw;padding:1em 1.2em";
-    var h = document.createElement("h3"); h.textContent = "Neue Seite anlegen und verlinken"; h.style.margin = "0 0 .6em";
-    var l1 = document.createElement("div"); l1.textContent = "Titel"; l1.style.margin = "0 0 .2em";
+    var h = document.createElement("h3"); h.textContent = TXT.newpage_title; h.style.margin = "0 0 .6em";
+    var l1 = document.createElement("div"); l1.textContent = TXT.title; l1.style.margin = "0 0 .2em";
     var title = document.createElement("input"); title.type = "text"; title.style.cssText = "width:100%;box-sizing:border-box";
-    var l2 = document.createElement("div"); l2.textContent = "Seitenname"; l2.style.margin = ".8em 0 .2em";
+    var l2 = document.createElement("div"); l2.textContent = TXT.docname; l2.style.margin = ".8em 0 .2em";
     var name = document.createElement("input"); name.type = "text"; name.style.cssText = "width:100%;box-sizing:border-box";
-    var hint = document.createElement("small"); hint.textContent = "Rechte und Darstellung wie diese Seite";
+    var hint = document.createElement("small"); hint.textContent = TXT.newpage_hint;
     var msg = document.createElement("div"); msg.style.cssText = "color:#c33;margin-top:.6em;display:none";
     var row = document.createElement("div"); row.style.cssText = "margin-top:1em;text-align:right";
-    var ok = document.createElement("button"); ok.type = "button"; ok.textContent = "Anlegen und einfügen";
-    var no = document.createElement("button"); no.type = "button"; no.textContent = "Abbrechen"; no.style.marginLeft = ".5em";
+    var ok = document.createElement("button"); ok.type = "button"; ok.textContent = TXT.create_insert;
+    var no = document.createElement("button"); no.type = "button"; no.textContent = TXT.cancel; no.style.marginLeft = ".5em";
     row.appendChild(ok); row.appendChild(no);
     [h, l1, title, l2, name, hint, msg, row].forEach(function(e) { dlg.appendChild(e); });
     document.body.appendChild(dlg);
@@ -106,17 +110,17 @@ const ACE_INSERT = `  var ins = document.getElementById("aceInsert");
     ok.onclick = function() {
       var t = title.value.trim(), n = name.value.trim();
       if (!t) { title.focus(); return; }
-      if (!/^[a-zA-Z][a-zA-Z0-9._-]*$/.test(n)) { fail("Ungültiger Seitenname (Buchstaben, Ziffern, Punkt, Bindestrich)"); name.focus(); return; }
+      if (!/^[a-zA-Z][a-zA-Z0-9._-]*$/.test(n)) { fail(TXT.bad_docname); name.focus(); return; }
       ok.disabled = true; msg.style.display = "none";
       fetch("/node/ajax/pages", { method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title: t, docname: n, sourcedoc: SRC_DOC, sourcebranch: "works", lang: "de", insertlink: false }) })
         .then(function(r) { return r.json(); })
         .then(function(d) {
-          if (d.Result !== "OK") return fail(d.Message || "Fehler");
+          if (d.Result !== "OK") return fail(d.Message || TXT.error);
           docList = null;
           close(); cb(n, t);
         })
-        .catch(function(e) { fail("Netzwerkfehler: " + e); });
+        .catch(function(e) { fail(TXT.network_error + e); });
     };
     dlg.showModal();
     title.focus();
@@ -126,7 +130,7 @@ const ACE_INSERT = `  var ins = document.getElementById("aceInsert");
     var k = ins.value, a;
     ins.value = "";
     if (k === "doclink") {
-      pickDoc("Dokument-Link einfügen", "Linktext", function(name, text) {
+      pickDoc(TXT.doclink_title, TXT.linktext, function(name, text) {
         put('#[DocLink -class doclink -href "../' + name + '/_wiki.html" -title "' + text.replace(/"/g, "'") + '"]#');
       });
     } else if (k === "newpage") {
@@ -134,7 +138,7 @@ const ACE_INSERT = `  var ins = document.getElementById("aceInsert");
         put('#[DocLink -class doclink -href "../' + name + '/_wiki.html" -title "' + text.replace(/"/g, "'") + '"]#');
       });
     } else if (k === "navtile") {
-      pickDoc("Navigationskachel einfügen", "Text der Kachel", function(name, text) {
+      pickDoc(TXT.navtile_title, TXT.navtile_text, function(name, text) {
         put('#[NavTile -href "/coop/works/de/wikipage/' + name + '/_wiki.html" -text "' + text.replace(/"/g, "'") + '" -color cyan]#');
       });
     } else if (k === "cloud") {
@@ -142,12 +146,12 @@ const ACE_INSERT = `  var ins = document.getElementById("aceInsert");
     } else if (k === "photos") {
       put('#[PhotostockDirtree -storage photos -layout levels]#');
     } else if (k === "album") {
-      a = prompt("Album (Ordnerpfad im Photostock):", "");
+      a = prompt(TXT.album_prompt, "");
       if (a) put('#[PhotostockAlbum -album ' + a.trim() + ']#');
     } else if (k === "title") {
       put('#[DocTitle]#');
     } else if (k === "tasks") {
-      pickGroup("Aufgabenplan einfügen", function(gid) {
+      pickGroup(TXT.tasks_title, function(gid) {
         put('#[TaskList -groups ' + gid + ' -backto "./_wiki.html"]#');
       });
     }
@@ -155,6 +159,7 @@ const ACE_INSERT = `  var ins = document.getElementById("aceInsert");
 `;
 
 export default async function WikiEditorBodyScript(ctx) {
+   const lang   = ctx.lang ?? 'de';
    const editID = ctx.editID ?? '';
    const ext    = path.extname(ctx.docfile ?? '_wiki.html').replace('.', '').toLowerCase() || 'html';
 
@@ -176,6 +181,7 @@ export default async function WikiEditorBodyScript(ctx) {
               + `  editor.resize();\n`
               + `  var TASK_GROUPS = ${json(groups)}, TASK_GROUP = ${json(String(doc?.audience ?? ''))};\n`
               + `  var SRC_DOC = ${json(ctx.docdir ?? '')};\n`
+              + `  var TXT = ${json(Object.fromEntries(JS_TEXTS.map(k => [k, t(`wedit_${k}`, lang)])))};\n`
               + ACE_INSERT
               + `  document.getElementById("editor").addEventListener("touchend", function() {\n`
               + `    editor.textInput.getElement().focus();\n`
@@ -199,13 +205,13 @@ export default async function WikiEditorBodyScript(ctx) {
               + `  statusbar: false,\n`
               + `  plugins: 'lists link table image code searchreplace',\n`
               + `  toolbar: 'undo redo | bold italic underline strikethrough | bullist numlist | blocks styles | link | table | image | code | searchreplace | removeformat',\n`
-              + `  block_formats: 'Absatz=p; Überschrift 1=h1; Überschrift 2=h2; Überschrift 3=h3; Vorformatiert=pre',\n`
-              + `  style_formats: [{ title: 'Zeichenformate', items: [\n`
+              + `  block_formats: ${JSON.stringify(`${t('wedit_fmt_p', lang)}=p; ${t('wedit_fmt_h1', lang)}=h1; ${t('wedit_fmt_h2', lang)}=h2; ${t('wedit_fmt_h3', lang)}=h3; ${t('wedit_fmt_pre', lang)}=pre`)},\n`
+              + `  style_formats: [{ title: ${JSON.stringify(t('wedit_fmt_chars', lang))}, items: [\n`
               + `    { title: 'Code',         inline: 'code' },\n`
-              + `    { title: 'Tastenkürzel', inline: 'kbd' },\n`
-              + `    { title: 'Markiert',     inline: 'mark' },\n`
-              + `    { title: 'Hochgestellt', inline: 'sup' },\n`
-              + `    { title: 'Tiefgestellt', inline: 'sub' }\n`
+              + `    { title: ${JSON.stringify(t('wedit_fmt_kbd', lang))}, inline: 'kbd' },\n`
+              + `    { title: ${JSON.stringify(t('wedit_fmt_mark', lang))}, inline: 'mark' },\n`
+              + `    { title: ${JSON.stringify(t('wedit_fmt_sup', lang))}, inline: 'sup' },\n`
+              + `    { title: ${JSON.stringify(t('wedit_fmt_sub', lang))}, inline: 'sub' }\n`
               + `  ]}],\n`
               + `  height: 600,\n`
               + `  skin: 'oxide',\n`

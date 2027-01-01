@@ -34,7 +34,7 @@ export default async function DocFiles(ctx, argsStr) {
    const uid      = `df_${Date.now()}`;
 
    // Collect sections: doc root + one level of non-hidden subdirs
-   const sections = [{ label: t('docfiles_docfolder', lang, '(Dokumentordner)'), dir: docroot, sub: '' }];
+   const sections = [{ label: t('docfiles_docfolder', lang), dir: docroot, sub: '' }];
    try {
       const entries = await readdir(docroot, { withFileTypes: true });
       for (const e of entries.sort((a, b) => a.name.localeCompare(b.name))) {
@@ -44,7 +44,7 @@ export default async function DocFiles(ctx, argsStr) {
       }
    } catch { /* docroot unreadable */ }
 
-   let out = `<div class="docfiles" id="${esc(uid)}">\n<h4 class="docfiles_title">${t('docfiles_title', lang, 'Dateien')}</h4>\n`;
+   let out = `<div class="docfiles" id="${esc(uid)}">\n<h4 class="docfiles_title">${t('docfiles_title', lang)}</h4>\n`;
 
    for (let si = 0; si < sections.length; si++) {
       const { label, dir, sub } = sections[si];
@@ -67,7 +67,7 @@ export default async function DocFiles(ctx, argsStr) {
       } catch { /* empty */ }
 
       if (files.length === 0) {
-         out += `  <div class="docfiles_empty">${t('docfiles_empty', lang, '(keine Dateien)')}</div>\n`;
+         out += `  <div class="docfiles_empty">${t('docfiles_empty', lang)}</div>\n`;
       } else {
          out += `  <table class="docfiles_table">\n`;
          for (const fname of files) {
@@ -80,7 +80,7 @@ export default async function DocFiles(ctx, argsStr) {
             const delUrl = `/node/files/delete?lang=${lang}&docdir=${encodeURIComponent(docdir)}&subdir=${sdenc}&file=${fenc}&back=${backurl}`;
             const ext    = path.extname(fname).toLowerCase();
             const editBtn = WOPI_TYPES.has(ext)
-               ? `<button type="button" class="btn btn-sm" title="${esc(t('docfiles_edit_wopi', lang, 'In Collabora bearbeiten'))}"` +
+               ? `<button type="button" class="btn btn-sm" title="${esc(t('docfiles_edit_wopi', lang))}"` +
                  ` onclick="wopiOpen(${JSON.stringify(lang)},${JSON.stringify(docdir)},${JSON.stringify(sub)},${JSON.stringify(fname)})"` +
                  `>&#x270F;</button> `
                : '';
@@ -90,7 +90,7 @@ export default async function DocFiles(ctx, argsStr) {
                  + `    <td class="docfiles_date">${esc(mt)}</td>\n`
                  + `    <td class="docfiles_actions">${editBtn}`
                  + `<button type="button" class="btn btn-sm btn-danger"`
-                 + ` onclick="if(confirm(${JSON.stringify(esc(fname) + ' ' + t('docfiles_confirm_del', lang, 'löschen?')).replace(/"/g, '&quot;')}))postAction('${esc(delUrl)}')">`
+                 + ` onclick="if(confirm(${JSON.stringify(esc(fname) + ' ' + t('docfiles_confirm_del', lang)).replace(/"/g, '&quot;')}))postAction('${esc(delUrl)}')">`
                  + `${icon('trash-2')}</button></td>\n`
                  + `  </tr>\n`;
          }
@@ -102,7 +102,7 @@ export default async function DocFiles(ctx, argsStr) {
       out += `  <div class="docfiles_uploadtoggle">`
            + `<button type="button" class="btn btn-sm" onclick="var f=document.getElementById('uf_${togId}');`
            + `f.style.display=f.style.display==='none'?'block':'none';">`
-           + `${t('docfiles_but_upload', lang, '+ Datei hochladen')}</button></div>\n`
+           + `${t('docfiles_but_upload', lang)}</button></div>\n`
            + `  <div id="uf_${togId}" class="docfiles_uploadform" style="display:none">\n`
            + `    <form enctype="multipart/form-data" accept-charset="UTF-8" method="post" action="/node/files/upload">\n`
            + `      <input type="hidden" name="lang"   value="${esc(lang)}">\n`
@@ -110,7 +110,7 @@ export default async function DocFiles(ctx, argsStr) {
            + `      <input type="hidden" name="subdir" value="${esc(sub)}">\n`
            + `      <input type="hidden" name="back"   value="${esc(docurl)}">\n`
            + `      <input type="file" name="the_file" multiple>\n`
-           + `      <input type="submit" value="${esc(t('docfiles_but_submit', lang, 'Hochladen'))}">\n`
+           + `      <input type="submit" value="${esc(t('docfiles_but_submit', lang))}">\n`
            + `    </form>\n`
            + `  </div>\n`;
 
@@ -148,7 +148,7 @@ function wopiOpen(lang, docdir, subdir, file) {
       .then(function(r) { return r.json(); })
       .then(function(d) {
          if (d.Result === 'OK') { window.open(d.Records.url, '_blank'); }
-         else { alert(d.Message || 'Fehler'); }
+         else { alert(d.Message || ${JSON.stringify(t('pf_dlg_error', lang))}); }
       })
       .catch(function(e) { alert('Netzwerkfehler: ' + e); });
 }

@@ -23,10 +23,10 @@ export default async function OuAdminTable(ctx, argsStr) {
 
    let out = `<table class="table_lines">\n<tr>`
            + `<th><a href="?sort=ouid">ID</a></th>`
-           + `<th><a href="?sort=name">Name</a></th>`
-           + `<th><a href="?sort=nickname">Kurzname</a></th>`
-           + `<th><a href="?sort=oukind">Art</a></th>`
-           + `<th><a href="?sort=city">Ort</a></th>`
+           + `<th><a href="?sort=name">${t('ui_col_name', lang)}</a></th>`
+           + `<th><a href="?sort=nickname">${t('ou_col_nickname', lang)}</a></th>`
+           + `<th><a href="?sort=oukind">${t('appt_col_kind', lang)}</a></th>`
+           + `<th><a href="?sort=city">${t('ps_col_city', lang)}</a></th>`
            + `<th>eMail</th>`
            + `<th></th>`
            + `</tr>\n`;
@@ -39,7 +39,7 @@ export default async function OuAdminTable(ctx, argsStr) {
            + `<td>${esc(row.oukind)}</td>`
            + `<td>${esc(row.city)}</td>`
            + `<td>${esc(row.email1)}</td>`
-           + `<td><a href="../portal.admin.ou.edit/_wiki.html?id=${esc(row.ouid)}">${t('table_edit', lang, 'Bearbeiten')}</a></td>`
+           + `<td><a href="../portal.admin.ou.edit/_wiki.html?id=${esc(row.ouid)}">${t('table_edit', lang)}</a></td>`
            + `</tr>\n`;
    }
    out += `</table>\n`;

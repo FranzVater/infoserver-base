@@ -80,7 +80,7 @@ export default async function TodoList(ctx, argsStr) {
    const opts    = parseArgs(argsStr, ctx.params);
    const session = ctx.session;
 
-   if (!session?.userid) return `<div class="info">${t('msg_please_login', ctx.lang, 'Bitte anmelden.')}</div>`;
+   if (!session?.userid) return `<div class="info">${t('msg_please_login', ctx.lang)}</div>`;
 
    const groups  = session.groups ?? [];
    const gids    = groups.filter(g => /^\d+$/.test(g) && BigInt(g) > 0n);
@@ -105,7 +105,7 @@ export default async function TodoList(ctx, argsStr) {
    // ── Named query from is_queries ───────────────────────────────────────────
    if (qname) {
       const qrow = await queryOne('SELECT query FROM is_queries WHERE name = $1', [qname]).catch(() => null);
-      if (!qrow) return `<div class="error">${t('error_unknown_query', ctx.lang, 'Unbekannte Abfrage')}: ${esc(qname)}</div>`;
+      if (!qrow) return `<div class="error">${t('error_unknown_query', ctx.lang)}: ${esc(qname)}</div>`;
 
       // If ?groups=... is given, restrict to those groups (intersect with user's own groups)
       const groupsParam = (opts.groups ?? ctx.params?.groups ?? '')
@@ -130,8 +130,8 @@ export default async function TodoList(ctx, argsStr) {
             ' ORDER BY is_todo.priority ASC NULLS LAST, duedate ASC NULLS LAST');
 
       const rows = await query(sql + ` LIMIT ${limit}`).catch(e => ({ error: e.message }));
-      if (rows.error) return `<div class="error">${t('error_db_query', ctx.lang, 'Datenbankfehler')}: ${esc(rows.error)}</div>`;
-      if (!rows.length) return `<div class="todo-list-empty">${t('todo_no_items', ctx.lang, 'Keine Aufgaben gefunden.')}</div>`;
+      if (rows.error) return `<div class="error">${t('error_db_query', ctx.lang)}: ${esc(rows.error)}</div>`;
+      if (!rows.length) return `<div class="todo-list-empty">${t('todo_no_items', ctx.lang)}</div>`;
 
       const cols = ['uuid','ownerid','owner','responsible','responsible2','text','date',
                     'duedate','donedate','result','state','observer','issue',
@@ -163,17 +163,17 @@ export default async function TodoList(ctx, argsStr) {
          const hasOwner = colSpec.some(c => c.field.toLowerCase() === 'owner');
          let theadCols;
          if (colSpec.length) {
-            theadCols  = (hasOwner ? '' : `<th>${t('todo_col_group', ctx.lang, 'Gruppe')}</th>`)
+            theadCols  = (hasOwner ? '' : `<th>${t('todo_col_group', ctx.lang)}</th>`)
                        + colSpec.map(c => `<th>${esc(c.label)}</th>`).join('')
-                       + `<th>Tags</th><th></th>`;
+                       + `<th>${t('todo_field_tags', ctx.lang)}</th><th></th>`;
          } else {
-            theadCols = `<th>${t('todo_col_group', ctx.lang, 'Gruppe')}</th>`
-                      + `<th>${t('todo_col_task', ctx.lang, 'Aufgabe')}</th>`
-                      + `<th>${t('todo_col_responsible', ctx.lang, 'Zuständig')}</th>`
-                      + `<th>${t('todo_col_duedate', ctx.lang, 'Fällig')}</th>`
-                      + `<th>${t('todo_col_priority', ctx.lang, 'Priorität')}</th>`
-                      + `<th>${t('todo_col_status', ctx.lang, 'Status')}</th>`
-                      + `<th>Tags</th><th></th>`;
+            theadCols = `<th>${t('todo_col_group', ctx.lang)}</th>`
+                      + `<th>${t('todo_col_task', ctx.lang)}</th>`
+                      + `<th>${t('todo_col_responsible', ctx.lang)}</th>`
+                      + `<th>${t('todo_col_duedate', ctx.lang)}</th>`
+                      + `<th>${t('todo_col_priority', ctx.lang)}</th>`
+                      + `<th>${t('todo_col_status', ctx.lang)}</th>`
+                      + `<th>${t('todo_field_tags', ctx.lang)}</th><th></th>`;
          }
          let out = FLAT_CSS;
          out += `<div class="todo-list-flat-wrap">\n`;
@@ -211,7 +211,7 @@ export default async function TodoList(ctx, argsStr) {
       // ── Grouped mode (default): one table per owner group ────────────────────
       const theadCols = colSpec.length
          ? colSpec.map(c => `<th>${esc(c.label)}</th>`).join('') + '<th></th>'
-         : `<th>${t('todo_col_task', ctx.lang, 'Aufgabe')}</th><th>${t('todo_col_responsible', ctx.lang, 'Zuständig')}</th><th>${t('todo_col_duedate', ctx.lang, 'Fällig')}</th><th>${t('todo_col_status', ctx.lang, 'Status')}</th><th>${t('todo_col_priority', ctx.lang, 'Priorität')}</th><th>${t('todo_col_source', ctx.lang, 'Quelle')}</th><th></th>`;
+         : `<th>${t('todo_col_task', ctx.lang)}</th><th>${t('todo_col_responsible', ctx.lang)}</th><th>${t('todo_col_duedate', ctx.lang)}</th><th>${t('todo_col_status', ctx.lang)}</th><th>${t('todo_col_priority', ctx.lang)}</th><th>${t('todo_col_source', ctx.lang)}</th><th></th>`;
 
       let out = '';
       let curOwner = null;
@@ -308,8 +308,8 @@ export default async function TodoList(ctx, argsStr) {
       ORDER  BY ${directOrder}
       LIMIT  ${limit}`).catch(e => ({ error: e.message }));
 
-   if (rows.error) return `<div class="error">${t('error_db_query', ctx.lang, 'Datenbankfehler')}: ${esc(rows.error)}</div>`;
-   if (!rows.length) return `<div class="todo-list-empty">${t('todo_no_items', ctx.lang, 'Keine Aufgaben gefunden.')}</div>`;
+   if (rows.error) return `<div class="error">${t('error_db_query', ctx.lang)}: ${esc(rows.error)}</div>`;
+   if (!rows.length) return `<div class="todo-list-empty">${t('todo_no_items', ctx.lang)}</div>`;
 
    const stateSyms = Object.fromEntries(
       (await query(`SELECT numvalue, text FROM is_symbols WHERE realm='todo' AND symbol='state'`).catch(() => []))
@@ -321,13 +321,13 @@ export default async function TodoList(ctx, argsStr) {
    // ── Flat mode: single ungrouped table ─────────────────────────────────────
    if (flatMode) {
       const theadCols = colSpec.length
-         ? colSpec.map(c => `<th>${esc(c.label)}</th>`).join('') + `<th>Tags</th><th></th>`
-         : `<th>${t('todo_col_task', ctx.lang, 'Aufgabe')}</th>`
-           + `<th>${t('todo_col_responsible', ctx.lang, 'Zuständig')}</th>`
-           + `<th>${t('todo_col_duedate', ctx.lang, 'Fällig')}</th>`
-           + `<th>${t('todo_col_priority', ctx.lang, 'Priorität')}</th>`
-           + `<th>${t('todo_col_status', ctx.lang, 'Status')}</th>`
-           + `<th>Tags</th><th></th>`;
+         ? colSpec.map(c => `<th>${esc(c.label)}</th>`).join('') + `<th>${t('todo_field_tags', ctx.lang)}</th><th></th>`
+         : `<th>${t('todo_col_task', ctx.lang)}</th>`
+           + `<th>${t('todo_col_responsible', ctx.lang)}</th>`
+           + `<th>${t('todo_col_duedate', ctx.lang)}</th>`
+           + `<th>${t('todo_col_priority', ctx.lang)}</th>`
+           + `<th>${t('todo_col_status', ctx.lang)}</th>`
+           + `<th>${t('todo_field_tags', ctx.lang)}</th><th></th>`;
       let out = FLAT_CSS;
       out += `<div class="todo-list-flat-wrap">\n`;
       out += `<table class="todo-list-table"><thead><tr>${theadCols}</tr></thead><tbody>\n`;
@@ -359,7 +359,7 @@ export default async function TodoList(ctx, argsStr) {
    // ── Grouped mode (default): one table per container ───────────────────────
    const theadCols = colSpec.length
       ? colSpec.map(c => `<th>${esc(c.label)}</th>`).join('') + '<th></th>'
-      : `<th>${t('todo_col_task', ctx.lang, 'Aufgabe')}</th><th>${t('todo_col_responsible', ctx.lang, 'Zuständig')}</th><th>${t('todo_col_duedate', ctx.lang, 'Fällig')}</th><th>${t('todo_col_status', ctx.lang, 'Status')}</th><th>${t('todo_col_priority', ctx.lang, 'Priorität')}</th><th></th>`;
+      : `<th>${t('todo_col_task', ctx.lang)}</th><th>${t('todo_col_responsible', ctx.lang)}</th><th>${t('todo_col_duedate', ctx.lang)}</th><th>${t('todo_col_status', ctx.lang)}</th><th>${t('todo_col_priority', ctx.lang)}</th><th></th>`;
 
    let out = '';
    let curKey = null;
@@ -372,16 +372,16 @@ export default async function TodoList(ctx, argsStr) {
          curKey    = key;
          tableOpen = true;
 
-         let header = t('todo_group_standalone2', ctx.lang, 'Eigenständige Aufgaben');
+         let header = t('todo_group_standalone2', ctx.lang);
          if (r.container_type === 'issues') {
             const url = `/coop/works/de/wikipage/portal.issues/view.html?id=${urlEnc(r.container_id)}`;
-            header = `${t('todo_ctx_issue', ctx.lang, 'Issue')}: <a href="${url}">${esc(r.container_title || r.container_id)}</a>`;
+            header = `${t('todo_ctx_issue', ctx.lang)}: <a href="${url}">${esc(r.container_title || r.container_id)}</a>`;
          } else if (r.container_type === 'minutes') {
             const url = `/coop/works/de/wikipage/portal.minutes/view.html?id=${urlEnc(r.container_id)}`;
-            header = `${t('todo_ctx_minutes', ctx.lang, 'Protokoll')}: <a href="${url}">${esc(r.container_title || r.container_id)}</a>`;
+            header = `${t('todo_ctx_minutes', ctx.lang)}: <a href="${url}">${esc(r.container_title || r.container_id)}</a>`;
          } else if (r.container_type === 'comlogs') {
             const url = `/coop/works/de/wikipage/portal.admin.comlogs/_wiki.html?id=${urlEnc(r.container_id)}`;
-            header = `${t('todo_ctx_comlog', ctx.lang, 'Comlog')}: <a href="${url}">${esc(r.container_title || r.container_id)}</a>`;
+            header = `${t('todo_ctx_comlog', ctx.lang)}: <a href="${url}">${esc(r.container_title || r.container_id)}</a>`;
          }
          out += `<h4 class="todo-group-header">${header}</h4>\n`;
          out += `<table class="todo-list-table"><thead><tr>${theadCols}</tr></thead><tbody>\n`;
