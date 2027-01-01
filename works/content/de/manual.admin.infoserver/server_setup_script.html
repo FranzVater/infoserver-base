@@ -30,6 +30,10 @@ bash setup_server.sh --domain portal.example.org --title "Mein Portal" \
   <tr><td><span class="code">--no-examples</span></td><td>ohne Beispielinhalte</td></tr>
   <tr><td><span class="code">--staging</span></td><td>Testzertifikat von Let's Encrypt; ein späterer Aufruf ohne die Option holt ein gültiges</td></tr>
   <tr><td><span class="code">--no-firewall</span></td><td>ufw nicht einrichten</td></tr>
+  <tr><td><span class="code">--smtp-server</span>, <span class="code">--smtp-port</span>, <span class="code">--smtp-user</span>,
+      <span class="code">--smtp-from</span></td><td>Mailversand eintragen und mit einer Testmail an <span class="code">--email</span>
+      prüfen; das Passwort wird abgefragt (oder <span class="code">SMTP_PASSWORD</span> bzw.
+      <span class="code">--smtp-password-file</span>)</td></tr>
 </table>
 
 <h3>Was eingerichtet wird</h3>
@@ -43,9 +47,27 @@ bash setup_server.sh --domain portal.example.org --title "Mein Portal" \
 <ul>
   <li>Anmelden, Passwort ändern und <span class="filename">/root/infoserver-setup.txt</span> löschen.</li>
   <li>Impressum, Datenschutz und Kontakt ausfüllen.</li>
-  <li>Mailserver in <span class="filename">siteadmin/config/server.ini</span> eintragen.</li>
+  <li>Ohne <span class="code">--smtp-server</span>: Skript mit den Mail-Optionen erneut aufrufen, sonst funktioniert
+      „Passwort vergessen“ nicht.</li>
+  <li>Sicherung auf ein Ziel außerhalb des Servers legen (unten).</li>
   <li>Module bei Bedarf installieren (<a href="mod_concept.html">Modul-Konzept</a>); das Skript richtet keine ein.</li>
 </ul>
+
+<h3>Sicherung und Wiederherstellung</h3>
+<p>
+  Ein Timer sichert täglich Datenbank und Instanzverzeichnis nach <span class="filename">/var/backups/infoserver</span>
+  (14 Tage). Für eine Kopie außerhalb des Servers als root mit <span class="code">rclone config</span> ein Ziel anlegen
+  und in <span class="filename">/etc/infoserver/backup.conf</span> als <span class="code">REMOTE=</span> eintragen.
+</p>
+<pre class="code">
+infoserver-backup                                          # sofort sichern
+infoserver-restore /var/backups/infoserver/JJJJMMTT-HHMMSS # zurückspielen
+</pre>
+<p>
+  Beim Zurückspielen bleiben die bisherige Datenbank und das bisherige Instanzverzeichnis unter neuem Namen erhalten.
+  Auf einem neuen Server zuerst <span class="filename">setup_server.sh</span> mit demselben
+  <span class="code">--instance</span> ausführen, dann den Sicherungsordner dorthin kopieren und zurückspielen.
+</p>
 
 <div class="info">
   Das Protokoll steht in <span class="filename">/var/log/infoserver-setup.log</span>. Nach einem Abbruch kann das Skript
