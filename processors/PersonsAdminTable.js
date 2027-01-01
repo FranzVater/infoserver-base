@@ -19,7 +19,7 @@ function esc(v) {
 
 // contact data only: never iban, ibans, photo
 const ALLOWED_COLS = new Set([
-   ...DEFAULT_COLS.filter((_, i) => i % 2 === 0), 'uuid', 'creditorid', 'debitorid',
+   ...DEFAULT_COLS, 'uuid', 'creditorid', 'debitorid',
 ]);
 
 export default async function PersonsAdminTable(ctx, argsStr) {
