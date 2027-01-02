@@ -7,6 +7,7 @@ import { expandCommands } from '../lib/expand.js';
 import { config } from '../lib/config.js';
 import { lookupDocsXml } from '../lib/docsxml.js';
 import { queryOne } from '../lib/db.js';
+import { checkAccess } from '../lib/session.js';
 import { emptyDocNotice, isBlankContent } from '../lib/docNotice.js';
 import { ensureLocalDoc } from '../lib/localDoc.js';
 
@@ -24,11 +25,12 @@ export async function init(ctx) {
    ctx.viProcessor  = 'ct/sitepage.js';
    const { lang, docdir } = ctx;
    const docPath    = `public/${lang}/${docdir}`;
-   const row        = await queryOne('SELECT title FROM is_docs WHERE path = $1', [docPath]);
+   const row        = await queryOne('SELECT title, uuid, doctype FROM is_docs WHERE path = $1', [docPath]);
    const docsEntry  = lookupDocsXml(`coop${ctx.suffix}`);
    ctx.pagetemplate = safeName(ctx.params?.pagetemplate) || docsEntry?.pagetemplate || ctx.pagetemplate || 'pt_web_1';
    ctx.skin         = safeName(ctx.params?.skin)         || docsEntry?.skin         || ctx.skin         || 'skin.site';
    ctx.title        = row?.title || '';
+   ctx.docInfo      = row ?? {};
    ctx.fragments    ??= {};
    return 'ok';
 }
@@ -81,6 +83,13 @@ export async function create(ctx) {
       } else {
          pageTemplate = '<html><body>#[Content]#</body></html>';
       }
+   }
+
+   // Seitenmenü (PageFunctions): Editor wie beim Speichern oben; „Neue Seite“ nur mit Recht 4
+   ctx.canEdit = hasEditAccess(ctx.session);
+   if (ctx.canEdit) {
+      const access = await checkAccess(`public/${lang}/${docdir}`, ctx.session);
+      ctx.permissions = typeof access === 'number' ? access & 4 : 0;
    }
 
    ctx.fragments.Title = ctx.title || docfile;

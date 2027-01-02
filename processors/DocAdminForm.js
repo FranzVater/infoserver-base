@@ -229,7 +229,9 @@ export default async function DocAdminForm(ctx, argsStr) {
 
       const skinpt    = params.f_skinpt ?? '';
       const [fSkin, fPt] = skinpt.includes('#') ? skinpt.split('#') : [params.f_skin ?? '', params.f_pagetemplate ?? ''];
-      const newPath   = params.f_path ? `works/${lang}/${params.f_path}` : doc.path;
+      // Zweig (works/public) und Sprache der Seite bleiben, nur der Name ist änderbar
+      const [branch, docLang] = doc.path.split('/');
+      const newPath   = params.f_path ? `${branch}/${docLang}/${params.f_path}` : doc.path;
       const tags      = Array.isArray(params.f_tags) ? params.f_tags
                         : (params.f_tags ? [params.f_tags] : []);
 
@@ -269,8 +271,8 @@ export default async function DocAdminForm(ctx, argsStr) {
 
       // Rename folder on path change
       if (newPath !== doc.path) {
-         const oldDir = path.join(config.workbase, lang, doc.path.split('/').slice(2).join('/'));
-         const newDir = path.join(config.workbase, lang, newPath.split('/').slice(2).join('/'));
+         const oldDir = path.join(config.workbase, docLang, doc.path.split('/').slice(2).join('/'));
+         const newDir = path.join(config.workbase, docLang, newPath.split('/').slice(2).join('/'));
          await rename(oldDir, newDir).catch(()=>{});
       }
 

@@ -47,7 +47,7 @@ export default async function PageFunctions(ctx) {
 
    // Nur anbieten, was auch erlaubt ist: Speichern im Editor (ct/wikipage.js) braucht 2 oder 4,
    // eine neue Seite (routes/pages.js) das Recht 4 an dieser Seite
-   const canEdit = !!(ctx.permissions & 6);
+   const canEdit = ctx.canEdit ?? !!(ctx.permissions & 6);
    if (!(ctx.permissions & 4)) nlpUid = '';
 
    let out = '';
@@ -59,7 +59,7 @@ export default async function PageFunctions(ctx) {
       out += `    <li><a target="edit0" href="${esc(ptEditHref)}">${t('pf_menu_pagetemplate', lang)}</a></li>\n`;
    }
    // Verwaltung: portal.admin.pages (DocAdminForm); Besitzer: das kleinere portal.page.properties
-   if (isContentAdmin || isOwner) {
+   if (uuid && (isContentAdmin || isOwner)) {
       const href = isContentAdmin ? propsHref
          : propsHref.replace('portal.admin.pages/properties.html', 'portal.page.properties/_wiki.html');
       out += `    <li><a href="${esc(href)}">${t('pf_menu_properties', lang)}</a></li>\n`;
